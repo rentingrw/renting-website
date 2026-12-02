@@ -25,7 +25,7 @@ export default function AdminTaxisPage() {
   const [items, setItems] = useState<AdminTaxiItem[]>([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -36,7 +36,11 @@ export default function AdminTaxisPage() {
     try {
       const token = await fetchToken();
       if (!token) throw new Error('Not authenticated.');
-      const data = await listAdminTaxis(token, { search: search.trim() || undefined, status: statusFilter || undefined, pageSize: 50 });
+      const data = await listAdminTaxis(token, {
+        search: search.trim() || undefined,
+        status: statusFilter && statusFilter !== 'all' ? statusFilter : undefined,
+        pageSize: 50,
+      });
       setItems(data.items);
       setTotal(data.total);
     } catch (err) {
@@ -90,7 +94,7 @@ export default function AdminTaxisPage() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >
-          <option value="">All statuses</option>
+          <option value="all">All statuses</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
               {s}
@@ -158,7 +162,7 @@ export default function AdminTaxisPage() {
       </div>
 
       <p className="mt-4 text-xs text-muted-foreground">
-        Only <strong>active</strong> taxis appear in public search. Owners can set active, inactive, or booked from their dashboard.
+        Active and booked taxis stay on the public site. Booked ones show as booked. Inactive taxis stay hidden.
       </p>
     </main>
   );

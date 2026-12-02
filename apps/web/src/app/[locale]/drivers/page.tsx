@@ -1,6 +1,8 @@
 'use client';
 
+import { useAuth } from '@clerk/nextjs';
 import { UserRound } from 'lucide-react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -20,7 +22,7 @@ import {
 } from '@/components/web/listing-filter-rail';
 import { SiteFooter } from '@/components/web/site-footer';
 import { isSupportedLocale, routing, type SupportedLocale } from '@/i18n/routing';
-import { searchMarketplace, type DriverCategory, type SearchDriver } from '@/lib/api';
+import { getMe, searchMarketplace, type DriverCategory, type SearchDriver } from '@/lib/api';
 
 const LICENSE_CATEGORIES = ['A', 'B', 'C', 'D', 'E', 'F'];
 const DRIVER_CATEGORIES: DriverCategory[] = ['city', 'outstation', 'airport', 'chauffeur', 'tour_guide', 'delivery'];
@@ -52,6 +54,7 @@ function DriverCardSkeleton() {
 
 export default function DriversPage({ params }: { params: Promise<{ locale: string }> }) {
   const t = useTranslations('web');
+  const { isSignedIn, getToken } = useAuth();
   const searchParams = useSearchParams();
   const [locale, setLocale] = useState<SupportedLocale>(routing.defaultLocale);
   const [location, setLocation] = useState(searchParams.get('location') ?? '');
@@ -71,7 +74,34 @@ export default function DriversPage({ params }: { params: Promise<{ locale: stri
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showBecomeDriver, setShowBecomeDriver] = useState(false);
   const driverFavorites = useFavoriteIds('driver');
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadViewer() {
+      if (isSignedIn == null) return;
+      if (!isSignedIn) {
+        if (!cancelled) setShowBecomeDriver(true);
+        return;
+      }
+      const token = await getToken();
+      if (!token) {
+        if (!cancelled) setShowBecomeDriver(true);
+        return;
+      }
+      try {
+        const me = await getMe(token);
+        if (!cancelled) setShowBecomeDriver(!me?.hasDriverProfile);
+      } catch {
+        if (!cancelled) setShowBecomeDriver(true);
+      }
+    }
+    void loadViewer();
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, isSignedIn]);
 
   function searchArgs(nextOffset: number) {
     return {
@@ -281,6 +311,16 @@ export default function DriversPage({ params }: { params: Promise<{ locale: stri
             icon={UserRound}
             title={t('home.driversInRwanda')}
             subtitle={loading ? t('search.loading') : t('search.resultsCount', { count: drivers.length })}
+            action={
+              showBecomeDriver ? (
+                <Link
+                  href={`/${locale}/onboard/driver`}
+                  className="inline-flex items-center rounded-full bg-gradient-to-br from-[#1f4a3f] via-brand to-brand-strong px-4 py-2 text-sm font-bold text-white shadow-card transition hover:brightness-110"
+                >
+                  {t('app.overview.addDriver')}
+                </Link>
+              ) : null
+            }
           />
           {error ? (
             <p className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>

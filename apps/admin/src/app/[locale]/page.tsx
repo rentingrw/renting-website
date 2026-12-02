@@ -4,19 +4,6 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import {
   AlertCircle,
   BarChart3,
   CheckCircle2,
@@ -25,7 +12,6 @@ import {
   Plus,
   RefreshCw,
   Trash2,
-  TrendingUp,
   Users,
   XCircle,
 } from 'lucide-react';
@@ -46,6 +32,7 @@ import {
   type DriverOverviewItem,
   type Paginated,
 } from '@/lib/api';
+import { AdminAnalyticsPanels } from '@/components/admin/admin-analytics-panels';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import {
   adminBtnGhost,
@@ -64,16 +51,6 @@ import { useAuthToken } from '@/lib/use-auth-token';
 import { Skeleton, TableRowSkeleton } from '@/components/ui/skeleton';
 
 const AUTH_ERROR_MSG = 'Session not ready. Please refresh the page or sign out and sign in again.';
-
-const TRUST_TIER_COLORS: Record<string, string> = {
-  platinum: '#10b981',
-  gold: '#f59e0b',
-  silver: '#6b7280',
-  bronze: '#d97706',
-  standard: '#3b82f6',
-  warning: '#ef4444',
-  suspended: '#7f1d1d',
-};
 
 type Tab = 'overview' | 'analytics' | 'banners' | 'drivers';
 
@@ -353,7 +330,7 @@ export default function AdminHomePage() {
           ) : null}
 
           {/* Metric cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <MetricCard
               title="Total users"
               value={overview?.metrics.totalUsers ?? 0}
@@ -373,12 +350,6 @@ export default function AdminHomePage() {
               value={overview?.metrics.openComplaints ?? overview?.metrics.openDisputes ?? 0}
               loading={isLoadingOverview}
               highlight={(overview?.metrics.openComplaints ?? overview?.metrics.openDisputes) ? 'warn' : undefined}
-            />
-            <MetricCard
-              title="Suspended users"
-              value={overview?.trustScoreDistribution.suspended ?? 0}
-              loading={isLoadingOverview}
-              highlight={overview?.trustScoreDistribution.suspended ? 'danger' : undefined}
             />
           </div>
 
@@ -779,18 +750,18 @@ function AnalyticsTab({
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[1, 2, 3].map((i) => (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
             <div key={i} className="admin-panel p-4">
-              <Skeleton className="h-3 w-24 mb-3" />
+              <Skeleton className="mb-3 h-3 w-24" />
               <Skeleton className="h-7 w-16" />
             </div>
           ))}
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 xl:grid-cols-2">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="admin-panel p-5">
-              <Skeleton className="h-4 w-40 mb-4" />
+              <Skeleton className="mb-4 h-4 w-40" />
               <Skeleton className="h-56 w-full" />
             </div>
           ))}
@@ -822,119 +793,5 @@ function AnalyticsTab({
     );
   }
 
-  const bookingVolumeData = analytics.bookingVolume.map((entry) => ({
-    month: entry.month,
-    Car: Number(entry.car),
-    Driver: Number(entry.driver),
-  }));
-
-  const userGrowthData = analytics.userGrowth.map((entry) => ({
-    month: entry.month,
-    Renter: Number(entry.renter ?? 0),
-    'Car owner': Number(entry.car_owner ?? 0),
-    Driver: Number(entry.driver ?? 0),
-  }));
-
-  const trustPieData = Object.entries(analytics.trustScoreDistribution).map(([name, value]) => ({
-    name,
-    value: Number(value),
-  }));
-
-  return (
-    <div className="space-y-6">
-      {/* KPI Row */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        {[
-          { label: 'Cancellation rate', value: `${(analytics.cancellationNoShowRates.cancellationRate * 100).toFixed(1)}%`, icon: TrendingUp },
-          { label: 'No-show rate', value: `${(analytics.cancellationNoShowRates.noShowRate * 100).toFixed(1)}%`, icon: TrendingUp },
-          { label: 'Tracked bookings', value: String(analytics.cancellationNoShowRates.totalBookings), icon: BarChart3 },
-        ].map(({ label, value, icon: Icon }) => (
-          <div key={label} className="flex items-center gap-3 admin-panel p-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sun/20">
-              <Icon className="h-4 w-4 text-ink" />
-            </div>
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{label}</p>
-              <p className="text-xl font-black text-ink">{value}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Booking Volume — Cars vs Drivers">
-          <BarChart data={bookingVolumeData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
-            <XAxis dataKey="month" tick={{ fontSize: 11, fontWeight: 600 }} />
-            <YAxis tick={{ fontSize: 11, fontWeight: 600 }} />
-            <Tooltip />
-            <Legend />
-            <Bar dataKey="Car" stackId="a" fill="#10b981" />
-            <Bar dataKey="Driver" stackId="a" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ChartCard>
-
-        <ChartCard title="User Growth by Role">
-          <BarChart data={userGrowthData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
-            <XAxis dataKey="month" tick={{ fontSize: 11, fontWeight: 600 }} />
-            <YAxis tick={{ fontSize: 11, fontWeight: 600 }} />
-            <Tooltip />
-            <Legend />
-            <Bar dataKey="Renter" stackId="b" fill="#8b5cf6" />
-            <Bar dataKey="Car owner" stackId="b" fill="#06b6d4" />
-            <Bar dataKey="Driver" stackId="b" fill="#f97316" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ChartCard>
-
-        <ChartCard title="Trust Score Distribution">
-          <div className="flex flex-wrap items-center gap-4 h-full">
-            <div className="flex-1 min-w-[160px] h-48">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={trustPieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={45}
-                    outerRadius={75}
-                    paddingAngle={2}
-                    dataKey="value"
-                    nameKey="name"
-                  >
-                    {trustPieData.map((entry) => (
-                      <Cell key={entry.name} fill={TRUST_TIER_COLORS[entry.name] ?? '#94a3b8'} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(value: number) => [value, 'Users']} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="flex flex-col gap-2">
-              {trustPieData.map(({ name, value }) => (
-                <div key={name} className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-sm border border-border" style={{ backgroundColor: TRUST_TIER_COLORS[name] ?? '#94a3b8' }} />
-                  <span className="text-sm font-semibold capitalize">{name}</span>
-                  <span className="ml-auto pl-4 font-black text-sm">{value}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </ChartCard>
-      </div>
-    </div>
-  );
-}
-
-function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="admin-panel p-5 shadow-soft-sm">
-      <h3 className="mb-4 font-black text-sm uppercase tracking-wide text-ink">{title}</h3>
-      <div className="h-56">
-        <ResponsiveContainer width="100%" height="100%">
-          {children as React.ReactElement}
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
+  return <AdminAnalyticsPanels analytics={analytics} />;
 }

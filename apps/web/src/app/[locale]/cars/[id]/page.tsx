@@ -2,7 +2,6 @@
 
 import { useAuth } from '@clerk/nextjs';
 import {
-  CalendarDays,
   Car,
   ChevronLeft,
   ChevronRight,
@@ -10,7 +9,6 @@ import {
   CreditCard,
   Fuel,
   Gauge,
-  Phone,
   ShieldCheck,
   User,
 } from 'lucide-react';
@@ -330,25 +328,14 @@ export default function CarDetailPage({ params }: CarPageProps) {
               </div>
               {/* Contact actions */}
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                {detail.ownerPhone ? (
-                  <a
-                    href={`tel:${detail.ownerPhone.replace(/\s/g, '')}`}
-                    className="flex flex-1 items-center justify-center gap-2 rounded border-2 border-brand-strong bg-brand px-4 py-2.5 text-sm font-black text-white shadow-brutal-sky-sm transition-all hover:translate-x-px hover:translate-y-px hover:bg-brand-hover hover:shadow-none"
-                  >
-                    <Phone className="h-4 w-4" />
-                    {detail.ownerPhone}
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={bookedNow}
-                    onClick={() => setBookingOpen(true)}
-                    className="flex flex-1 items-center justify-center gap-2 rounded border-2 border-brand-strong bg-brand px-4 py-2.5 text-sm font-black text-white shadow-brutal-sky-sm transition-all hover:translate-x-px hover:translate-y-px hover:bg-brand-hover hover:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Phone className="h-4 w-4" />
-                    {bookLabel}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  disabled={bookedNow}
+                  onClick={() => setBookingOpen(true)}
+                  className="flex flex-1 items-center justify-center gap-2 rounded border-2 border-brand-strong bg-brand px-4 py-2.5 text-sm font-black text-white shadow-brutal-sky-sm transition-all hover:translate-x-px hover:translate-y-px hover:bg-brand-hover hover:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {bookLabel}
+                </button>
               </div>
             </div>
 
@@ -387,26 +374,6 @@ export default function CarDetailPage({ params }: CarPageProps) {
               </div>
             )}
 
-            {/* Availability */}
-            <div>
-              <h2 className="mb-2 text-lg font-black text-foreground">{t('detail.availability')}</h2>
-              {bookedRanges.length ? (
-                <div className="space-y-2">
-                  {bookedRanges.map((range) => (
-                    <div
-                      key={`${range.startDate}-${range.endDate}`}
-                      className="flex items-center gap-2 rounded border-2 border-border bg-card px-3 py-2.5 text-sm font-medium text-muted-foreground"
-                    >
-                      <CalendarDays className="h-4 w-4 shrink-0 text-brand" />
-                      {new Date(range.startDate).toLocaleDateString()} to {new Date(range.endDate).toLocaleDateString()}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm font-medium text-muted-foreground">{t('detail.noBlockedDates')}</p>
-              )}
-            </div>
-
             {hostOtherCars.length > 0 && (
               <div id="more-from-host">
                 <h2 className="mb-3 text-lg font-black text-foreground">
@@ -443,7 +410,7 @@ export default function CarDetailPage({ params }: CarPageProps) {
                       </span>
                     )}
                   </div>
-                  <p className="text-sm font-medium text-muted-foreground">/ {t('home.day')} · {inCityRateLabel(listingCity)} · {t('detail.beforeTaxes')}</p>
+                  <p className="text-sm font-medium text-muted-foreground">/ {t('home.day')} · {inCityRateLabel(listingCity)}</p>
                   {detail.dailyRateInCityRwf != null ? (
                     <div className="mt-3 space-y-3 text-sm">
                       {detail.weeklyRateInCityRwf != null || detail.monthlyRateInCityRwf != null ? (
@@ -555,15 +522,6 @@ export default function CarDetailPage({ params }: CarPageProps) {
                 </div>
 
                 {/* Quick call — most important action */}
-                {detail.ownerPhone && (
-                  <a
-                    href={`tel:${detail.ownerPhone.replace(/\s/g, '')}`}
-                    className="flex w-full items-center justify-center gap-2 rounded border-2 border-brand-strong bg-brand py-2.5 text-sm font-black uppercase tracking-wide text-white shadow-brutal-sky-sm transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none"
-                  >
-                    <Phone className="h-4 w-4" />
-                    {detail.ownerPhone}
-                  </a>
-                )}
                 <FavoriteButton
                   kind="car"
                   id={detail.id}

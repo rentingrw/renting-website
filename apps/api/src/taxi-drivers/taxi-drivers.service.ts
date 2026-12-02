@@ -212,7 +212,7 @@ export class TaxiDriversService {
   async list(city?: string) {
     return prisma.taxiDriver.findMany({
       where: {
-        status: TaxiDriverStatus.active,
+        status: { in: [TaxiDriverStatus.active, TaxiDriverStatus.booked] },
         ...(city?.trim() ? { city: { contains: city.trim(), mode: 'insensitive' as const } } : {}),
       },
       orderBy: { createdAt: 'asc' },
@@ -225,7 +225,7 @@ export class TaxiDriversService {
       where: { id },
       select: taxiSelect,
     });
-    if (!taxi || taxi.status !== TaxiDriverStatus.active) {
+    if (!taxi || (taxi.status !== TaxiDriverStatus.active && taxi.status !== TaxiDriverStatus.booked)) {
       throw new NotFoundException('Taxi driver not found.');
     }
 

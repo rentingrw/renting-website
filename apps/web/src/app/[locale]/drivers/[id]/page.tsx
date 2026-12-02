@@ -140,7 +140,7 @@ export default function DriverDetailPage({ params }: DriverPageProps) {
         />
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
-          <DriverDetailProfile detail={detail} bookedRanges={bookedRanges} />
+          <DriverDetailProfile detail={detail} />
 
           <div className="lg:sticky lg:top-24">
             <div className="rounded-2xl border border-border bg-card p-5 shadow-card">

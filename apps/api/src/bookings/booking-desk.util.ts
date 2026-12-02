@@ -1,9 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
-import { BookingStatus, SubscriptionKind } from '@prisma/client';
+import { BookingStatus } from '@prisma/client';
 
 import { prisma } from '../database/prisma';
-import { getContactVisibility } from '../subscriptions/contact-visibility.util';
-import { liveSubscriptionWhere } from '../subscriptions/subscription-tier.util';
 
 export const BLOCKING_BOOKING_STATUSES: BookingStatus[] = [
   BookingStatus.confirmed,
@@ -37,15 +35,8 @@ export async function maybeStoreRenterPhone(userId: string, phone: string) {
   });
 }
 
-export async function hosterHasInstantBooking(ownerId: string): Promise<boolean> {
-  const sub = await prisma.subscription.findFirst({
-    where: { userId: ownerId, ...liveSubscriptionWhere(SubscriptionKind.hoster) },
-    orderBy: { startsAt: 'desc' },
-  });
-  return getContactVisibility({
-    kind: SubscriptionKind.hoster,
-    storedTier: sub?.tier,
-  }).instantBooking;
+export async function hosterHasInstantBooking(_ownerId: string): Promise<boolean> {
+  return false;
 }
 
 export async function listingIsBookedNow(listingId: string, now = new Date()) {

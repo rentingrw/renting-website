@@ -37,6 +37,7 @@ type TaxiDriver = {
   photos?: string[];
   photoUrl?: string | null;
   profilePhotoUrl?: string | null;
+  status?: string | null;
 };
 
 const CITIES = RWANDA_MAJOR_CITIES;
@@ -58,11 +59,12 @@ export default function TaxiDriversPage({ params }: TaxiDriversPageProps) {
   const [vehicleType, setVehicleType] = useState('');
   const [drivers, setDrivers] = useState<TaxiDriver[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showBecomeTaxi, setShowBecomeTaxi] = useState(true);
+  const [showBecomeTaxi, setShowBecomeTaxi] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     async function loadViewer() {
+      if (isSignedIn == null) return;
       if (!isSignedIn) {
         if (!cancelled) setShowBecomeTaxi(true);
         return;
@@ -173,13 +175,6 @@ export default function TaxiDriversPage({ params }: TaxiDriversPageProps) {
               </FilterButton>
             ))}
           </FilterSection>
-
-          <Link
-            href={`/${locale}/onboard/taxi`}
-            className="mt-2 w-full rounded-xl bg-white px-3 py-2.5 text-center text-sm font-bold text-ink hover:bg-white/90"
-          >
-            {t('nav.becomeTaxi')}
-          </Link>
         </ListingFilterRail>
 
         <div className="min-w-0 flex-1 px-4 py-6 sm:px-6">
@@ -187,16 +182,17 @@ export default function TaxiDriversPage({ params }: TaxiDriversPageProps) {
             icon={Truck}
             title={t('tabs.taxi')}
             subtitle={loading ? t('search.loading') : t('search.resultsCount', { count: filtered.length })}
+            action={
+              showBecomeTaxi ? (
+                <Link
+                  href={`/${locale}/onboard/taxi`}
+                  className="inline-flex items-center rounded-full bg-gradient-to-br from-[#1f4a3f] via-brand to-brand-strong px-4 py-2 text-sm font-bold text-white shadow-card transition hover:brightness-110"
+                >
+                  {t('nav.becomeTaxi')}
+                </Link>
+              ) : null
+            }
           />
-
-          {showBecomeTaxi ? (
-            <Link
-              href={`/${locale}/onboard/taxi`}
-              className="mt-4 flex w-full max-w-md items-center justify-center rounded-full bg-gradient-to-br from-[#1f4a3f] via-brand to-brand-strong px-5 py-3 text-sm font-bold text-white shadow-card transition hover:brightness-110 sm:w-auto"
-            >
-              {t('nav.becomeTaxi')}
-            </Link>
-          ) : null}
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {loading ? (

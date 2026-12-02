@@ -190,21 +190,21 @@ export function AvailabilityCalendar({
           type="button"
           onClick={prevMonth}
           disabled={!canGoPrev}
-          className="rounded border-2 border-border p-1.5 transition-all hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30"
+          className="rounded-full p-1.5 text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-30"
           aria-label="Previous month"
         >
-          <ChevronLeft className="h-3.5 w-3.5" />
+          <ChevronLeft className="h-4 w-4" />
         </button>
-        <span className="text-sm font-black text-foreground">
+        <span className="text-sm font-bold text-foreground">
           {MONTH_NAMES[viewMonth]} {viewYear}
         </span>
         <button
           type="button"
           onClick={nextMonth}
-          className="rounded border-2 border-border p-1.5 transition-all hover:bg-muted"
+          className="rounded-full p-1.5 text-foreground transition hover:bg-muted"
           aria-label="Next month"
         >
-          <ChevronRight className="h-3.5 w-3.5" />
+          <ChevronRight className="h-4 w-4" />
         </button>
       </div>
 
@@ -220,7 +220,7 @@ export function AvailabilityCalendar({
       {/* Day cells */}
       <div className="grid grid-cols-7">
         {cells.map((cell, idx) => {
-          if (!cell) return <div key={`e-${idx}`} className="h-9" />;
+          if (!cell) return <div key={`e-${idx}`} className="h-10" />;
 
           const ds = dayStart(cell.date);
           const isPast = ds.getTime() < today.getTime();
@@ -231,21 +231,18 @@ export function AvailabilityCalendar({
           const isToday = sameDay(ds, today);
           const disabled = isPast || booked;
 
-          let cls = 'relative flex h-9 w-full items-center justify-center text-xs transition-colors ';
+          let cls = 'relative mx-auto flex h-10 w-10 items-center justify-center rounded-full text-sm transition-colors ';
 
           if (isStart || isEnd) {
-            cls += 'bg-brand text-white font-black z-10 ';
-            if (isStart && !selEnd && !hoverDate) cls += 'rounded ';
-            else if (isStart) cls += 'rounded-l ';
-            else cls += 'rounded-r ';
+            cls += 'z-10 bg-brand font-bold text-white ';
           } else if (inRange) {
-            cls += 'bg-brand-soft text-brand-strong font-semibold ';
+            cls += 'bg-brand-soft font-semibold text-brand-strong ';
           } else if (booked) {
-            cls += 'cursor-not-allowed bg-red-50 font-medium text-red-400 line-through ';
+            cls += 'cursor-not-allowed font-medium text-red-400 line-through ';
           } else if (isPast) {
             cls += 'cursor-not-allowed font-medium text-neutral-300 ';
           } else {
-            cls += 'cursor-pointer font-semibold text-foreground hover:rounded-lg hover:bg-brand-soft hover:text-brand-strong ';
+            cls += 'cursor-pointer font-medium text-foreground hover:bg-brand-soft hover:text-brand-strong ';
           }
 
           return (

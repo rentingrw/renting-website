@@ -1,6 +1,5 @@
 'use client';
 
-import { useAuth } from '@clerk/nextjs';
 import { Car, Check, MapPin, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -10,7 +9,7 @@ import { SiteFooter } from '@/components/web/site-footer';
 import { TaxiCarPhotoGallery } from '@/components/web/taxi-car-photo-gallery';
 import { TaxiListingCard } from '@/components/web/taxi-listing-card';
 import { isSupportedLocale, routing, type SupportedLocale } from '@/i18n/routing';
-import { getMe, getTaxiDriverById, searchMarketplace, type SearchTaxi, type TaxiDriverPublic } from '@/lib/api';
+import { getTaxiDriverById, searchMarketplace, type SearchTaxi, type TaxiDriverPublic } from '@/lib/api';
 import { TAXI_LANGUAGE_OPTIONS } from '@/lib/taxi-features';
 import { taxiCarPhotos } from '@/lib/taxi-photos';
 import { useTranslations } from 'next-intl';
@@ -26,14 +25,12 @@ function languageLabel(code: string) {
 export default function TaxiDriverDetailPage({ params }: TaxiDriverPageProps) {
   const t = useTranslations('web');
   const tListing = useTranslations('web.listing');
-  const { isSignedIn, getToken } = useAuth();
   const [locale, setLocale] = useState<SupportedLocale>(routing.defaultLocale);
   const [taxiId, setTaxiId] = useState('');
   const [taxi, setTaxi] = useState<TaxiDriverPublic | null>(null);
   const [similar, setSimilar] = useState<SearchTaxi[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [viewerHasTaxiProfile, setViewerHasTaxiProfile] = useState<boolean | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,31 +46,6 @@ export default function TaxiDriverDetailPage({ params }: TaxiDriverPageProps) {
       cancelled = true;
     };
   }, [params]);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function loadViewer() {
-      if (!isSignedIn) {
-        if (!cancelled) setViewerHasTaxiProfile(false);
-        return;
-      }
-      const token = await getToken();
-      if (!token) {
-        if (!cancelled) setViewerHasTaxiProfile(false);
-        return;
-      }
-      try {
-        const me = await getMe(token);
-        if (!cancelled) setViewerHasTaxiProfile(Boolean(me?.hasTaxiProfile));
-      } catch {
-        if (!cancelled) setViewerHasTaxiProfile(false);
-      }
-    }
-    void loadViewer();
-    return () => {
-      cancelled = true;
-    };
-  }, [getToken, isSignedIn]);
 
   useEffect(() => {
     if (!taxiId) return;
@@ -105,7 +77,6 @@ export default function TaxiDriverDetailPage({ params }: TaxiDriverPageProps) {
   const showPhone = taxi?.contactPhoneEnabled !== false && taxi?.phone;
   const showWhatsapp = taxi?.contactWhatsappEnabled !== false && whatsapp;
   const locationLine = taxi?.workLocationText?.trim() || taxi?.city;
-  const showBecomeTaxi = viewerHasTaxiProfile === false;
 
   return (
     <main className="min-h-screen bg-background">
@@ -138,15 +109,13 @@ export default function TaxiDriverDetailPage({ params }: TaxiDriverPageProps) {
             />
 
             <div className="space-y-5 p-5">
-              {showBecomeTaxi ? (
-                <Link
-                  href={`/${locale}/onboard/taxi`}
-                  className="flex w-full items-center justify-center rounded-full bg-gradient-to-br from-[#1f4a3f] via-brand to-brand-strong px-4 py-3 text-sm font-bold text-white shadow-card transition hover:brightness-110"
-                >
-                  {t('nav.becomeTaxi')}
-                </Link>
-              ) : null}
-
+              <p
+                className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
+                  taxi.status === 'booked' ? 'bg-amber-400 text-amber-950' : 'bg-emerald-400 text-emerald-950'
+                }`}
+              >
+                {taxi.status === 'booked' ? tListing('booked') : tListing('available')}
+              </p>
               {taxi.languages?.length ? (
                 <div>
                   <h2 className="mb-2 text-sm font-bold text-muted-foreground">Languages</h2>

@@ -331,13 +331,15 @@ export function DashboardOverview({
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">{t('singleProfileHint')}</p>
             </div>
-            <Link
-              href={`/${locale}/app/driver-profile`}
-              className="inline-flex items-center gap-0.5 text-xs font-bold text-brand hover:underline"
-            >
-              {driverProfile ? t('manage') : t('addDriver')}
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
+            {driverProfile ? (
+              <Link
+                href={`/${locale}/app/driver-profile`}
+                className="inline-flex items-center gap-0.5 text-xs font-bold text-brand hover:underline"
+              >
+                {t('manage')}
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : null}
           </div>
           {driverProfile ? (
             <div className="rounded-xl border border-border bg-card p-4">
@@ -375,9 +377,6 @@ export function DashboardOverview({
           ) : (
             <div className="rounded-xl border border-dashed border-border p-6 text-center">
               <p className="text-sm text-muted-foreground">{t('noDriver')}</p>
-              <Link href={`/${locale}/onboard/driver`} className="mt-3 inline-block text-sm font-bold text-brand hover:underline">
-                {t('addDriver')}
-              </Link>
             </div>
           )}
         </section>
@@ -393,13 +392,15 @@ export function DashboardOverview({
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">{t('singleProfileHint')}</p>
             </div>
-            <Link
-              href={`/${locale}/app/taxi`}
-              className="inline-flex items-center gap-0.5 text-xs font-bold text-brand hover:underline"
-            >
-              {taxiProfile ? t('manage') : t('addTaxi')}
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
+            {taxiProfile ? (
+              <Link
+                href={`/${locale}/app/taxi`}
+                className="inline-flex items-center gap-0.5 text-xs font-bold text-brand hover:underline"
+              >
+                {t('manage')}
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : null}
           </div>
           {taxiProfile ? (
             <div className="rounded-xl border border-border bg-card p-4">
@@ -427,9 +428,6 @@ export function DashboardOverview({
           ) : (
             <div className="rounded-xl border border-dashed border-border p-6 text-center">
               <p className="text-sm text-muted-foreground">{t('noTaxi')}</p>
-              <Link href={`/${locale}/onboard/taxi`} className="mt-3 inline-block text-sm font-bold text-brand hover:underline">
-                {t('addTaxi')}
-              </Link>
             </div>
           )}
         </section>

@@ -407,7 +407,7 @@ export class DriverBookingsService {
       );
       this.notificationsService.queueSmsToUsers(
         [completed.driverId, completed.renterId],
-        'Your booking is complete. Leave a review on Rentingi to keep your trust score growing.',
+        'Your booking is complete. Leave a review on renting.rw.',
       );
 
       return completed;

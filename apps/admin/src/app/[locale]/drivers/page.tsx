@@ -1,11 +1,10 @@
 'use client';
 
-import { Download, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Download, RefreshCw, Trash2, X } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
-  adminCreateDriver,
   approveDriverApplication,
   setDriverVerifiedBadge,
   deleteDriver,
@@ -14,19 +13,15 @@ import {
   rejectDriverApplication,
   setAdminDriverMarketplaceStatus,
   type AdminListingMarketplaceStatus,
-  type AdminCreateDriverPayload,
   type AdminDriverDetail,
   type AdminDriverItem,
   type ListDriversFilters,
 } from '@/lib/api';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import { adminBtnGhost, adminBtnPrimary, adminInput, adminPage, adminSelect } from '@/components/admin/admin-ui';
+import { adminBtnGhost, adminInput, adminPage, adminSelect } from '@/components/admin/admin-ui';
 import { useAuthToken } from '@/lib/use-auth-token';
 import { TableRowSkeleton } from '@/components/ui/skeleton';
 
-const DRIVER_CATEGORIES = ['city', 'outstation', 'airport', 'chauffeur', 'tour_guide', 'delivery'] as const;
-const VEHICLE_TYPES = ['sedan', 'suv', 'hatchback', 'pickup', 'van', 'truck'] as const;
-const LANGUAGES = ['en', 'fr', 'rw', 'sw'] as const;
 const APPROVAL_STATUSES = ['pending_approval', 'approved', 'rejected', 'draft'] as const;
 const VISIBILITY_OPTIONS: AdminListingMarketplaceStatus[] = ['active', 'inactive', 'booked'];
 const STATUS_BADGE: Record<string, string> = {
@@ -55,211 +50,6 @@ function exportDriversCsv(items: AdminDriverItem[]) {
   a.download = `drivers-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-const fieldClass = 'h-9 w-full rounded-xl border border-border bg-card px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand/20';
-
-function ToggleBtn({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded border border-border px-2.5 py-1 text-xs font-bold transition-colors ${
-        active ? 'bg-brand text-white' : 'bg-white text-ink/80 hover:bg-brand-soft'
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function AddDriverModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
-  const { fetchToken } = useAuthToken();
-  const [form, setForm] = useState<Partial<AdminCreateDriverPayload>>({
-    driverCategory: 'city',
-    yearsExperience: 0,
-    languages: ['en'],
-    categories: ['city'],
-    vehicleTypes: ['sedan'],
-    serviceAreas: [],
-  });
-  const [serviceAreaInput, setServiceAreaInput] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const set = (k: keyof AdminCreateDriverPayload, v: unknown) => setForm((f) => ({ ...f, [k]: v }));
-
-  const toggleArr = (key: 'languages' | 'categories' | 'vehicleTypes', val: string) => {
-    const arr = (form[key] as string[]) ?? [];
-    set(key, arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val]);
-  };
-
-  const addArea = () => {
-    const v = serviceAreaInput.trim();
-    if (!v) return;
-    set('serviceAreas', [...((form.serviceAreas as string[]) ?? []), v]);
-    setServiceAreaInput('');
-  };
-
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      const token = await fetchToken();
-      if (!token) throw new Error('Not authenticated.');
-      await adminCreateDriver(token, form as AdminCreateDriverPayload);
-      onCreated();
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create driver.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const label = (text: string) => (
-    <label className="mb-1 block text-xs font-black uppercase tracking-wider text-muted-foreground">{text}</label>
-  );
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="w-full max-w-2xl admin-panel">
-        <div className="flex items-center justify-between border-b border-border px-6 py-4 bg-neutral-900">
-          <h2 className="font-black text-white">Add Driver Profile</h2>
-          <button type="button" onClick={onClose} className="rounded-lg border border-white/20 p-1.5 text-muted-foreground hover:border-white hover:text-white transition-colors">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <form onSubmit={(e) => void onSubmit(e)} className="max-h-[70vh] overflow-y-auto p-6 space-y-5">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              {label('User ID *')}
-              <input required value={form.userId ?? ''} onChange={(e) => set('userId', e.target.value)} className={fieldClass} />
-            </div>
-            <div>
-              {label('Category *')}
-              <select value={form.driverCategory ?? 'city'} onChange={(e) => set('driverCategory', e.target.value)} className={fieldClass}>
-                {DRIVER_CATEGORIES.map((c) => <option key={c} value={c}>{c.replace('_', ' ')}</option>)}
-              </select>
-            </div>
-            <div>
-              {label('Years Experience *')}
-              <input type="number" min={0} max={80} required value={form.yearsExperience ?? 0} onChange={(e) => set('yearsExperience', Number(e.target.value))} className={fieldClass} />
-            </div>
-            <div>
-              {label('Daily Rate (RWF) *')}
-              <input type="number" min={1000} required value={form.dailyRateRwf ?? ''} onChange={(e) => set('dailyRateRwf', Number(e.target.value))} className={fieldClass} />
-            </div>
-            <div>
-              {label('Primary City *')}
-              <input required value={form.primaryCity ?? ''} onChange={(e) => set('primaryCity', e.target.value)} className={fieldClass} />
-            </div>
-            <div>
-              {label('Hourly Rate (RWF)')}
-              <input type="number" min={1000} value={form.hourlyRateRwf ?? ''} onChange={(e) => set('hourlyRateRwf', e.target.value ? Number(e.target.value) : undefined)} className={fieldClass} />
-            </div>
-          </div>
-
-          <div>
-            {label('Languages *')}
-            <div className="flex flex-wrap gap-2 mt-1">
-              {LANGUAGES.map((l) => (
-                <ToggleBtn key={l} active={(form.languages as string[])?.includes(l)} onClick={() => toggleArr('languages', l)}>
-                  {l.toUpperCase()}
-                </ToggleBtn>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            {label('Service Categories *')}
-            <div className="flex flex-wrap gap-2 mt-1">
-              {DRIVER_CATEGORIES.map((c) => (
-                <ToggleBtn key={c} active={(form.categories as string[])?.includes(c)} onClick={() => toggleArr('categories', c)}>
-                  {c.replace('_', ' ')}
-                </ToggleBtn>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            {label('Vehicle Types *')}
-            <div className="flex flex-wrap gap-2 mt-1">
-              {VEHICLE_TYPES.map((v) => (
-                <ToggleBtn key={v} active={(form.vehicleTypes as string[])?.includes(v)} onClick={() => toggleArr('vehicleTypes', v)}>
-                  {v}
-                </ToggleBtn>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            {label('Service Areas *')}
-            <div className="flex gap-2 mt-1">
-              <input
-                value={serviceAreaInput}
-                onChange={(e) => setServiceAreaInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addArea(); } }}
-                placeholder="e.g. Kigali"
-                className="h-9 flex-1 rounded-xl border border-border bg-card px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand/20"
-              />
-              <button
-                type="button"
-                onClick={addArea}
-                className="rounded-xl border border-border bg-card px-3 text-sm font-bold shadow-brutal-xs transition-all"
-              >
-                Add
-              </button>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {((form.serviceAreas as string[]) ?? []).map((a) => (
-                <span key={a} className="flex items-center gap-1 rounded border border-border bg-amber-100 px-2 py-0.5 text-xs font-bold">
-                  {a}
-                  <button type="button" onClick={() => set('serviceAreas', ((form.serviceAreas as string[]) ?? []).filter((x) => x !== a))} className="text-muted-foreground hover:text-red-600">
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            {label('Biography')}
-            <textarea
-              rows={3}
-              value={form.biography ?? ''}
-              onChange={(e) => set('biography', e.target.value)}
-              className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand/20"
-            />
-          </div>
-
-          {error && (
-            <div className="rounded border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">
-              {error}
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-bold shadow-brutal-xs transition-all"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded border border-border bg-brand px-4 py-2 text-sm font-black text-white shadow-brutal-sm hover:bg-brand-hover transition disabled:opacity-40"
-            >
-              {saving ? 'Creating…' : 'Create Driver'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
 }
 
 function DriverReviewModal({
@@ -442,7 +232,7 @@ export default function AdminDriversPage() {
     const search = searchParams.get('search')?.trim() ?? '';
     return {
       search,
-      status: search ? '' : 'pending_approval',
+      status: 'all',
       page: 1,
       pageSize: PAGE_SIZE,
     };
@@ -450,7 +240,6 @@ export default function AdminDriversPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actingId, setActingId] = useState<string | null>(null);
-  const [showAddDriver, setShowAddDriver] = useState(false);
   const [reviewId, setReviewId] = useState<string | null>(null);
 
   const loadDrivers = useCallback(async () => {
@@ -465,7 +254,7 @@ export default function AdminDriversPage() {
       if (!token) throw new Error('Session not ready.');
       const res = await listAdminDrivers(token, {
         search: filters.search,
-        status: filters.status,
+        status: filters.status && filters.status !== 'all' ? filters.status : undefined,
         page: filters.page,
         pageSize: PAGE_SIZE,
       });
@@ -531,10 +320,11 @@ export default function AdminDriversPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <select
-              value={filters.status ?? 'pending_approval'}
+              value={filters.status ?? 'all'}
               onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value, page: 1 }))}
               className={adminSelect}
             >
+              <option value="all">All statuses</option>
               {APPROVAL_STATUSES.map((status) => (
                 <option key={status} value={status}>
                   {status.replace('_', ' ')}
@@ -561,15 +351,10 @@ export default function AdminDriversPage() {
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               Refresh
             </button>
-            <button type="button" onClick={() => setShowAddDriver(true)} className={adminBtnPrimary}>
-              <Plus className="h-4 w-4" />
-              Add Driver
-            </button>
           </div>
         }
       />
 
-      {showAddDriver && <AddDriverModal onClose={() => setShowAddDriver(false)} onCreated={() => void loadDrivers()} />}
       {reviewId ? (
         <DriverReviewModal driverId={reviewId} onClose={() => setReviewId(null)} onUpdated={() => void loadDrivers()} />
       ) : null}

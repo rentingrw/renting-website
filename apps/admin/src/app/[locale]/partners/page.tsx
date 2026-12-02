@@ -28,11 +28,11 @@ import { TableRowSkeleton } from '@/components/ui/skeleton';
 
 const PAGE_SIZE = 20;
 
-const STATUS_OPTIONS: { value: CompanyPartnerStatus | ''; label: string }[] = [
+const STATUS_OPTIONS: { value: CompanyPartnerStatus | 'all'; label: string }[] = [
+  { value: 'all', label: 'All statuses' },
   { value: 'pending_approval', label: 'Pending review' },
   { value: 'approved', label: 'Approved' },
   { value: 'rejected', label: 'Rejected' },
-  { value: '', label: 'All' },
 ];
 
 const STATUS_BADGE: Record<CompanyPartnerStatus, string> = {
@@ -238,7 +238,7 @@ function PartnerReviewModal({ applicationId, onClose, onUpdated }: PartnerReview
 export default function AdminPartnersPage() {
   const { fetchToken } = useAuthToken();
   const [filters, setFilters] = useState<ListCompanyPartnersFilters>({
-    status: 'pending_approval',
+    status: 'all',
     page: 1,
     pageSize: PAGE_SIZE,
   });
@@ -275,7 +275,7 @@ export default function AdminPartnersPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const statusLabel = useMemo(() => {
-    const opt = STATUS_OPTIONS.find((o) => o.value === (filters.status ?? ''));
+    const opt = STATUS_OPTIONS.find((o) => o.value === (filters.status ?? 'all'));
     return opt?.label ?? 'All';
   }, [filters.status]);
 
@@ -307,11 +307,11 @@ export default function AdminPartnersPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <select
-              value={filters.status ?? ''}
+              value={filters.status ?? 'all'}
               onChange={(e) =>
                 setFilters((f) => ({
                   ...f,
-                  status: (e.target.value as CompanyPartnerStatus) || undefined,
+                  status: e.target.value as CompanyPartnerStatus | 'all',
                   page: 1,
                 }))
               }

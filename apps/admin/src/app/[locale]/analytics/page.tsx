@@ -1,41 +1,14 @@
 'use client';
 
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { useEffect, useState } from 'react';
 
+import { AdminAnalyticsPanels } from '@/components/admin/admin-analytics-panels';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import { adminError, adminMetricCard, adminPage, adminPanel, adminPanelBody } from '@/components/admin/admin-ui';
+import { adminError, adminPage, adminPanel, adminPanelBody } from '@/components/admin/admin-ui';
 import { getAdminAnalytics, type AdminAnalytics } from '@/lib/api';
 import { useAuthToken } from '@/lib/use-auth-token';
 
-const AUTH_ERROR_MSG =
-  'Session not ready. Please refresh the page or sign out and sign in again.';
-
-function percent(value: number) {
-  return `${(value * 100).toFixed(1)}%`;
-}
-
-const TRUST_TIER_COLORS: Record<string, string> = {
-  platinum: '#10b981',
-  gold: '#f59e0b',
-  silver: '#6b7280',
-  bronze: '#d97706',
-  standard: '#3b82f6',
-  warning: '#ef4444',
-  suspended: '#7f1d1d',
-};
+const AUTH_ERROR_MSG = 'Session not ready. Please refresh the page or sign out and sign in again.';
 
 export default function AdminAnalyticsPage() {
   const { fetchToken, isLoaded, isSignedIn } = useAuthToken();
@@ -54,8 +27,7 @@ export default function AdminAnalyticsPage() {
       try {
         const token = await fetchToken();
         if (!token) throw new Error(AUTH_ERROR_MSG);
-        const data = await getAdminAnalytics(token);
-        setAnalytics(data);
+        setAnalytics(await getAdminAnalytics(token));
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : 'Failed to load analytics.');
       } finally {
@@ -65,161 +37,31 @@ export default function AdminAnalyticsPage() {
     void load();
   }, [fetchToken, isLoaded, isSignedIn]);
 
-  if (loading) {
-    return (
-      <main className={adminPage}>
-        <AdminPageHeader
-          title="Analytics"
-          description="User growth, booking volumes, revenue, and trust distribution."
-        />
+  return (
+    <main className={adminPage}>
+      <AdminPageHeader
+        title="Analytics"
+        description="Cars, drivers, taxis, and bookings for the live site and the last six months."
+      />
+      {loading ? (
         <div className={`${adminPanel} ${adminPanelBody} text-center text-muted-foreground`}>Loading analytics…</div>
-      </main>
-    );
-  }
-
-  if (error) {
-    return (
-      <main className={adminPage}>
-        <AdminPageHeader title="Analytics" />
+      ) : error ? (
         <div className={adminError}>
           <span className="flex-1">{error}</span>
           <button type="button" onClick={() => window.location.reload()} className="font-black underline">
             Retry
           </button>
         </div>
-      </main>
-    );
-  }
-
-  if (!analytics) {
-    return (
-      <main className={adminPage}>
-        <AdminPageHeader title="Analytics" />
+      ) : !analytics ? (
         <div className={`${adminPanel} ${adminPanelBody} text-center text-muted-foreground`}>
           No analytics data available.{' '}
           <button type="button" onClick={() => window.location.reload()} className="font-black underline text-ink">
             Retry
           </button>
         </div>
-      </main>
-    );
-  }
-
-  const bookingVolumeData = analytics.bookingVolume.map((entry) => ({
-    month: entry.month,
-    Car: Number(entry.car),
-    Driver: Number(entry.driver),
-    Total: Number(entry.car) + Number(entry.driver),
-  }));
-
-  const userGrowthData = analytics.userGrowth.map((entry) => ({
-    month: entry.month,
-    Renter: Number(entry.renter ?? 0),
-    'Car owner': Number(entry.car_owner ?? 0),
-    Driver: Number(entry.driver ?? 0),
-  }));
-
-  const trustPieData = Object.entries(analytics.trustScoreDistribution).map(([name, value]) => ({
-    name,
-    value: Number(value),
-  }));
-
-  return (
-    <main className={adminPage}>
-      <AdminPageHeader
-        title="Analytics"
-        description="User growth, booking volumes, and trust distribution."
-      />
-
-      <section className="grid gap-4 md:grid-cols-3">
-        <MetricCard title="Cancellation rate" value={percent(analytics.cancellationNoShowRates.cancellationRate)} />
-        <MetricCard title="No-show rate" value={percent(analytics.cancellationNoShowRates.noShowRate)} />
-        <MetricCard title="Tracked bookings" value={String(analytics.cancellationNoShowRates.totalBookings)} />
-      </section>
-
-      <section className={`${adminPanel} ${adminPanelBody}`}>
-        <h2 className="mb-4 font-black text-ink">Booking volume (cars vs drivers)</h2>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={bookingVolumeData}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="Car" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="Driver" stackId="a" fill="#3b82f6" radius={[0, 0, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
-
-      <section className={`${adminPanel} ${adminPanelBody}`}>
-        <h2 className="mb-4 font-black text-ink">User growth by role</h2>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={userGrowthData}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="Renter" stackId="b" fill="#8b5cf6" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="Car owner" stackId="b" fill="#06b6d4" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="Driver" stackId="b" fill="#f97316" radius={[0, 0, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
-
-      <section className={`${adminPanel} ${adminPanelBody}`}>
-        <h2 className="mb-4 font-black text-ink">Trust score distribution</h2>
-        <div className="flex flex-wrap items-center gap-6">
-          <div className="h-64 w-64 min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={trustPieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={50}
-                  outerRadius={80}
-                  paddingAngle={2}
-                  dataKey="value"
-                  nameKey="name"
-                  label={({ name, percent: pct }: { name: string; percent: number }) => `${name} ${(pct * 100).toFixed(0)}%`}
-                >
-                  {trustPieData.map((entry) => (
-                    <Cell key={entry.name} fill={TRUST_TIER_COLORS[entry.name] ?? '#94a3b8'} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(value: number) => [value, 'Users']} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {Object.entries(analytics.trustScoreDistribution).map(([tier, count]) => (
-              <div key={tier} className="admin-metric flex items-center gap-2 px-3 py-2">
-                <span
-                  className="h-3 w-3 rounded-full"
-                  style={{ backgroundColor: TRUST_TIER_COLORS[tier] ?? '#94a3b8' }}
-                />
-                <span className="text-sm capitalize">{tier}</span>
-                <span className="font-semibold">{count}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      ) : (
+        <AdminAnalyticsPanels analytics={analytics} />
+      )}
     </main>
-  );
-}
-
-function MetricCard({ title, value }: { title: string; value: string }) {
-  return (
-    <article className={adminMetricCard}>
-      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{title}</p>
-      <p className="mt-2 text-2xl font-black text-ink">{value}</p>
-    </article>
   );
 }

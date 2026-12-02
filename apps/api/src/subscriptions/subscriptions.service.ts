@@ -320,11 +320,15 @@ export class SubscriptionsService {
 
   @Cron(CronExpression.EVERY_10_MINUTES)
   async enforceCancelledRenewalsCron() {
-    await this.enforceCancelledRenewals();
+    return;
   }
 
   @Cron(CronExpression.EVERY_HOUR)
   async expireStaleSubscriptionsCron() {
+    return;
+  }
+
+  async expireStaleSubscriptionsDisabled() {
     const now = new Date();
     const stale = await prisma.subscription.findMany({
       where: {
@@ -382,7 +386,7 @@ export class SubscriptionsService {
 
   @Cron(CronExpression.EVERY_DAY_AT_8AM)
   async sendRenewalRemindersCron() {
-    await this.sendRenewalReminders();
+    return;
   }
 
   async enforceCancelledRenewals(now: Date = new Date()) {

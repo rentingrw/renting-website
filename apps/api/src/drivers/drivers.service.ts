@@ -473,7 +473,9 @@ export class DriversService {
     return this.mapProfile(profile, Boolean(authUser), {
       showContact,
       showHomeAddress: isSelf,
-      isBookedNow: await driverIsBookedNow(profile.userId),
+      isBookedNow:
+        profile.marketplaceVisibility === MarketplaceVisibility.booked ||
+        (await driverIsBookedNow(profile.userId)),
     });
   }
 
@@ -540,7 +542,6 @@ export class DriversService {
       phone: showContact ? profile.user.phone ?? null : null,
       isBookedNow: extras?.isBookedNow ?? false,
       profilePhotoUrl: profile.user.avatarUrl,
-      trustScore: Number(profile.user.trustScore),
       driverCategory: profile.driverCategory,
       yearsExperience: profile.yearsExperience,
       biography: profile.biography,

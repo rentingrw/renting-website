@@ -280,7 +280,7 @@ const AUTH_ERROR_MSG = 'Session not ready. Please refresh the page or sign out a
 export default function AdminListingsPage() {
   const { fetchToken, isLoaded, isSignedIn } = useAuthToken();
   const [data, setData] = useState<{ items: AdminListingItem[]; total: number; page: number }>({ items: [], total: 0, page: 1 });
-  const [filters, setFilters] = useState<ListListingsFilters>({ page: 1, pageSize: PAGE_SIZE });
+  const [filters, setFilters] = useState<ListListingsFilters>({ page: 1, pageSize: PAGE_SIZE, status: 'all' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actingId, setActingId] = useState<string | null>(null);
@@ -299,7 +299,11 @@ export default function AdminListingsPage() {
     try {
       const token = await fetchToken();
       if (!token) throw new Error(AUTH_ERROR_MSG);
-      const res = await listAdminListings(token, { status: filters.status || undefined, page: filters.page, pageSize: PAGE_SIZE });
+      const res = await listAdminListings(token, {
+        status: filters.status && filters.status !== 'all' ? filters.status : undefined,
+        page: filters.page,
+        pageSize: PAGE_SIZE,
+      });
       setData({ items: res.items, total: res.total, page: res.page });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load listings.');
@@ -412,10 +416,10 @@ export default function AdminListingsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <select
               className={adminSelect}
-              value={filters.status ?? ''}
-              onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value || undefined, page: 1 }))}
+              value={filters.status ?? 'all'}
+              onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value, page: 1 }))}
             >
-              <option value="">All (excl. deleted)</option>
+              <option value="all">All statuses</option>
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {s.replace(/_/g, ' ')}

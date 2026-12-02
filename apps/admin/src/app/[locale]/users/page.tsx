@@ -5,7 +5,6 @@ import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
-  adjustUserTrust,
   grantAdminRole,
   listAdminUsers,
   reinstateUser,
@@ -33,28 +32,15 @@ const AUTH_ERROR_MSG = 'Session not ready. Please refresh the page or sign out a
 
 const ROLES = ['renter', 'car_owner', 'driver'] as const;
 const STATUSES = ['active', 'suspended', 'pending_verification', 'deactivated', 'banned'] as const;
-const TRUST_TIERS = ['platinum', 'gold', 'silver', 'bronze', 'standard', 'warning', 'suspended'] as const;
 const PAGE_SIZE = 20;
 const SUSPENDED_ACCOUNT_STATUSES = new Set(['suspended', 'deactivated', 'banned']);
 
-type UserActionKey = 'suspend' | 'reinstate' | 'verify' | 'trust' | 'grant-admin' | 'revoke-admin';
-
-const TRUST_COLORS: Record<string, string> = {
-  platinum: 'bg-emerald-100 text-emerald-900 border-emerald-400',
-  gold: 'bg-amber-100 text-amber-900 border-amber-400',
-  silver: 'bg-muted text-ink/80 border-border',
-  bronze: 'bg-orange-100 text-orange-900 border-orange-400',
-  standard: 'bg-blue-100 text-blue-900 border-blue-400',
-  warning: 'bg-red-100 text-red-700 border-red-300',
-  suspended: 'bg-red-900 text-white border-red-950',
-};
+type UserActionKey = 'suspend' | 'reinstate' | 'verify' | 'grant-admin' | 'revoke-admin';
 
 function userModerationActions(
   user: AdminUserListItem,
 ): Array<{ key: UserActionKey; label: string; tone: 'default' | 'danger' }> {
-  const actions: Array<{ key: UserActionKey; label: string; tone: 'default' | 'danger' }> = [
-    { key: 'trust', label: 'Adjust trust', tone: 'default' },
-  ];
+  const actions: Array<{ key: UserActionKey; label: string; tone: 'default' | 'danger' }> = [];
 
   if (!user.isVerified) {
     actions.push({ key: 'verify', label: 'Verify phone', tone: 'default' });
@@ -88,9 +74,8 @@ export default function AdminUsersPage() {
   });
   const [filters, setFilters] = useState<ListUsersFilters>({
     search: '',
-    role: '',
-    status: '',
-    trustTier: '',
+    role: 'all',
+    status: 'all',
     page: 1,
     pageSize: PAGE_SIZE,
   });
@@ -110,9 +95,8 @@ export default function AdminUsersPage() {
       if (!token) throw new Error(AUTH_ERROR_MSG);
       const payload: ListUsersFilters = { page: filters.page, pageSize: PAGE_SIZE };
       if (filters.search?.trim()) payload.search = filters.search.trim();
-      if (filters.role) payload.role = filters.role;
-      if (filters.status) payload.status = filters.status;
-      if (filters.trustTier) payload.trustTier = filters.trustTier;
+      if (filters.role && filters.role !== 'all') payload.role = filters.role;
+      if (filters.status && filters.status !== 'all') payload.status = filters.status;
       const response = await listAdminUsers(token, payload);
       setData({ items: response.items, total: response.total, page: response.page });
     } catch (loadError) {
@@ -120,7 +104,7 @@ export default function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [fetchToken, isLoaded, isSignedIn, filters.page, filters.search, filters.role, filters.status, filters.trustTier]);
+  }, [fetchToken, isLoaded, isSignedIn, filters.page, filters.search, filters.role, filters.status]);
 
   useEffect(() => {
     void loadUsers();
@@ -145,13 +129,6 @@ export default function AdminUsersPage() {
       } else if (action === 'revoke-admin') {
         if (!window.confirm('Revoke admin role from this user?')) return;
         await revokeAdminRole(token, userId);
-      } else {
-        const deltaValue = window.prompt('Trust score delta (integer):');
-        const reason = window.prompt('Reason for trust adjustment:');
-        if (!deltaValue || !reason?.trim()) throw new Error('Delta and reason are required.');
-        const delta = Number(deltaValue);
-        if (!Number.isInteger(delta)) throw new Error('Delta must be an integer.');
-        await adjustUserTrust(token, userId, delta, reason.trim());
       }
 
       await loadUsers();
@@ -168,7 +145,7 @@ export default function AdminUsersPage() {
     <main className={adminPage}>
       <AdminPageHeader
         title="Users"
-        description="Renters, car hosts, drivers, and taxi accounts — status, phone verification, and trust score"
+        description="Renters, car hosts, drivers, and taxi accounts — status and phone verification"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -179,10 +156,10 @@ export default function AdminUsersPage() {
             />
             <select
               className={adminSelect}
-              value={filters.role ?? ''}
-              onChange={(e) => setFilters((f) => ({ ...f, role: e.target.value || undefined, page: 1 }))}
+              value={filters.role ?? 'all'}
+              onChange={(e) => setFilters((f) => ({ ...f, role: e.target.value, page: 1 }))}
             >
-              <option value="">All roles</option>
+              <option value="all">All roles</option>
               {ROLES.map((r) => (
                 <option key={r} value={r}>
                   {r.replace('_', ' ')}
@@ -191,25 +168,13 @@ export default function AdminUsersPage() {
             </select>
             <select
               className={adminSelect}
-              value={filters.status ?? ''}
-              onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value || undefined, page: 1 }))}
+              value={filters.status ?? 'all'}
+              onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value, page: 1 }))}
             >
-              <option value="">All statuses</option>
+              <option value="all">All statuses</option>
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {s.replace('_', ' ')}
-                </option>
-              ))}
-            </select>
-            <select
-              className={adminSelect}
-              value={filters.trustTier ?? ''}
-              onChange={(e) => setFilters((f) => ({ ...f, trustTier: e.target.value || undefined, page: 1 }))}
-            >
-              <option value="">All trust tiers</option>
-              {TRUST_TIERS.map((t) => (
-                <option key={t} value={t}>
-                  {t}
                 </option>
               ))}
             </select>
@@ -229,7 +194,6 @@ export default function AdminUsersPage() {
               <tr className={adminTableHead}>
                 <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">User</th>
                 <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">Roles</th>
-                <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">Trust</th>
                 <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">Status</th>
                 <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">Activity</th>
                 <th className="min-w-[17rem] px-4 py-3 text-xs font-black uppercase tracking-wider text-right">Actions</th>
@@ -237,10 +201,10 @@ export default function AdminUsersPage() {
             </thead>
             <tbody>
               {loading ? (
-                Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={6} />)
+                Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={5} />)
               ) : data.items.length === 0 ? (
                 <tr>
-                  <td className="px-4 py-8 text-center font-semibold text-muted-foreground" colSpan={6}>
+                  <td className="px-4 py-8 text-center font-semibold text-muted-foreground" colSpan={5}>
                     No users found.
                   </td>
                 </tr>
@@ -262,14 +226,6 @@ export default function AdminUsersPage() {
                         ) : null}
                       </td>
                       <td className="px-4 py-3 text-xs font-semibold text-muted-foreground">{user.roles.join(', ')}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`rounded border px-2 py-0.5 text-xs font-black capitalize ${TRUST_COLORS[user.trustTier] ?? 'bg-muted border-border text-ink/80'}`}
-                        >
-                          {user.trustTier}
-                        </span>
-                        <span className="ml-1.5 text-xs font-bold text-muted-foreground">({user.trustScore})</span>
-                      </td>
                       <td className="px-4 py-3">
                         <span className="font-semibold capitalize text-ink/80">{user.status.replace(/_/g, ' ')}</span>
                         {!user.isVerified ? (

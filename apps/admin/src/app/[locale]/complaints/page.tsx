@@ -59,8 +59,8 @@ export default function AdminComplaintsPage() {
     page: 1,
   });
   const [siteFilters, setSiteFilters] = useState<ListSiteComplaintsFilters>({
-    openOnly: true,
-    status: '',
+    openOnly: false,
+    status: 'all',
     page: 1,
     pageSize: PAGE_SIZE,
   });
@@ -71,8 +71,8 @@ export default function AdminComplaintsPage() {
     page: 1,
   });
   const [bookingFilters, setBookingFilters] = useState<ListDisputesFilters>({
-    openOnly: true,
-    status: '',
+    openOnly: false,
+    status: 'all',
     page: 1,
     pageSize: PAGE_SIZE,
   });
@@ -89,8 +89,8 @@ export default function AdminComplaintsPage() {
       const token = await fetchToken();
       if (!token) throw new Error(AUTH_ERROR_MSG);
       const payload: ListSiteComplaintsFilters = { page: siteFilters.page, pageSize: PAGE_SIZE };
-      payload.openOnly = siteFilters.openOnly ?? true;
-      if (siteFilters.status) payload.status = siteFilters.status;
+      payload.openOnly = siteFilters.openOnly ?? false;
+      if (siteFilters.status && siteFilters.status !== 'all') payload.status = siteFilters.status;
       const response = await listAdminSiteComplaints(token, payload);
       setSiteData({ items: response.items, total: response.total, page: response.page });
     } catch (err) {
@@ -108,8 +108,8 @@ export default function AdminComplaintsPage() {
       const token = await fetchToken();
       if (!token) throw new Error(AUTH_ERROR_MSG);
       const payload: ListDisputesFilters = { page: bookingFilters.page, pageSize: PAGE_SIZE };
-      payload.openOnly = bookingFilters.openOnly ?? true;
-      if (bookingFilters.status) payload.status = bookingFilters.status;
+      payload.openOnly = bookingFilters.openOnly ?? false;
+      if (bookingFilters.status && bookingFilters.status !== 'all') payload.status = bookingFilters.status;
       const response = await listAdminDisputes(token, payload);
       setBookingData({ items: response.items, total: response.total, page: response.page });
     } catch (err) {
@@ -206,7 +206,7 @@ export default function AdminComplaintsPage() {
             <label className="flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
-                checked={siteFilters.openOnly ?? true}
+                checked={siteFilters.openOnly ?? false}
                 onChange={(e) => setSiteFilters((f) => ({ ...f, openOnly: e.target.checked, page: 1 }))}
                 className="h-4 w-4 rounded border border-border accent-amber-400"
               />
@@ -214,10 +214,10 @@ export default function AdminComplaintsPage() {
             </label>
             <select
               className={adminSelect}
-              value={siteFilters.status ?? ''}
-              onChange={(e) => setSiteFilters((f) => ({ ...f, status: e.target.value || undefined, page: 1 }))}
+              value={siteFilters.status ?? 'all'}
+              onChange={(e) => setSiteFilters((f) => ({ ...f, status: e.target.value, page: 1 }))}
             >
-              <option value="">All statuses</option>
+              <option value="all">All statuses</option>
               {SITE_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -248,7 +248,7 @@ export default function AdminComplaintsPage() {
             <label className="flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
-                checked={bookingFilters.openOnly ?? true}
+                checked={bookingFilters.openOnly ?? false}
                 onChange={(e) => setBookingFilters((f) => ({ ...f, openOnly: e.target.checked, page: 1 }))}
                 className="h-4 w-4 rounded border border-border accent-amber-400"
               />
@@ -256,10 +256,10 @@ export default function AdminComplaintsPage() {
             </label>
             <select
               className={adminSelect}
-              value={bookingFilters.status ?? ''}
-              onChange={(e) => setBookingFilters((f) => ({ ...f, status: e.target.value || undefined, page: 1 }))}
+              value={bookingFilters.status ?? 'all'}
+              onChange={(e) => setBookingFilters((f) => ({ ...f, status: e.target.value, page: 1 }))}
             >
-              <option value="">All statuses</option>
+              <option value="all">All statuses</option>
               {BOOKING_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {s.replace(/_/g, ' ')}

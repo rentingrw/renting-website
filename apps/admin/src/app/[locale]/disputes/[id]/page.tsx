@@ -107,13 +107,11 @@ export default function AdminDisputeDetailPage() {
               <h2 className="font-semibold">Opened by</h2>
               <p className="mt-2 text-sm">{dispute.openedBy.fullName}</p>
               <p className="text-xs text-muted-foreground">{dispute.openedBy.email}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Trust: {dispute.openedBy.trustScore}</p>
             </article>
             <article className="rounded-xl border p-4">
               <h2 className="font-semibold">Against</h2>
               <p className="mt-2 text-sm">{dispute.againstUser.fullName}</p>
               <p className="text-xs text-muted-foreground">{dispute.againstUser.email}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Trust: {dispute.againstUser.trustScore}</p>
             </article>
           </section>
 

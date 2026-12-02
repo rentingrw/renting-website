@@ -14,7 +14,6 @@ import {
   Truck,
   UserRound,
   X,
-  Zap,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -129,11 +128,11 @@ export function AppHeader({ locale }: AppHeaderProps) {
                 <span className="hidden pr-1 text-sm font-semibold sm:inline">{t('nav.back')}</span>
               </button>
             )}
-            <Link
-              href={home}
-              className="truncate text-lg font-black tracking-tight text-white sm:text-xl"
-            >
-              Renting<span className="text-white">.rw</span>
+            <Link href={home} className="flex min-w-0 items-center gap-2">
+              <img src="/logo.png" alt="" className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
+              <span className="truncate text-lg font-black tracking-tight text-white sm:text-xl">
+                Renting<span className="text-white">.rw</span>
+              </span>
             </Link>
           </div>
 
@@ -264,8 +263,6 @@ function HeaderMenu({ locale, isSignedIn }: { locale: SupportedLocale; isSignedI
   ];
   const supply = [
     { href: `/${locale}/list-your-car`, label: t('nav.becomeHoster'), icon: Home },
-    { href: `/${locale}/drive-with-us`, label: t('nav.becomeDriver'), icon: Car },
-    { href: `/${locale}/onboard/taxi`, label: t('nav.becomeTaxi'), icon: Zap },
   ];
   const account = isSignedIn
     ? [

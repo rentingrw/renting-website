@@ -54,9 +54,10 @@ export function DashboardHeader({ locale, onLocaleChange, notifications = [], on
             </button>
             <Link
               href={`/${locale}`}
-              className="truncate text-lg font-bold text-white transition hover:opacity-90 sm:text-xl"
+              className="flex min-w-0 items-center gap-2 text-lg font-bold text-white transition hover:opacity-90 sm:text-xl"
             >
-              Renting.rw
+              <img src="/logo.png" alt="" className="h-8 w-8 shrink-0" />
+              <span className="truncate">Renting.rw</span>
             </Link>
           </div>
 

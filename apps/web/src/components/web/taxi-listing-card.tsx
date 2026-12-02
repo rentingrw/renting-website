@@ -23,6 +23,7 @@ export type TaxiCardData = {
   photos?: string[];
   photoUrl?: string | null;
   profilePhotoUrl?: string | null;
+  status?: string | null;
 };
 
 type TaxiListingCardProps = {
@@ -37,6 +38,7 @@ export function TaxiListingCard({ taxi, locale, size = 'default', showContactCta
   const href = `/${locale}/taxi-drivers/${taxi.id}`;
   const carPhoto = taxiCarPhotos(taxi)[0] ?? null;
   const profilePhoto = taxi.profilePhotoUrl ?? null;
+  const booked = taxi.status === 'booked';
   const medium = size === 'medium';
   const avatarSize = medium ? 52 : 60;
   const shellRadius = medium ? 'rounded-xl' : 'rounded-[1.35rem]';
@@ -71,8 +73,17 @@ export function TaxiListingCard({ taxi, locale, size = 'default', showContactCta
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/40 to-ink/10" />
 
-          <span className="absolute left-3 top-3 z-10 rounded-full bg-sun px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-ink shadow-sm">
-            Taxi
+          <span className="absolute left-3 top-3 z-10 flex flex-wrap gap-1.5">
+            <span className="rounded-full bg-sun px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-ink shadow-sm">
+              Taxi
+            </span>
+            <span
+              className={`rounded-full px-2.5 py-1 text-[10px] font-bold shadow-sm ${
+                booked ? 'bg-amber-400 text-amber-950' : 'bg-emerald-400 text-emerald-950'
+              }`}
+            >
+              {booked ? t('booked') : t('available')}
+            </span>
           </span>
 
           <div className="absolute inset-x-0 bottom-0 z-10 flex items-end gap-3 p-3 sm:p-4">

@@ -1,10 +1,12 @@
+import { cookies } from 'next/headers';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
 import { AppQueryClientProvider } from '@/lib/query-client';
 import { routing } from '@/i18n/routing';
 import { AdminNav } from '@/components/admin/admin-nav';
+import { verifyAdminToken } from '@/lib/verify-admin-token';
 
 export default async function LocaleLayout({
   children,
@@ -13,6 +15,12 @@ export default async function LocaleLayout({
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
+  const cookieStore = await cookies();
+  const session = await verifyAdminToken(cookieStore.get('admin_session')?.value);
+  if (!session) {
+    redirect('/login');
+  }
+
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) {
     notFound();

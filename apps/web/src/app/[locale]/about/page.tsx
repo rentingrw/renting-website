@@ -76,7 +76,7 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
             {[
               {
                 icon: <ShieldCheck className="h-8 w-8 text-brand" />,
-                title: 'Trust & Safety',
+                title: 'Safety',
                 desc: 'Verified accounts, signed rental contracts, and support when something goes wrong.',
               },
               {

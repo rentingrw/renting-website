@@ -45,7 +45,8 @@ export default function LoginPage() {
           <div className="admin-sidebar-grid absolute inset-0 opacity-90" />
         </div>
         <div className="relative">
-          <p className="text-3xl font-black tracking-tight">
+          <p className="flex items-center gap-3 text-3xl font-black tracking-tight">
+            <img src="/logo.png" alt="" className="h-12 w-12 shrink-0" />
             Renting<span className="text-sun">.rw</span>
           </p>
           <span className="mt-3 inline-block rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide">
@@ -64,7 +65,8 @@ export default function LoginPage() {
       <div className="flex flex-1 items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-sm">
           <div className="mb-8 text-center lg:hidden">
-            <p className="text-2xl font-black tracking-tight text-ink">
+            <p className="flex items-center justify-center gap-2 text-2xl font-black tracking-tight text-ink">
+              <img src="/logo.png" alt="" className="h-10 w-10 shrink-0" />
               Renting<span className="text-sun">.rw</span>
             </p>
             <span className="mt-2 inline-block rounded-full bg-ink px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">

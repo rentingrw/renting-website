@@ -237,7 +237,7 @@ export default function SettingsPage() {
               <p className="text-xs font-bold uppercase tracking-wide text-foreground">{tSettings('providerLimitsTitle')}</p>
               <p className="mt-1 text-sm font-medium text-muted-foreground">{tSettings('providerLimitsBody')}</p>
             </div>
-            {joinLinks.map((item) => (
+            {joinLinks.filter((item) => item.labelKey !== 'driver' && item.labelKey !== 'taxi').map((item) => (
               <Link
                 key={item.href + item.labelKey}
                 href={item.href}

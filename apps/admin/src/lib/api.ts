@@ -11,7 +11,6 @@ export type AdminOverview = {
     openDisputes: number;
     openSiteComplaints?: number;
     openComplaints?: number;
-    monthlySubscriptionRevenueRwf: number;
     pendingDeskCarBookings: number;
     pendingDeskDriverBookings: number;
     pendingDeskBookings: number;
@@ -175,15 +174,19 @@ export type AdminDisputeDetail = {
 };
 
 export type AdminAnalytics = {
-  userGrowth: Array<Record<string, number | string>>;
-  bookingVolume: Array<{ month: string; car: number; driver: number }>;
-  subscriptionRevenueByTier: Array<Record<string, number | string>>;
-  cancellationNoShowRates: {
+  summary: {
+    liveCars: number;
+    liveDrivers: number;
+    liveTaxis: number;
+    bookings: number;
+    completedBookings: number;
     cancellationRate: number;
-    noShowRate: number;
-    totalBookings: number;
   };
-  trustScoreDistribution: Record<string, number>;
+  bookingVolume: Array<{ month: string; car: number; driver: number }>;
+  bookingOutcomes: Array<{ label: string; count: number }>;
+  supplyGrowth: Array<{ month: string; cars: number; drivers: number; taxis: number }>;
+  cities: Array<{ city: string; cars: number; drivers: number; taxis: number }>;
+  serviceMix: Array<{ label: string; count: number }>;
 };
 
 async function readError(response: Response, fallbackMessage: string): Promise<never> {
@@ -1255,7 +1258,7 @@ export type AdminCompanyPartnerDetail = AdminCompanyPartnerItem & {
 export type ListCompanyPartnersFilters = {
   page?: number;
   pageSize?: number;
-  status?: CompanyPartnerStatus;
+  status?: CompanyPartnerStatus | 'all';
   search?: string;
 };
 
@@ -1263,7 +1266,7 @@ export async function listAdminCompanyPartners(token: string, filters: ListCompa
   const params = new URLSearchParams();
   if (filters.page != null) params.set('page', String(filters.page));
   if (filters.pageSize != null) params.set('pageSize', String(filters.pageSize));
-  if (filters.status) params.set('status', filters.status);
+  if (filters.status && filters.status !== 'all') params.set('status', filters.status);
   if (filters.search) params.set('search', filters.search);
   const suffix = params.toString() ? `?${params.toString()}` : '';
   return authRequest<Paginated<AdminCompanyPartnerItem>>(

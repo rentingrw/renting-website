@@ -90,8 +90,9 @@ export function AdminNav() {
         >
           <Menu className="h-5 w-5" />
         </button>
-        <Link href={`/${locale}`} className="truncate text-base font-black tracking-tight">
-          Renting.rw
+        <Link href={`/${locale}`} className="flex min-w-0 items-center gap-2 truncate text-base font-black tracking-tight">
+          <img src="/logo.png" alt="" className="h-8 w-8 shrink-0" />
+          <span className="truncate">Renting.rw</span>
         </Link>
         <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
           Admin
@@ -119,8 +120,9 @@ export function AdminNav() {
           <div className="admin-sidebar-grid absolute inset-0" />
         </div>
         <div className="relative flex h-14 items-center gap-2 border-b border-white/10 px-4">
-          <Link href={`/${locale}`} className="truncate text-base font-black tracking-tight text-white">
-            Renting.rw
+          <Link href={`/${locale}`} className="flex min-w-0 items-center gap-2 text-base font-black tracking-tight text-white">
+            <img src="/logo.png" alt="" className="h-8 w-8 shrink-0" />
+            <span className="truncate">Renting.rw</span>
           </Link>
           <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
             Admin

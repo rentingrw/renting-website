@@ -24,6 +24,7 @@ function layout(title: string, bodyHtml: string): string {
           <!-- Header -->
           <tr>
             <td style="background:${DARK};padding:24px 32px;">
+              <img src="${BASE_URL}/logo.png" alt="" width="36" height="36" style="vertical-align:middle;margin-right:10px;" />
               <span style="color:${WHITE};font-size:22px;font-weight:700;letter-spacing:-0.5px;">
                 renting.rw
               </span>
@@ -220,8 +221,6 @@ export function bookingRequestEmailHtml(
     </table>
     ${paragraph('Please confirm or decline the request within 1 hour to avoid auto-cancellation.')}
     ${button('Review Request', `${BASE_URL}/app`)}
-    <br/><br/>
-    ${muted('Responding quickly improves your trust score and listing visibility.')}
   `;
   return layout('New Booking Request — renting.rw', body);
 }
@@ -331,10 +330,8 @@ export function bookingCompletedEmailHtml(name: string, carTitle: string): strin
   const body = `
     ${heading('Booking Completed — Leave a Review')}
     ${paragraph(`Hi ${name}, your booking for <strong>${carTitle}</strong> has been completed.`)}
-    ${paragraph('Your review helps build trust for the entire renting.rw community. It takes less than a minute.')}
+    ${paragraph('A short review helps the next renter. It takes less than a minute.')}
     ${button('Leave a Review', `${BASE_URL}/app`)}
-    <br/><br/>
-    ${muted('Reviews contribute to your trust score and help others make informed decisions.')}
   `;
   return layout('Booking Complete — renting.rw', body);
 }

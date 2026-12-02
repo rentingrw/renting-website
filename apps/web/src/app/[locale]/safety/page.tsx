@@ -35,7 +35,7 @@ export default function SafetyPage({ params }: { params: Promise<{ locale: strin
     <main className="flex min-h-screen flex-col bg-background">
       <AppHeader locale={locale} />
 
-      <MarketingPageHero eyebrow="Trust & safety" title={t('title')} subtitle={t('subtitle')}>
+      <MarketingPageHero eyebrow="Safety" title={t('title')} subtitle={t('subtitle')}>
         <IllustrationSafety className="w-full opacity-90" />
       </MarketingPageHero>
 

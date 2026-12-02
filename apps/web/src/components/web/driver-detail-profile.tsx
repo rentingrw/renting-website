@@ -47,10 +47,9 @@ function ChipList({ items }: { items: string[] }) {
 
 type DriverDetailProfileProps = {
   detail: DriverDetail;
-  bookedRanges: Array<{ startDate: string; endDate: string }>;
 };
 
-export function DriverDetailProfile({ detail, bookedRanges }: DriverDetailProfileProps) {
+export function DriverDetailProfile({ detail }: DriverDetailProfileProps) {
   const t = useTranslations('web');
 
   const languageLine = detail.languages?.length ? formatDriverLanguages(detail.languages) : '—';
@@ -101,23 +100,6 @@ export function DriverDetailProfile({ detail, bookedRanges }: DriverDetailProfil
           </DetailTile>
         </div>
       </section>
-
-      {bookedRanges.length > 0 ? (
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-soft-sm sm:p-6">
-          <h2 className="text-sm font-black text-foreground">{t('detail.availability')}</h2>
-          <ul className="mt-3 space-y-2">
-            {bookedRanges.map((range) => (
-              <li
-                key={`${range.startDate}-${range.endDate}`}
-                className="flex flex-wrap items-center gap-2 rounded-xl border border-border/80 bg-muted/30 px-3 py-2.5 text-sm font-medium text-foreground"
-              >
-                <CalendarClock className="h-4 w-4 shrink-0 text-brand" />
-                {new Date(range.startDate).toLocaleDateString()} – {new Date(range.endDate).toLocaleDateString()}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </div>
   );
 }

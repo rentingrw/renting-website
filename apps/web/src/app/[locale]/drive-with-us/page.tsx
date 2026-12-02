@@ -123,8 +123,8 @@ export default function DriveWithUsPage({ params }: { params: Promise<{ locale: 
           {[
             { step: '1', title: 'Sign up', desc: 'Create a free account with your name and email.' },
             { step: '2', title: 'Set up your driver profile', desc: 'Add your photo, rates, license categories, and when you are available.' },
-            { step: '3', title: 'Subscribe to go live', desc: 'Pay the monthly driver plan (or use a promo) so customers can find you in search.' },
-            { step: '4', title: 'Get booked', desc: 'Go live and start receiving booking requests from clients near you.' },
+            { step: '3', title: 'Wait for approval', desc: 'An admin reviews your profile. You appear in search only after approval.' },
+            { step: '4', title: 'Get booked', desc: 'Once you are approved, clients can find you and send booking requests.' },
           ].map((s) => (
             <li key={s.step} className="flex gap-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border-2 border-border bg-brand font-black text-white shadow-brutal-xs">

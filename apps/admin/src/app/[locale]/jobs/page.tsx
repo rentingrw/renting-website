@@ -75,7 +75,7 @@ export default function AdminJobsPage() {
   const [applications, setApplications] = useState<JobApplicationItem[]>([]);
   const [applicationsTotal, setApplicationsTotal] = useState(0);
   const [applicationsPage, setApplicationsPage] = useState(1);
-  const [filterJobId, setFilterJobId] = useState('');
+  const [filterJobId, setFilterJobId] = useState('all');
   const [loading, setLoading] = useState(true);
   const [applicationsLoading, setApplicationsLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -114,7 +114,7 @@ export default function AdminJobsPage() {
       const res = await listAdminJobApplications(token, {
         page: applicationsPage,
         pageSize: APPLICATIONS_PAGE_SIZE,
-        jobOpeningId: filterJobId || undefined,
+        jobOpeningId: filterJobId && filterJobId !== 'all' ? filterJobId : undefined,
       });
       setApplications(res.items);
       setApplicationsTotal(res.total);
@@ -422,7 +422,7 @@ export default function AdminJobsPage() {
                   setApplicationsPage(1);
                 }}
               >
-                <option value="">All roles</option>
+                <option value="all">All roles</option>
                 {items.map((job) => (
                   <option key={job.id} value={job.id}>
                     {job.title}

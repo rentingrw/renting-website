@@ -174,6 +174,7 @@ export type SearchTaxi = {
   distanceMeters: number | null;
   cityLatitude?: number | null;
   cityLongitude?: number | null;
+  status?: string;
 };
 
 export type SearchResponse = {
@@ -509,24 +510,6 @@ function normalizeCarListingPayload<T extends Partial<CarListingPayload>>(payloa
   return out as T;
 }
 
-export type SubscriptionOverview = {
-  subscription: null | {
-    id: string;
-    status: string;
-    tier: 'basic' | 'premium' | 'enterprise';
-    renewsAt: string | null;
-    amountRwf: number;
-    paymentMethod: string;
-  };
-  activeCars: number;
-  maxCars: number | null;
-  canPublish: boolean;
-  locationBoost?: boolean;
-  verified?: boolean;
-  instantBooking?: boolean;
-  publicContact?: boolean;
-};
-
 export type DriverProfileMe = {
   id: string;
   userId: string;
@@ -781,6 +764,7 @@ export type TaxiDriverPublic = {
   photos: string[];
   photoUrl: string | null;
   profilePhotoUrl: string | null;
+  status?: string;
 };
 
 export async function getTaxiDriverById(id: string): Promise<TaxiDriverPublic> {
@@ -1123,166 +1107,6 @@ export async function updateCarListing(
   });
   await ensureOk(response, 'Failed to update listing.');
   return (await response.json()) as OwnerCar;
-}
-
-export async function getSubscriptionOverview(token: string): Promise<SubscriptionOverview> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/me`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
-  });
-  await ensureOk(response, 'Failed to load subscription.');
-  return (await response.json()) as SubscriptionOverview;
-}
-
-export type SubscriptionInitiateResponse = {
-  subscriptionId: string;
-  reference: string;
-  status: string;
-  tier?: string;
-  amountRwf: number;
-  paymentMethod?: string;
-  redirectUrl?: string;
-  activated?: boolean;
-  promoCode?: string;
-};
-
-export async function initiateSubscription(
-  token: string,
-  payload: {
-    tier: 'basic' | 'premium' | 'enterprise';
-    paymentMethod: 'mtn_momo' | 'airtel_money';
-    mobileNumber: string;
-    promoCode?: string;
-  },
-): Promise<SubscriptionInitiateResponse> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/initiate`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
-  });
-  await ensureOk(response, 'Failed to start subscription payment.');
-  return response.json();
-}
-
-export async function upgradeSubscription(
-  token: string,
-  payload: {
-    tier: 'basic' | 'premium' | 'enterprise';
-    paymentMethod: 'mtn_momo' | 'airtel_money';
-    mobileNumber: string;
-    promoCode?: string;
-  },
-): Promise<SubscriptionInitiateResponse> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/upgrade`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
-  });
-  await ensureOk(response, 'Failed to upgrade subscription.');
-  return response.json();
-}
-
-export type SubscriptionPayment = {
-  id: string;
-  tier?: string;
-  status: string;
-  amountRwf: number;
-  paymentMethod: string | null;
-  startsAt: string;
-  renewsAt: string | null;
-  endsAt: string | null;
-  createdAt: string;
-};
-
-export async function getSubscriptionPaymentHistory(token: string): Promise<SubscriptionPayment[]> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/history`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
-  });
-  if (!response.ok) return [];
-  return (await response.json()) as SubscriptionPayment[];
-}
-
-export async function getDriverSubscriptionOverview(token: string): Promise<{
-  subscription: null | { id: string; status: string; renewsAt: string | null; amountRwf: number; paymentMethod: string | null };
-  isActive: boolean;
-  planPriceRwf: number;
-}> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/driver/me`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
-  });
-  if (!response.ok) return { subscription: null, isActive: false, planPriceRwf: 10000 };
-  return response.json();
-}
-
-export async function initiateDriverSubscription(
-  token: string,
-  payload: { paymentMethod: 'mtn_momo' | 'airtel_money'; mobileNumber: string; promoCode?: string },
-): Promise<SubscriptionInitiateResponse> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/driver/initiate`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  await ensureOk(response, 'Failed to start driver subscription payment.');
-  return response.json();
-}
-
-export async function cancelDriverSubscription(token: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/driver/cancel`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  await ensureOk(response, 'Failed to cancel driver subscription.');
-}
-
-export async function getTaxiSubscriptionOverview(token: string): Promise<{
-  subscription: null | { id: string; status: string; renewsAt: string | null; amountRwf: number; paymentMethod: string | null };
-  isActive: boolean;
-  planPriceRwf: number;
-}> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/taxi/me`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
-  });
-  if (!response.ok) return { subscription: null, isActive: false, planPriceRwf: 10000 };
-  return response.json();
-}
-
-export async function initiateTaxiSubscription(
-  token: string,
-  payload: { paymentMethod: 'mtn_momo' | 'airtel_money'; mobileNumber: string; promoCode?: string },
-): Promise<SubscriptionInitiateResponse> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/taxi/initiate`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  await ensureOk(response, 'Failed to start taxi subscription payment.');
-  return response.json();
-}
-
-export async function cancelTaxiSubscription(token: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/taxi/cancel`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  await ensureOk(response, 'Failed to cancel taxi subscription.');
-}
-
-export async function cancelSubscription(token: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/cancel`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  await ensureOk(response, 'Failed to cancel subscription.');
 }
 
 export type KycStatus = {

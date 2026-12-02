@@ -5,12 +5,10 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { BookingStatus, ListingStatus, Prisma, SubscriptionKind, type User } from '@prisma/client';
+import { BookingStatus, ListingStatus, Prisma, type User } from '@prisma/client';
 
 import { prisma } from '../database/prisma';
 import type { AuthenticatedUser } from '../auth/types/authenticated-request.interface';
-import { liveSubscriptionWhere } from '../subscriptions/subscription-tier.util';
-import { getContactVisibility } from '../subscriptions/contact-visibility.util';
 import { listingIsBookedNow } from '../bookings/booking-desk.util';
 import { resolveListingCity } from '../common/listing-city.util';
 import { assertAndRecordProviderAgreement } from '../common/provider-agreement.util';
@@ -25,7 +23,7 @@ const listingOwnerSelect = {
   phone: true,
   trustScore: true,
   driverProfile: { select: { id: true } },
-  carOwnerProfile: { select: { hostType: true, companyName: true } },
+  carOwnerProfile: { select: { hostType: true, companyName: true, verifiedAt: true } },
 } as const;
 
 type CarListingWithOwner = Prisma.CarListingGetPayload<{
@@ -266,36 +264,15 @@ export class CarsService {
       ? await prisma.user.findUnique({ where: { clerkId: user.clerkUserId }, select: { id: true } })
       : null;
     const isOwner = caller?.id === listing.ownerId;
-    if (!isOwner && listing.status !== ListingStatus.active) {
+    const publicStatuses = new Set<ListingStatus>([ListingStatus.active, ListingStatus.booked]);
+    if (!isOwner && !publicStatuses.has(listing.status)) {
       throw new NotFoundException('Listing not found.');
     }
-    let bookingConfirmed = false;
-    if (caller && !isOwner) {
-      const confirmed = await prisma.carBooking.findFirst({
-        where: {
-          listingId: listing.id,
-          renterId: caller.id,
-          status: { in: [BookingStatus.confirmed, BookingStatus.active, BookingStatus.completed, BookingStatus.auto_completed] },
-        },
-        select: { id: true },
-      });
-      bookingConfirmed = confirmed !== null;
-    }
-    const hosterSub = await prisma.subscription.findFirst({
-      where: { userId: listing.ownerId, ...liveSubscriptionWhere(SubscriptionKind.hoster) },
-      orderBy: { startsAt: 'desc' },
-    });
-    const visibility = getContactVisibility({
-      kind: SubscriptionKind.hoster,
-      storedTier: hosterSub?.tier,
-      productTier: hosterSub ? undefined : 'enterprise',
-      bookingConfirmed,
-    });
     return this.mapListing(listing, includeExactRates, {
-      showContact: isOwner || visibility.publicContact,
-      verified: visibility.verified,
-      instantBooking: visibility.instantBooking,
-      isBookedNow: await listingIsBookedNow(listing.id),
+      showContact: false,
+      verified: Boolean(listing.owner.carOwnerProfile?.verifiedAt),
+      instantBooking: false,
+      isBookedNow: listing.status === ListingStatus.booked || (await listingIsBookedNow(listing.id)),
     });
   }
 
@@ -380,7 +357,7 @@ export class CarsService {
         ownerId: userId,
         ...(isOwnerViewingSelf
           ? { status: { notIn: [ListingStatus.deleted, ListingStatus.archived] } }
-          : { status: ListingStatus.active }),
+          : { status: { in: [ListingStatus.active, ListingStatus.booked] } }),
         ...(excludeId ? { id: { not: excludeId } } : {}),
       },
       orderBy: { createdAt: 'desc' },
@@ -459,7 +436,6 @@ export class CarsService {
       hostContactName: host.isCompanyHost ? listing.owner.fullName : null,
       ownerPhone: showContact ? listing.owner.phone ?? null : null,
       ownerDriverProfileId: (listing.owner as { driverProfile?: { id: string } | null }).driverProfile?.id ?? null,
-      ownerTrustScore: Number((listing.owner as { trustScore?: unknown }).trustScore ?? 100),
       verified: extras?.verified ?? false,
       instantBooking: extras?.instantBooking ?? false,
       isBookedNow: extras?.isBookedNow ?? false,

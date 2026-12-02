@@ -5,8 +5,6 @@ import { prisma } from '../database/prisma';
 import type { UpdateMeDto } from './dto/update-me.dto';
 import type { SubmitKycDto } from './dto/submit-kyc.dto';
 import type { UpsertHosterProfileDto } from './dto/upsert-hoster-profile.dto';
-import { deriveTrustTier } from './trust-tier';
-
 @Injectable()
 export class UsersService {
   async getMe(clerkUserId: string) {
@@ -37,7 +35,6 @@ export class UsersService {
       throw new ForbiddenException('This account has been deactivated.');
     }
 
-    const score = Number(user.trustScore);
     const roles = new Set<RoleType>([user.primaryRole, ...user.roles.map((item) => item.role)]);
 
     return {
@@ -49,8 +46,6 @@ export class UsersService {
       fullName: user.fullName,
       profilePhotoUrl: user.avatarUrl,
       status: user.status,
-      trustScore: score,
-      trustTier: deriveTrustTier(score),
       primaryRole: user.primaryRole,
       roles: Array.from(roles),
       languagePreference: user.languagePreference,
@@ -306,7 +301,6 @@ export class UsersService {
         id: true,
         fullName: true,
         avatarUrl: true,
-        trustScore: true,
         primaryRole: true,
         driverProfile: { select: { id: true, primaryCity: true, rating: true, completedTrips: true } },
       },
@@ -314,28 +308,15 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException('User not found.');
     }
-    const events = await prisma.trustScoreEvent.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
-      take: 8,
-      select: { id: true, type: true, delta: true, createdAt: true },
-    });
     return {
       id: user.id,
       fullName: user.fullName,
       avatarUrl: user.avatarUrl,
-      trustScore: Number(user.trustScore),
       primaryRole: user.primaryRole,
       driverProfileId: user.driverProfile?.id ?? null,
       driverPrimaryCity: user.driverProfile?.primaryCity ?? null,
       rating: user.driverProfile?.rating ? Number(user.driverProfile.rating) : null,
       completedTrips: user.driverProfile?.completedTrips ?? 0,
-      recentTrustEvents: events.map((event) => ({
-        id: event.id,
-        type: event.type,
-        delta: Number(event.delta),
-        createdAt: event.createdAt,
-      })),
     };
   }
 }

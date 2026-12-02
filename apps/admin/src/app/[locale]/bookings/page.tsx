@@ -267,21 +267,10 @@ export default function AdminBookingsPage() {
     const dateTo = searchParams.get('dateTo')?.trim();
     const deskType =
       typeParam === 'car' || typeParam === 'driver' || typeParam === 'all' ? typeParam : 'all';
-    if (userId) {
-      return {
-        type: deskType,
-        status: statusParam || undefined,
-        userId,
-        dateFrom: dateFrom || undefined,
-        dateTo: dateTo || undefined,
-        page: 1,
-        pageSize: PAGE_SIZE,
-      };
-    }
     return {
       type: deskType,
-      status: statusParam || 'pending',
-      userId: undefined,
+      status: statusParam && statusParam !== 'all' ? statusParam : 'all',
+      userId: userId || undefined,
       dateFrom: dateFrom || undefined,
       dateTo: dateTo || undefined,
       page: 1,
@@ -309,7 +298,7 @@ export default function AdminBookingsPage() {
     setFilters((prev) => ({
       ...prev,
       userId: userId || undefined,
-      status: userId ? statusParam || undefined : statusParam || 'pending',
+      status: statusParam && statusParam !== 'all' ? statusParam : 'all',
       type: (deskType ?? prev.type ?? 'all') as ListBookingsFilters['type'],
       dateFrom: dateFrom || undefined,
       dateTo: dateTo || undefined,
@@ -333,7 +322,7 @@ export default function AdminBookingsPage() {
         if (!token) throw new Error(AUTH_ERROR_MSG);
         const payload: ListBookingsFilters = { page: filters.page, pageSize: PAGE_SIZE };
         if (filters.type) payload.type = filters.type as 'car' | 'driver' | 'all';
-        if (filters.status) payload.status = filters.status;
+        if (filters.status && filters.status !== 'all') payload.status = filters.status;
         if (filters.userId?.trim()) payload.userId = filters.userId.trim();
         if (filters.dateFrom) payload.dateFrom = filters.dateFrom;
         if (filters.dateTo) payload.dateTo = filters.dateTo;
@@ -450,10 +439,10 @@ export default function AdminBookingsPage() {
               </select>
               <select
                 className={adminSelect}
-                value={filters.status ?? ''}
-                onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value || undefined, page: 1 }))}
+                value={filters.status ?? 'all'}
+                onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value, page: 1 }))}
               >
-                <option value="">All statuses</option>
+                <option value="all">All statuses</option>
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {s.replace(/_/g, ' ')}
@@ -584,7 +573,7 @@ export default function AdminBookingsPage() {
           </ul>
         ) : data.items.length === 0 ? (
           <p className="py-10 text-center text-sm font-semibold text-muted-foreground">
-            No bookings match these filters. Try <strong>Refresh</strong> or set status to &quot;All statuses&quot;.
+            No bookings match these filters. Try <strong>Refresh</strong> or set status to All statuses.
           </p>
         ) : (
           <ul className={`grid gap-1.5 ${refreshing ? 'opacity-70 transition-opacity' : ''}`}>

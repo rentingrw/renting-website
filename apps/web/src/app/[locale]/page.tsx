@@ -260,8 +260,6 @@ export default function HomePage({ params }: HomePageProps) {
 
   const supply = [
     { href: `/${locale}/list-your-car`, label: t('nav.becomeHoster'), desc: t('home.supplyHostDesc'), icon: Home },
-    { href: `/${locale}/drive-with-us`, label: t('nav.becomeDriver'), desc: t('home.supplyDriveDesc'), icon: Car },
-    { href: `/${locale}/onboard/taxi`, label: t('nav.becomeTaxi'), desc: t('home.supplyTaxiDesc'), icon: Zap },
   ];
 
   const steps = [

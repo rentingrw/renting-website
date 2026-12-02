@@ -1,9 +1,8 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { ListingStatus, Prisma, SubscriptionKind, TaxiDriverStatus } from '@prisma/client';
+import { ListingStatus, Prisma, TaxiDriverStatus } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/types/authenticated-request.interface';
 import { prisma } from '../database/prisma';
-import { liveSubscriptionWhere } from '../subscriptions/subscription-tier.util';
 import { SearchSort, SearchType, type SearchQueryDto } from './dto/search-query.dto';
 import { resolveCarHostDisplay } from '../common/listing-host.util';
 import { coordsForRwandaCity, distanceMeters } from './rwanda-city-coords';
@@ -52,7 +51,6 @@ interface SearchCarRow {
   pickupLatitude: number | null;
   pickupLongitude: number | null;
   searchRank: number;
-  ownerTrustScore: number | null;
   isBookedNow: boolean;
   verified: boolean;
   ownerFullName: string | null;
@@ -65,7 +63,6 @@ interface SearchDriverRow {
   userId: string;
   fullName: string;
   profilePhotoUrl: string | null;
-  trustScore: number;
   status: string;
   driverCategory: string;
   yearsExperience: number;
@@ -143,7 +140,9 @@ export class SearchService {
   ) {
     const limit = query.limit ?? 20;
     const offset = query.offset ?? 0;
-    const conditions: Prisma.Sql[] = [Prisma.sql`cl.status = 'active'::"ListingStatus"`];
+    const conditions: Prisma.Sql[] = [
+      Prisma.sql`cl.status IN ('active'::"ListingStatus", 'booked'::"ListingStatus")`,
+    ];
     const searchVector = Prisma.sql`
       to_tsvector(
         'simple',
@@ -203,19 +202,6 @@ export class SearchService {
       conditions.push(Prisma.sql`cl.year >= ${query.yearMin}`);
     }
 
-    if (query.from && query.to) {
-      conditions.push(Prisma.sql`
-        NOT EXISTS (
-          SELECT 1
-          FROM car_bookings cb
-          WHERE cb.listing_id = cl.id
-            AND cb.status IN ('confirmed', 'active')
-            AND cb.start_date < ${new Date(query.to)}
-            AND cb.end_date > ${new Date(query.from)}
-        )
-      `);
-    }
-
     if (query.availableNow) {
       conditions.push(Prisma.sql`
         NOT EXISTS (
@@ -269,30 +255,33 @@ export class SearchService {
             ? Prisma.sql`ts_rank_cd(${searchVector}, plainto_tsquery('simple', ${query.query!.trim()}))`
             : Prisma.sql`0`
         } AS "searchRank",
-        (SELECT u.trust_score::float8 FROM users u WHERE u.id = cl.owner_id) AS "ownerTrustScore",
         (SELECT u.full_name FROM users u WHERE u.id = cl.owner_id) AS "ownerFullName",
         cop.host_type::text AS "ownerHostType",
         cop.company_name AS "ownerCompanyName",
-        EXISTS (
-          SELECT 1 FROM car_bookings cb_now
-          WHERE cb_now.listing_id = cl.id
-            AND cb_now.status IN ('confirmed', 'active', 'disputed')
-            AND cb_now.start_date <= NOW()
-            AND cb_now.end_date > NOW()
+        (
+          cl.status = 'booked'::"ListingStatus"
+          OR EXISTS (
+            SELECT 1 FROM car_bookings cb_now
+            WHERE cb_now.listing_id = cl.id
+              AND cb_now.status IN ('confirmed', 'active', 'disputed')
+              AND cb_now.start_date <= NOW()
+              AND cb_now.end_date > NOW()
+          )
+          ${
+            query.from && query.to
+              ? Prisma.sql`OR EXISTS (
+                  SELECT 1 FROM car_bookings cb_range
+                  WHERE cb_range.listing_id = cl.id
+                    AND cb_range.status IN ('confirmed', 'active', 'disputed')
+                    AND cb_range.start_date < ${new Date(query.to)}
+                    AND cb_range.end_date > ${new Date(query.from)}
+                )`
+              : Prisma.empty
+          }
         ) AS "isBookedNow",
-        (live_sub.tier = 'business'::"SubscriptionTier") AS "verified"
+        (cop.verified_at IS NOT NULL) AS "verified"
       FROM car_listings cl
       LEFT JOIN car_owner_profiles cop ON cop.user_id = cl.owner_id
-      LEFT JOIN LATERAL (
-        SELECT s.tier
-        FROM subscriptions s
-        WHERE s.user_id = cl.owner_id
-          AND s.kind = 'hoster'::"SubscriptionKind"
-          AND s.status IN ('active'::"SubscriptionStatus", 'cancelled'::"SubscriptionStatus")
-          AND (s.renews_at IS NULL OR s.renews_at > NOW())
-        ORDER BY s.starts_at DESC
-        LIMIT 1
-      ) live_sub ON TRUE
       WHERE ${whereClause}
       ORDER BY
         ${
@@ -307,7 +296,7 @@ export class SearchService {
         ${
           this.isPriceSort(query.sort)
             ? this.companyHostPriorityOrder()
-            : this.carSearchRelevanceOrder(query.sort)
+            : Prisma.empty
         }
         ${hasQuery ? Prisma.sql`"searchRank" DESC,` : Prisma.empty}
         ${hasGeo ? Prisma.sql`"distanceMeters" ASC,` : Prisma.empty}
@@ -345,7 +334,6 @@ export class SearchService {
       distanceMeters: row.distanceMeters,
       pickupLatitude: row.pickupLatitude,
       pickupLongitude: row.pickupLongitude,
-      ownerTrustScore: row.ownerTrustScore,
       isBookedNow: Boolean(row.isBookedNow),
       verified: Boolean(row.verified),
       dailyRateInCityRwf: row.dailyRateInCityRwf,
@@ -429,7 +417,9 @@ export class SearchService {
     }
 
     conditions.push(Prisma.sql`dp.status = 'approved'::"DriverProfileStatus"`);
-    conditions.push(Prisma.sql`dp.marketplace_visibility = 'active'::"MarketplaceVisibility"`);
+    conditions.push(
+      Prisma.sql`dp.marketplace_visibility IN ('active'::"MarketplaceVisibility", 'booked'::"MarketplaceVisibility")`,
+    );
 
     if (query.availableNow) {
       conditions.push(Prisma.sql`
@@ -451,7 +441,6 @@ export class SearchService {
         dp.user_id AS "userId",
         u.full_name AS "fullName",
         u.avatar_url AS "profilePhotoUrl",
-        u.trust_score::float8 AS "trustScore",
         dp.status::text AS status,
         dp.admin_verified_at AS "adminVerifiedAt",
         dp.driver_category AS "driverCategory",
@@ -487,12 +476,15 @@ export class SearchService {
             ? Prisma.sql`ts_rank_cd(${searchVector}, plainto_tsquery('simple', ${query.query!.trim()}))`
             : Prisma.sql`0`
         } AS "searchRank",
-        EXISTS (
-          SELECT 1 FROM driver_bookings db_now
-          WHERE db_now.driver_id = dp.user_id
-            AND db_now.status IN ('confirmed', 'active', 'disputed')
-            AND db_now.start_at <= NOW()
-            AND db_now.end_at > NOW()
+        (
+          dp.marketplace_visibility = 'booked'::"MarketplaceVisibility"
+          OR EXISTS (
+            SELECT 1 FROM driver_bookings db_now
+            WHERE db_now.driver_id = dp.user_id
+              AND db_now.status IN ('confirmed', 'active', 'disputed')
+              AND db_now.start_at <= NOW()
+              AND db_now.end_at > NOW()
+          )
         ) AS "isBookedNow"
       FROM driver_profiles dp
       INNER JOIN users u ON u.id = dp.user_id
@@ -501,11 +493,9 @@ export class SearchService {
         ${this.orderByPriceOrFallback(
           query.sort,
           Prisma.sql`dp.daily_rate_rwf`,
-          query.sort === SearchSort.score
-            ? Prisma.sql`u.trust_score DESC,`
-            : query.sort === SearchSort.rating
-              ? Prisma.sql`dp.rating DESC NULLS LAST,`
-              : Prisma.empty,
+          query.sort === SearchSort.rating
+            ? Prisma.sql`dp.rating DESC NULLS LAST,`
+            : Prisma.empty,
         )}
         ${hasQuery ? Prisma.sql`"searchRank" DESC,` : Prisma.empty}
         ${hasGeo ? Prisma.sql`"distanceMeters" ASC,` : Prisma.empty}
@@ -519,7 +509,6 @@ export class SearchService {
       userId: row.userId,
       fullName: row.fullName,
       profilePhotoUrl: row.profilePhotoUrl,
-      trustScore: row.trustScore,
       status: row.status,
       verified: row.adminVerifiedAt != null,
       driverCategory: row.driverCategory,
@@ -564,7 +553,7 @@ export class SearchService {
 
     const rows = await prisma.taxiDriver.findMany({
       where: {
-        status: TaxiDriverStatus.active,
+        status: { in: [TaxiDriverStatus.active, TaxiDriverStatus.booked] },
       },
       orderBy: { createdAt: 'desc' },
       select: {
@@ -585,6 +574,7 @@ export class SearchService {
         photos: true,
         photoUrl: true,
         profilePhotoUrl: true,
+        status: true,
       },
     });
 
@@ -719,12 +709,5 @@ export class SearchService {
   /** Fleet partners (host_type company) rank above individual hosts in filtered car search. */
   private companyHostPriorityOrder(): Prisma.Sql {
     return Prisma.sql`CASE WHEN cop.host_type = 'company'::"CarHostType" THEN 0 ELSE 1 END,`;
-  }
-
-  private carSearchRelevanceOrder(sort?: SearchSort): Prisma.Sql {
-    if (sort === SearchSort.score || sort === SearchSort.rating) {
-      return Prisma.sql`"ownerTrustScore" DESC NULLS LAST,`;
-    }
-    return Prisma.sql`CASE WHEN live_sub.tier IN ('premium'::"SubscriptionTier", 'business'::"SubscriptionTier") THEN 0 ELSE 1 END,`;
   }
 }

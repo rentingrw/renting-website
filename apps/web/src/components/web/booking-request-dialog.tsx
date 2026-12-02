@@ -2,7 +2,7 @@
 
 import { SignInButton, useAuth, useUser } from '@clerk/nextjs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@rentingi/ui';
-import { CalendarDays, CheckCircle2, ChevronRight, Clock, Mail, Phone } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Clock, Mail, Phone } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
@@ -135,36 +135,33 @@ type TripDateColumnProps = {
   children?: ReactNode;
 };
 
+const fieldClass =
+  'h-11 w-full rounded-xl border border-border bg-background px-3 text-sm font-semibold text-foreground outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground';
+
 function TripDateColumn({
-  kind,
   title,
   dateDisplay,
   emptyHint,
-  active,
-  complete,
   timeLabel,
   timeValue,
   onTimeChange,
   timeDisabled,
   children,
 }: TripDateColumnProps) {
-  const accent = kind === 'pickup' ? 'border-brand' : 'border-foreground';
   return (
-    <div
-      className={`flex flex-col border-2 bg-card shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] ${
-        active ? `${accent} ring-2 ring-brand/25` : complete ? 'border-border' : 'border-neutral-300'
-      }`}
-    >
-      <div className="border-b-2 border-border bg-neutral-50 px-3 py-2">
-        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{title}</p>
-        <p className={`mt-0.5 text-sm font-black ${dateDisplay ? 'text-foreground' : 'text-muted-foreground'}`}>
-          {dateDisplay ?? emptyHint}
-        </p>
+    <div className="space-y-2 rounded-2xl bg-muted/50 p-3">
+      <div>
+        <p className="text-xs font-semibold text-muted-foreground">{title}</p>
+        {children ? null : (
+          <p className={`mt-0.5 text-sm font-bold ${dateDisplay ? 'text-foreground' : 'text-muted-foreground'}`}>
+            {dateDisplay ?? emptyHint}
+          </p>
+        )}
       </div>
-      {children ? <div className="border-b border-border px-2 py-2">{children}</div> : null}
-      <div className="px-3 py-2">
-        <label className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-          <Clock className="h-3 w-3" />
+      {children}
+      <div>
+        <label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+          <Clock className="h-3.5 w-3.5" />
           {timeLabel}
         </label>
         <input
@@ -172,7 +169,7 @@ function TripDateColumn({
           value={timeValue}
           disabled={timeDisabled}
           onChange={(e) => onTimeChange(e.target.value)}
-          className="w-full rounded border border-border bg-background px-2 py-2 text-base font-semibold outline-none focus:border-brand disabled:cursor-not-allowed disabled:opacity-50"
+          className={fieldClass}
         />
       </div>
     </div>
@@ -246,13 +243,6 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
     ? formatTripDay(calEnd, locale)
     : formatTripDayFromInput(tripEndDay, locale);
 
-  const calendarStepMessage = useMemo(() => {
-    if (!useCalendar) return null;
-    if (!calStart) return t('booking.calendarStepStart');
-    if (!calEnd) return t('booking.calendarStepEnd');
-    return t('booking.calendarStepDone');
-  }, [useCalendar, calStart, calEnd, t]);
-
   const calendarStatusLabels = useMemo((): CalendarStatusLabels => ({
     pickStart: t('booking.calendarStatusPickStart'),
     pickReturn: (date) => t('booking.calendarStatusPickReturn', { date }),
@@ -264,6 +254,7 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
   }), [t]);
 
   const duration = useMemo(() => parseDuration(startDate, endDate), [startDate, endDate]);
+  const datesChosen = useCalendar ? Boolean(calStart && calEnd && duration.valid) : duration.valid;
 
   const estimatedTotal = useMemo(() => {
     if (!target.exactDailyRate) return null;
@@ -390,7 +381,7 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
     const contact = created?.providerContact;
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-md border-2 border-border bg-card shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+        <DialogContent className="max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl">
           <div className="flex flex-col items-center gap-4 py-6 text-center">
             <CheckCircle2 className="h-14 w-14 text-brand" />
             <h2 className="text-xl font-black">{instant ? t('booking.sentInstant') : t('booking.sent')}</h2>
@@ -431,48 +422,16 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto border-2 border-border bg-card p-0 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-        <DialogHeader className="border-b-2 border-border px-5 py-4">
-          <DialogTitle className="text-lg font-black">{instantBooking ? t('booking.titleInstant') : t('booking.title')}</DialogTitle>
-          <p className="text-xs text-muted-foreground">{instantBooking ? t('booking.subtitleInstant') : t('booking.subtitle')}</p>
-        </DialogHeader>
-
-        {/* Target info */}
-        <div className="border-b-2 border-border bg-neutral-50 px-5 py-3">
-          <p className="font-bold">{target.title}</p>
+      <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto rounded-2xl border border-border bg-card p-0 shadow-xl">
+        <DialogHeader className="px-5 pb-2 pt-5 text-left">
+          <DialogTitle className="text-xl font-black tracking-tight">{instantBooking ? t('booking.titleInstant') : t('booking.title')}</DialogTitle>
+          <p className="text-sm font-semibold text-foreground">{target.title}</p>
           <p className="text-xs text-muted-foreground">{target.ownerLabel}</p>
-        </div>
+        </DialogHeader>
 
         {isSignedIn ? (
           <div className="space-y-5 px-5 pb-6 pt-4">
 
-            {/* Price summary — prominent, at the top */}
-            <div className="rounded-none border-2 border-border bg-brand-soft shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-              <div className="border-b-2 border-border px-4 py-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  {t('booking.estimated')}
-                </span>
-              </div>
-              <div className="flex items-center justify-between px-4 py-3">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CalendarDays className="h-4 w-4" />
-                  {duration.valid ? (
-                    <span>
-                      {duration.days > 0 && `${duration.days}d `}
-                      {duration.hours > 0 && `${duration.hours}h`}
-                      {' '}· {billableDays} billed {billableDays === 1 ? 'day' : 'days'}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">{t('booking.selectDatesShort')}</span>
-                  )}
-                </div>
-                <p className="text-xl font-black text-brand">
-                  {estimatedTotal ?? t('booking.dynamicAmount')}
-                </p>
-              </div>
-            </div>
-
-            {/* Dates */}
             <div className="space-y-3">
               <div>
                 <p className="text-sm font-black text-foreground">{t('booking.datesSection')}</p>
@@ -481,6 +440,30 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
                 </p>
               </div>
 
+              {useCalendar ? (
+                <div className="rounded-2xl bg-muted/40 p-3">
+                  <AvailabilityCalendar
+                    kind={target.mode === 'car' ? 'car' : 'driver'}
+                    entityId={availabilityEntityId}
+                    initialBookedRanges={target.bookedRanges ?? []}
+                    selectedStart={calStart}
+                    selectedEnd={calEnd}
+                    statusLabels={calendarStatusLabels}
+                    onSelect={(start, end) => {
+                      setCalStart(start);
+                      setCalEnd(end);
+                      const s = combineDateAndTime(start, startTime);
+                      setStartDate(toLocalDatetimeValue(s));
+                      if (end) {
+                        const e = combineDateAndTime(end, endTime);
+                        setEndDate(toLocalDatetimeValue(e));
+                      }
+                    }}
+                  />
+                </div>
+              ) : null}
+
+              {!useCalendar || calStart ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <TripDateColumn
                   kind="pickup"
@@ -502,19 +485,13 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
                   timeDisabled={useCalendar && !calStart}
                 >
                   {useCalendar ? null : (
-                    <div>
-                      <label className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                        <CalendarDays className="h-3 w-3" />
-                        {t('booking.pickUpDate')}
-                      </label>
-                      <input
-                        type="date"
-                        value={tripStartDay}
-                        min={todayDateInputValue()}
-                        onChange={(e) => handlePlainStartDay(e.target.value)}
-                        className="w-full rounded border border-border bg-background px-2 py-2.5 text-base font-semibold outline-none focus:border-brand"
-                      />
-                    </div>
+                    <input
+                      type="date"
+                      value={tripStartDay}
+                      min={todayDateInputValue()}
+                      onChange={(e) => handlePlainStartDay(e.target.value)}
+                      className={fieldClass}
+                    />
                   )}
                 </TripDateColumn>
 
@@ -538,50 +515,16 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
                   timeDisabled={useCalendar ? !calEnd : !tripEndDay}
                 >
                   {useCalendar ? null : (
-                    <div>
-                      <label className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                        <CalendarDays className="h-3 w-3" />
-                        {t('booking.returnDate')}
-                      </label>
-                      <input
-                        type="date"
-                        value={tripEndDay}
-                        min={tripStartDay || todayDateInputValue()}
-                        onChange={(e) => handlePlainEndDay(e.target.value)}
-                        className="w-full rounded border border-border bg-background px-2 py-2.5 text-base font-semibold outline-none focus:border-brand"
-                      />
-                    </div>
+                    <input
+                      type="date"
+                      value={tripEndDay}
+                      min={tripStartDay || todayDateInputValue()}
+                      onChange={(e) => handlePlainEndDay(e.target.value)}
+                      className={fieldClass}
+                    />
                   )}
                 </TripDateColumn>
               </div>
-
-              {useCalendar && calendarStepMessage ? (
-                <p className="rounded border-2 border-brand/30 bg-brand-soft px-3 py-2 text-center text-xs font-bold text-foreground">
-                  {calendarStepMessage}
-                </p>
-              ) : null}
-
-              {useCalendar ? (
-                <div className="border-2 border-border bg-card p-3">
-                  <AvailabilityCalendar
-                    kind={target.mode === 'car' ? 'car' : 'driver'}
-                    entityId={availabilityEntityId}
-                    initialBookedRanges={target.bookedRanges ?? []}
-                    selectedStart={calStart}
-                    selectedEnd={calEnd}
-                    statusLabels={calendarStatusLabels}
-                    onSelect={(start, end) => {
-                      setCalStart(start);
-                      setCalEnd(end);
-                      const s = combineDateAndTime(start, startTime);
-                      setStartDate(toLocalDatetimeValue(s));
-                      if (end) {
-                        const e = combineDateAndTime(end, endTime);
-                        setEndDate(toLocalDatetimeValue(e));
-                      }
-                    }}
-                  />
-                </div>
               ) : null}
 
               {endDate && startDate && !duration.valid ? (
@@ -589,57 +532,68 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
               ) : null}
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {t('booking.phone')}
-              </label>
-              <p className="mb-2 text-xs text-muted-foreground">{t('booking.phoneHint')}</p>
-              <div className="space-y-2">
-                <div className="border-2 border-border bg-card">
-                  <div className="flex items-center gap-2 border-b border-border px-3 py-1.5">
-                    <Phone className="h-3.5 w-3.5 text-brand" />
-                    <span className="text-xs font-bold text-muted-foreground">{t('booking.phone')}</span>
-                  </div>
+            {datesChosen ? (
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft px-4 py-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t('booking.total')}
+                  </p>
+                  <p className="mt-0.5 text-sm text-foreground">
+                    {billableDays} {billableDays === 1 ? t('booking.day') : t('booking.days')}
+                  </p>
+                </div>
+                <p className="text-2xl font-black text-brand">
+                  {estimatedTotal ?? t('booking.dynamicAmount')}
+                </p>
+              </div>
+            ) : (
+              <p className="rounded-2xl bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+                {t('booking.billWaiting')}
+              </p>
+            )}
+
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="booking-phone" className="mb-1.5 block text-sm font-semibold text-foreground">
+                  {t('booking.phone')}
+                </label>
+                <div className="relative">
+                  <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <input
+                    id="booking-phone"
                     type="tel"
                     value={renterPhone}
                     onChange={(e) => setRenterPhone(e.target.value)}
                     placeholder="078 000 0000"
                     required
-                    className="w-full bg-transparent px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground"
+                    className={`${fieldClass} pl-10`}
                   />
                 </div>
-                {renterEmail ? (
-                  <div className="border-2 border-border bg-muted/40">
-                    <div className="flex items-center gap-2 border-b border-border px-3 py-1.5">
-                      <Mail className="h-3.5 w-3.5 text-brand" />
-                      <span className="text-xs font-bold text-muted-foreground">{t('booking.emailOnAccount')}</span>
-                    </div>
-                    <p className="px-3 py-2.5 text-sm font-medium text-foreground">{renterEmail}</p>
-                  </div>
-                ) : null}
+                <p className="mt-1.5 text-xs text-muted-foreground">{t('booking.phoneHint')}</p>
+              </div>
+              {renterEmail ? (
+                <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Mail className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t('booking.emailOnAccount')}: {renterEmail}</span>
+                </p>
+              ) : null}
+              <div>
+                <label htmlFor="booking-notes" className="mb-1.5 block text-sm font-semibold text-foreground">
+                  {t('booking.specialRequest')}
+                </label>
+                <textarea
+                  id="booking-notes"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={2}
+                  placeholder={t('booking.specialRequestPlaceholder')}
+                  className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none transition placeholder:text-muted-foreground focus:border-brand focus:ring-2 focus:ring-brand/15"
+                />
               </div>
             </div>
 
-            {/* Notes */}
-            <div>
-              <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {t('booking.specialRequest')}
-              </label>
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={2}
-                placeholder={t('booking.specialRequestPlaceholder')}
-                className="w-full border-2 border-neutral-300 bg-card px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground hover:border-border focus:border-border"
-              />
-            </div>
-
-            {/* Error */}
             {error && (
-              <div className="border-2 border-red-500 bg-red-50 px-4 py-2.5">
-                <p className="text-sm font-medium text-red-700">{error}</p>
-              </div>
+              <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</p>
             )}
 
             {/* Submit */}
@@ -665,7 +619,7 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
             <SignInButton mode="modal">
               <button
                 type="button"
-                className="border-2 border-border bg-brand px-6 py-2.5 font-bold text-white hover:bg-brand-hover"
+                className="rounded-full bg-brand px-6 py-2.5 text-sm font-bold text-white hover:bg-brand-hover"
               >
                 {t('auth.signIn')}
               </button>

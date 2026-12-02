@@ -69,7 +69,8 @@ export function SiteFooter({ locale }: SiteFooterProps) {
       <div className="mx-auto max-w-7xl px-4 pb-10 pt-14 sm:px-6 sm:pt-16">
         <div className="flex flex-col gap-6 border-b border-white/10 pb-10 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-xl">
-            <p className="text-3xl font-black tracking-tight sm:text-4xl">
+            <p className="flex items-center gap-3 text-3xl font-black tracking-tight sm:text-4xl">
+              <img src="/logo.png" alt="" className="h-12 w-12 shrink-0 sm:h-14 sm:w-14" />
               Renting<span className="text-sun">.rw</span>
             </p>
             <p className="mt-2 text-base text-white/65">{f('tagline')}</p>
@@ -118,9 +119,6 @@ export function SiteFooter({ locale }: SiteFooterProps) {
             <li>
               <FooterLink href={`/${locale}/list-your-car`}>{t('nav.becomeHoster')}</FooterLink>
             </li>
-            <li>
-              <FooterLink href={`/${locale}/drive-with-us`}>{t('nav.becomeDriver')}</FooterLink>
-            </li>
           </FooterColumn>
 
           <div className="rounded-[1.25rem] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm sm:col-span-2 lg:col-span-1">
@@ -142,12 +140,6 @@ export function SiteFooter({ locale }: SiteFooterProps) {
           <FooterColumn title={f('partners')}>
             <li>
               <FooterLink href={`/${locale}/list-your-car`}>{t('nav.becomeHoster')}</FooterLink>
-            </li>
-            <li>
-              <FooterLink href={`/${locale}/drive-with-us`}>{t('nav.becomeDriver')}</FooterLink>
-            </li>
-            <li>
-              <FooterLink href={`/${locale}/onboard/taxi`}>{t('nav.becomeTaxi')}</FooterLink>
             </li>
             <li>
               <FooterLink href={`/${locale}/corporate`}>{f('corporate')}</FooterLink>

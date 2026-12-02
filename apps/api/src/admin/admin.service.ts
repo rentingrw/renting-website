@@ -16,6 +16,7 @@ import {
   PaymentMethod,
   Prisma,
   RoleType,
+  ServiceType,
   SubscriptionStatus,
   TaxiDriverStatus,
   UserStatus,
@@ -98,8 +99,6 @@ export class AdminService {
 
   async getOverview() {
     const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
 
@@ -113,7 +112,6 @@ export class AdminService {
       driverActiveToday,
       pendingCarDesk,
       pendingDriverDesk,
-      subscriptionRevenueAggregate,
       trustScores,
     ] = await Promise.all([
       prisma.user.count(),
@@ -164,13 +162,6 @@ export class AdminService {
           isInstant: false,
         },
       }),
-      prisma.subscription.aggregate({
-        _sum: { amountRwf: true },
-        where: {
-          status: { in: [SubscriptionStatus.active, SubscriptionStatus.cancelled, SubscriptionStatus.expired] },
-          startsAt: { gte: monthStart, lt: monthEnd },
-        },
-      }),
       prisma.user.findMany({
         select: { trustScore: true },
       }),
@@ -187,7 +178,6 @@ export class AdminService {
         openDisputes: openDisputesCount,
         openSiteComplaints: openSiteComplaintsCount,
         openComplaints: openDisputesCount + openSiteComplaintsCount,
-        monthlySubscriptionRevenueRwf: subscriptionRevenueAggregate._sum.amountRwf ?? 0,
         pendingDeskCarBookings: pendingCarDesk,
         pendingDeskDriverBookings: pendingDriverDesk,
         pendingDeskBookings: pendingCarDesk + pendingDriverDesk,
@@ -1018,106 +1008,127 @@ export class AdminService {
     const now = new Date();
     const startWindow = new Date(now.getFullYear(), now.getMonth() - 5, 1);
     const monthKeys = this.lastSixMonthKeys(now);
+    const liveListingStatuses = [ListingStatus.active, ListingStatus.booked];
+    const liveTaxiStatuses = [TaxiDriverStatus.active, TaxiDriverStatus.booked];
+    const visibleDriver = {
+      status: DriverProfileStatus.approved,
+      marketplaceVisibility: { in: [MarketplaceVisibility.active, MarketplaceVisibility.booked] },
+    };
 
-    const [users, carBookings, driverBookings, subscriptions, trustScores] = await Promise.all([
-      prisma.user.findMany({
-        where: { createdAt: { gte: startWindow } },
-        select: { createdAt: true, primaryRole: true },
-      }),
+    const [
+      liveCars,
+      liveDrivers,
+      liveTaxis,
+      carBookings,
+      driverBookings,
+      newListings,
+      newDrivers,
+      newTaxis,
+      carCities,
+      driverCities,
+      taxiCities,
+    ] = await Promise.all([
+      prisma.carListing.count({ where: { status: { in: liveListingStatuses } } }),
+      prisma.driverProfile.count({ where: visibleDriver }),
+      prisma.taxiDriver.count({ where: { status: { in: liveTaxiStatuses } } }),
       prisma.carBooking.findMany({
         where: { createdAt: { gte: startWindow } },
-        select: { createdAt: true, status: true },
+        select: {
+          createdAt: true,
+          status: true,
+          listing: { select: { serviceType: true } },
+        },
       }),
       prisma.driverBooking.findMany({
         where: { createdAt: { gte: startWindow } },
-        select: { createdAt: true, status: true },
+        select: { createdAt: true, status: true, serviceType: true },
       }),
-      prisma.subscription.findMany({
-        where: {
-          startsAt: { gte: startWindow },
-          status: { in: [SubscriptionStatus.active, SubscriptionStatus.cancelled, SubscriptionStatus.expired] },
-        },
-        select: { startsAt: true, tier: true, amountRwf: true },
+      prisma.carListing.findMany({
+        where: { createdAt: { gte: startWindow }, status: { not: ListingStatus.deleted } },
+        select: { createdAt: true },
       }),
-      prisma.user.findMany({ select: { trustScore: true } }),
+      prisma.driverProfile.findMany({
+        where: { createdAt: { gte: startWindow } },
+        select: { createdAt: true },
+      }),
+      prisma.taxiDriver.findMany({
+        where: { createdAt: { gte: startWindow } },
+        select: { createdAt: true },
+      }),
+      prisma.carListing.groupBy({
+        by: ['listingCity'],
+        where: { status: { in: liveListingStatuses } },
+        _count: { _all: true },
+      }),
+      prisma.driverProfile.groupBy({
+        by: ['primaryCity'],
+        where: visibleDriver,
+        _count: { _all: true },
+      }),
+      prisma.taxiDriver.groupBy({
+        by: ['city'],
+        where: { status: { in: liveTaxiStatuses } },
+        _count: { _all: true },
+      }),
     ]);
 
-    const userGrowth = monthKeys.map((key) => ({
-      month: key,
-      renter: 0,
-      car_owner: 0,
-      driver: 0,
-    }));
-    const bookingVolume = monthKeys.map((key) => ({
-      month: key,
-      car: 0,
-      driver: 0,
-    }));
-    const revenueByTier = monthKeys.map((key) => ({
-      month: key,
-      free: 0,
-      standard: 0,
-      premium: 0,
-      business: 0,
-    }));
-
-    const userGrowthMap = new Map(userGrowth.map((item) => [item.month, item]));
+    const bookingVolume = monthKeys.map((key) => ({ month: key, car: 0, driver: 0 }));
+    const supplyGrowth = monthKeys.map((key) => ({ month: key, cars: 0, drivers: 0, taxis: 0 }));
     const bookingMap = new Map(bookingVolume.map((item) => [item.month, item]));
-    const revenueMap = new Map(revenueByTier.map((item) => [item.month, item]));
+    const supplyMap = new Map(supplyGrowth.map((item) => [item.month, item]));
 
-    for (const user of users) {
-      const key = this.monthKey(user.createdAt);
-      const slot = userGrowthMap.get(key);
-      if (slot) {
-        slot[user.primaryRole] += 1;
-      }
-    }
+    const outcomeOrder = ['Completed', 'Confirmed', 'Waiting', 'Cancelled', 'Declined', 'Disputed'] as const;
+    const outcomes = new Map<string, number>(outcomeOrder.map((label) => [label, 0]));
+    const serviceOrder = ['Car rental', 'Hire a driver', 'Airport transfer', 'Private driver'] as const;
+    const services = new Map<string, number>(serviceOrder.map((label) => [label, 0]));
+
     for (const booking of carBookings) {
-      const key = this.monthKey(booking.createdAt);
-      const slot = bookingMap.get(key);
-      if (slot) {
-        slot.car += 1;
-      }
+      const slot = bookingMap.get(this.monthKey(booking.createdAt));
+      if (slot) slot.car += 1;
+      const outcome = this.bookingOutcomeLabel(booking.status);
+      outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
+      const service = this.marketplaceServiceLabel(booking.listing.serviceType, 'car');
+      services.set(service, (services.get(service) ?? 0) + 1);
     }
     for (const booking of driverBookings) {
-      const key = this.monthKey(booking.createdAt);
-      const slot = bookingMap.get(key);
-      if (slot) {
-        slot.driver += 1;
-      }
+      const slot = bookingMap.get(this.monthKey(booking.createdAt));
+      if (slot) slot.driver += 1;
+      const outcome = this.bookingOutcomeLabel(booking.status);
+      outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
+      const service = this.marketplaceServiceLabel(booking.serviceType, 'driver');
+      services.set(service, (services.get(service) ?? 0) + 1);
     }
-    for (const sub of subscriptions) {
-      const key = this.monthKey(sub.startsAt);
-      const slot = revenueMap.get(key);
-      if (slot) {
-        slot[sub.tier] += sub.amountRwf;
-      }
+    for (const listing of newListings) {
+      const slot = supplyMap.get(this.monthKey(listing.createdAt));
+      if (slot) slot.cars += 1;
+    }
+    for (const driver of newDrivers) {
+      const slot = supplyMap.get(this.monthKey(driver.createdAt));
+      if (slot) slot.drivers += 1;
+    }
+    for (const taxi of newTaxis) {
+      const slot = supplyMap.get(this.monthKey(taxi.createdAt));
+      if (slot) slot.taxis += 1;
     }
 
-    const allBookings = [...carBookings, ...driverBookings];
-    const cancelledStatuses = new Set<BookingStatus>([
-      BookingStatus.cancelled_by_owner,
-      BookingStatus.cancelled_by_renter,
-      BookingStatus.cancelled_admin,
-      BookingStatus.auto_cancelled,
-    ]);
-    const noShowStatuses = new Set<BookingStatus>([BookingStatus.auto_cancelled]);
-    const cancellationCount = allBookings.filter((item) => cancelledStatuses.has(item.status)).length;
-    const noShowCount = allBookings.filter((item) => noShowStatuses.has(item.status)).length;
-    const totalBookings = allBookings.length || 1;
+    const totalBookings = carBookings.length + driverBookings.length;
+    const cancelled = outcomes.get('Cancelled') ?? 0;
+    const cities = this.topMarketplaceCities(carCities, driverCities, taxiCities);
 
     return {
-      userGrowth,
-      bookingVolume,
-      subscriptionRevenueByTier: revenueByTier,
-      cancellationNoShowRates: {
-        cancellationRate: cancellationCount / totalBookings,
-        noShowRate: noShowCount / totalBookings,
-        totalBookings: allBookings.length,
+      summary: {
+        liveCars,
+        liveDrivers,
+        liveTaxis,
+        bookings: totalBookings,
+        completedBookings: outcomes.get('Completed') ?? 0,
+        cancellationRate: totalBookings === 0 ? 0 : cancelled / totalBookings,
       },
-      trustScoreDistribution: this.computeTrustDistribution(
-        trustScores.map((item) => Number(item.trustScore)),
-      ),
+      bookingVolume,
+      bookingOutcomes: outcomeOrder.map((label) => ({ label, count: outcomes.get(label) ?? 0 })),
+      supplyGrowth,
+      cities,
+      serviceMix: serviceOrder.map((label) => ({ label, count: services.get(label) ?? 0 })),
     };
   }
 
@@ -2225,6 +2236,50 @@ export class AdminService {
       return 'medium';
     }
     return 'low';
+  }
+
+  private bookingOutcomeLabel(status: BookingStatus): string {
+    if (status === BookingStatus.completed || status === BookingStatus.auto_completed) return 'Completed';
+    if (status === BookingStatus.pending) return 'Waiting';
+    if (status === BookingStatus.confirmed || status === BookingStatus.active) return 'Confirmed';
+    if (status === BookingStatus.disputed) return 'Disputed';
+    if (
+      status === BookingStatus.cancelled_by_owner ||
+      status === BookingStatus.cancelled_by_renter ||
+      status === BookingStatus.cancelled_admin
+    ) {
+      return 'Cancelled';
+    }
+    return 'Declined';
+  }
+
+  private marketplaceServiceLabel(serviceType: ServiceType, source: 'car' | 'driver'): string {
+    if (serviceType === ServiceType.airport_transfer) return 'Airport transfer';
+    if (serviceType === ServiceType.private_driver) return 'Private driver';
+    if (source === 'driver') return 'Hire a driver';
+    return 'Car rental';
+  }
+
+  private topMarketplaceCities(
+    cars: Array<{ listingCity: string; _count: { _all: number } }>,
+    drivers: Array<{ primaryCity: string; _count: { _all: number } }>,
+    taxis: Array<{ city: string; _count: { _all: number } }>,
+  ) {
+    const rows = new Map<string, { city: string; cars: number; drivers: number; taxis: number }>();
+    const add = (raw: string, key: 'cars' | 'drivers' | 'taxis', count: number) => {
+      const city = raw.trim();
+      if (!city) return;
+      const id = city.toLocaleLowerCase();
+      const row = rows.get(id) ?? { city, cars: 0, drivers: 0, taxis: 0 };
+      row[key] += count;
+      rows.set(id, row);
+    };
+    for (const item of cars) add(item.listingCity, 'cars', item._count._all);
+    for (const item of drivers) add(item.primaryCity, 'drivers', item._count._all);
+    for (const item of taxis) add(item.city, 'taxis', item._count._all);
+    return [...rows.values()]
+      .sort((a, b) => b.cars + b.drivers + b.taxis - (a.cars + a.drivers + a.taxis))
+      .slice(0, 8);
   }
 
   private monthKey(value: Date) {
