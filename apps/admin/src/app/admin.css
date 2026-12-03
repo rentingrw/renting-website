@@ -42,8 +42,15 @@ h4 {
 }
 
 input[type='date'],
+input[type='time'],
 input[type='datetime-local'] {
   color-scheme: light;
+  min-width: 11rem;
+}
+
+.date-field::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 1;
 }
 
 .admin-panel {

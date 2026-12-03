@@ -25,6 +25,7 @@ import {
 import { createClerkClient } from '@clerk/backend';
 import { randomUUID } from 'node:crypto';
 
+import { kigaliDayEndExclusive, kigaliDayStart } from '../common/calendar-date';
 import { prisma } from '../database/prisma';
 import type { MarketplaceVisibilityStatus } from '../common/dto/marketplace-visibility.dto';
 import { resolveListingCity } from '../common/listing-city.util';
@@ -721,8 +722,14 @@ export class AdminService {
     const pageSize = query.pageSize ?? 20;
     const type = query.type ?? AdminBookingType.all;
 
-    const dateFrom = query.dateFrom ? new Date(query.dateFrom) : undefined;
-    const dateTo = query.dateTo ? new Date(query.dateTo) : undefined;
+    let dateFrom: Date | undefined;
+    let dateTo: Date | undefined;
+    try {
+      dateFrom = query.dateFrom ? kigaliDayStart(query.dateFrom) : undefined;
+      dateTo = query.dateTo ? kigaliDayEndExclusive(query.dateTo) : undefined;
+    } catch {
+      throw new BadRequestException('Enter a valid date range.');
+    }
     const textSearch = query.search?.trim();
 
     const carWhere: Prisma.CarBookingWhereInput = {};
@@ -744,8 +751,8 @@ export class AdminService {
         driverWhere.startAt.gte = dateFrom;
       }
       if (dateTo) {
-        carWhere.startDate.lte = dateTo;
-        driverWhere.startAt.lte = dateTo;
+        carWhere.startDate.lt = dateTo;
+        driverWhere.startAt.lt = dateTo;
       }
     }
     if (textSearch) {

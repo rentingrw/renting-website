@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { AppHeader } from '@/components/web/app-header';
 import { AddressInput } from '@/components/web/address-input';
+import { DateField } from '@/components/web/date-field';
 import { FavoriteButton, useFavoriteIds } from '@/components/web/favorite-button';
 import { InitialsAvatar } from '@/components/web/initials-avatar';
 import { MediaImage } from '@/components/web/media-image';
@@ -433,25 +434,33 @@ export default function SearchPage({ params }: SearchPageProps) {
             placeholder={t('search.locationPlaceholder')}
             showLocateMe
           />
-          <div className="flex gap-2">
-            <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-white px-3 text-xs font-medium text-muted-foreground lg:flex-initial">
-              <span>{t('home.from')}</span>
-              <input
-                type="date"
+          <div className="flex flex-wrap gap-2">
+            <label className="flex h-10 min-w-[11rem] flex-1 items-center gap-2 rounded-xl border border-border bg-white px-3 text-xs font-medium text-muted-foreground lg:flex-initial">
+              <span className="shrink-0">{t('home.from')}</span>
+              <DateField
                 value={from}
-                onChange={(e) => setFrom(e.target.value)}
+                max={to || undefined}
+                onChange={(e) => {
+                  const nextFrom = e.target.value;
+                  setFrom(nextFrom);
+                  if (nextFrom && to && to < nextFrom) setTo(nextFrom);
+                }}
                 aria-label={t('home.from')}
-                className="min-w-0 bg-transparent text-sm font-semibold text-ink focus:outline-none"
+                className="h-8 w-full min-w-0 border-0 bg-transparent p-0 text-sm font-semibold text-ink focus:outline-none"
               />
             </label>
-            <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-white px-3 text-xs font-medium text-muted-foreground lg:flex-initial">
-              <span>{t('home.to')}</span>
-              <input
-                type="date"
+            <label className="flex h-10 min-w-[11rem] flex-1 items-center gap-2 rounded-xl border border-border bg-white px-3 text-xs font-medium text-muted-foreground lg:flex-initial">
+              <span className="shrink-0">{t('home.to')}</span>
+              <DateField
                 value={to}
-                onChange={(e) => setTo(e.target.value)}
+                min={from || undefined}
+                onChange={(e) => {
+                  const nextTo = e.target.value;
+                  setTo(nextTo);
+                  if (nextTo && from && from > nextTo) setFrom(nextTo);
+                }}
                 aria-label={t('home.to')}
-                className="min-w-0 bg-transparent text-sm font-semibold text-ink focus:outline-none"
+                className="h-8 w-full min-w-0 border-0 bg-transparent p-0 text-sm font-semibold text-ink focus:outline-none"
               />
             </label>
             <div className="flex h-10 shrink-0 rounded-xl border border-border bg-white p-0.5 md:hidden">

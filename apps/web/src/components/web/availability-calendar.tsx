@@ -25,6 +25,8 @@ export type Props = {
   selectedEnd: Date | null;
   onSelect: (start: Date, end: Date | null) => void;
   statusLabels?: CalendarStatusLabels;
+  /** Jump the visible month when a date is chosen from outside the grid. */
+  revealDate?: Date | null;
 };
 
 const DAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -65,6 +67,7 @@ export function AvailabilityCalendar({
   selectedEnd,
   onSelect,
   statusLabels,
+  revealDate,
 }: Props) {
   const labels = statusLabels ?? DEFAULT_STATUS;
   const today = dayStart(new Date());
@@ -103,6 +106,18 @@ export function AvailabilityCalendar({
     void fetchMonth(ny, nm);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewYear, viewMonth]);
+
+  const revealKey = revealDate
+    ? `${revealDate.getFullYear()}-${revealDate.getMonth()}`
+    : '';
+
+  useEffect(() => {
+    if (!revealDate) return;
+    setViewYear(revealDate.getFullYear());
+    setViewMonth(revealDate.getMonth());
+  // revealKey changes only when the revealed month changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealKey]);
 
   function isBooked(d: Date): boolean {
     const ds = dayStart(d).getTime();
@@ -220,7 +235,7 @@ export function AvailabilityCalendar({
       {/* Day cells */}
       <div className="grid grid-cols-7">
         {cells.map((cell, idx) => {
-          if (!cell) return <div key={`e-${idx}`} className="h-10" />;
+          if (!cell) return <div key={`e-${idx}`} className="h-11" />;
 
           const ds = dayStart(cell.date);
           const isPast = ds.getTime() < today.getTime();
@@ -231,19 +246,22 @@ export function AvailabilityCalendar({
           const isToday = sameDay(ds, today);
           const disabled = isPast || booked;
 
-          let cls = 'relative mx-auto flex h-10 w-10 items-center justify-center rounded-full text-sm transition-colors ';
-
+          let dayCls = 'relative z-10 flex h-9 w-9 items-center justify-center rounded-full text-sm ';
           if (isStart || isEnd) {
-            cls += 'z-10 bg-brand font-bold text-white ';
-          } else if (inRange) {
-            cls += 'bg-brand-soft font-semibold text-brand-strong ';
+            dayCls += 'bg-brand font-bold text-white ';
           } else if (booked) {
-            cls += 'cursor-not-allowed font-medium text-red-400 line-through ';
+            dayCls += 'font-medium text-red-400 line-through ';
           } else if (isPast) {
-            cls += 'cursor-not-allowed font-medium text-neutral-300 ';
+            dayCls += 'font-medium text-neutral-300 ';
+          } else if (inRange) {
+            dayCls += 'font-semibold text-brand-strong ';
           } else {
-            cls += 'cursor-pointer font-medium text-foreground hover:bg-brand-soft hover:text-brand-strong ';
+            dayCls += 'font-medium text-foreground group-hover:bg-brand-soft group-hover:text-brand-strong ';
           }
+
+          const showRangeBar = (inRange || isStart || isEnd) && !(isStart && isEnd);
+          const barLeft = isStart && !isEnd ? 'left-1/2' : 'left-0';
+          const barRight = isEnd && !isStart ? 'right-1/2' : 'right-0';
 
           return (
             <button
@@ -255,15 +273,23 @@ export function AvailabilityCalendar({
                 if (!disabled && selectedStart && !selectedEnd) setHoverDate(ds);
               }}
               onMouseLeave={() => setHoverDate(null)}
-              className={cls}
+              className={`group relative flex h-11 w-full items-center justify-center touch-manipulation ${
+                disabled ? 'cursor-not-allowed' : 'cursor-pointer'
+              }`}
               aria-label={ds.toLocaleDateString()}
+              aria-pressed={isStart || isEnd}
             >
-              <span className={isToday && !isStart && !isEnd ? 'underline underline-offset-2' : ''}>
-                {cell.date.getDate()}
+              {showRangeBar ? (
+                <span className={`absolute inset-y-1 ${barLeft} ${barRight} bg-brand-soft`} />
+              ) : null}
+              <span className={dayCls}>
+                <span className={isToday && !isStart && !isEnd ? 'underline underline-offset-2' : ''}>
+                  {cell.date.getDate()}
+                </span>
               </span>
-              {booked && (
-                <span className="absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-red-400" />
-              )}
+              {booked ? (
+                <span className="absolute bottom-1 left-1/2 z-10 h-1 w-1 -translate-x-1/2 rounded-full bg-red-400" />
+              ) : null}
             </button>
           );
         })}

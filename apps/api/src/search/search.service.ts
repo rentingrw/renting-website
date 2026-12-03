@@ -4,6 +4,7 @@ import { ListingStatus, Prisma, TaxiDriverStatus } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/types/authenticated-request.interface';
 import { prisma } from '../database/prisma';
 import { SearchSort, SearchType, type SearchQueryDto } from './dto/search-query.dto';
+import { kigaliDayEndExclusive, kigaliDayStart } from '../common/calendar-date';
 import { resolveCarHostDisplay } from '../common/listing-host.util';
 import { coordsForRwandaCity, distanceMeters } from './rwanda-city-coords';
 
@@ -150,6 +151,7 @@ export class SearchService {
       )
     `;
     const hasQuery = Boolean(query.query?.trim());
+    const tripWindow = this.dateWindow(query.from, query.to);
 
     if (hasQuery) {
       conditions.push(Prisma.sql`${searchVector} @@ plainto_tsquery('simple', ${query.query!.trim()})`);
@@ -267,13 +269,13 @@ export class SearchService {
               AND cb_now.end_date > NOW()
           )
           ${
-            query.from && query.to
+            tripWindow
               ? Prisma.sql`OR EXISTS (
                   SELECT 1 FROM car_bookings cb_range
                   WHERE cb_range.listing_id = cl.id
                     AND cb_range.status IN ('confirmed', 'active', 'disputed')
-                    AND cb_range.start_date < ${new Date(query.to)}
-                    AND cb_range.end_date > ${new Date(query.from)}
+                    AND cb_range.start_date < ${tripWindow.endExclusive}
+                    AND cb_range.end_date > ${tripWindow.start}
                 )`
               : Prisma.empty
           }
@@ -433,6 +435,8 @@ export class SearchService {
       `);
     }
 
+    const tripWindow = this.dateWindow(query.from, query.to);
+
     const whereClause = conditions.length > 0 ? Prisma.join(conditions, ' AND ') : Prisma.sql`TRUE`;
     const rows = await prisma.$queryRaw<SearchDriverRow[]>(Prisma.sql`
       SELECT
@@ -483,6 +487,17 @@ export class SearchService {
               AND db_now.status IN ('confirmed', 'active', 'disputed')
               AND db_now.end_at > NOW()
           )
+          ${
+            tripWindow
+              ? Prisma.sql`OR EXISTS (
+                  SELECT 1 FROM driver_bookings db_range
+                  WHERE db_range.driver_id = dp.user_id
+                    AND db_range.status IN ('confirmed', 'active', 'disputed')
+                    AND db_range.start_at < ${tripWindow.endExclusive}
+                    AND db_range.end_at > ${tripWindow.start}
+                )`
+              : Prisma.empty
+          }
         ) AS "isBookedNow"
       FROM driver_profiles dp
       INNER JOIN users u ON u.id = dp.user_id
@@ -669,17 +684,27 @@ export class SearchService {
     return { latitude: result.latitude, longitude: result.longitude };
   }
 
+  /** A single date searches that Kigali calendar day. Both dates are inclusive. */
+  private dateWindow(from?: string, to?: string): { start: Date; endExclusive: Date } | null {
+    if (!from && !to) return null;
+    const startValue = from || to!;
+    const endValue = to || from!;
+    let start: Date;
+    let endExclusive: Date;
+    try {
+      start = kigaliDayStart(startValue);
+      endExclusive = kigaliDayEndExclusive(endValue);
+    } catch {
+      throw new BadRequestException('Enter a valid date range.');
+    }
+    if (start >= endExclusive) {
+      throw new BadRequestException('Return date must be on or after the pick-up date.');
+    }
+    return { start, endExclusive };
+  }
+
   private validateDateRange(from?: string, to?: string) {
-    if ((from && !to) || (!from && to)) {
-      throw new BadRequestException('from and to must be provided together.');
-    }
-    if (from && to) {
-      const fromDate = new Date(from);
-      const toDate = new Date(to);
-      if (fromDate >= toDate) {
-        throw new BadRequestException('to must be after from.');
-      }
-    }
+    this.dateWindow(from, to);
   }
 
   private validateSeats(seatsMin?: number, seatsMax?: number) {

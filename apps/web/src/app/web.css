@@ -50,22 +50,18 @@ h4 {
   font-weight: 800;
 }
 
-input[type='date'] {
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'] {
   color-scheme: light;
+  min-width: 9.5rem;
 }
 
-/* Whole date field opens the picker; our own calendar icon replaces the native one */
-.date-field {
-  position: relative;
-}
-
+/* Keep the native picker icon visible and clickable. An invisible overlay used to
+   sit on top of the field and swallow the click before the picker could open. */
 .date-field::-webkit-calendar-picker-indicator {
-  position: absolute;
-  inset: 0;
-  width: auto;
-  height: auto;
-  opacity: 0;
   cursor: pointer;
+  opacity: 1;
 }
 
 input[type='range'] {

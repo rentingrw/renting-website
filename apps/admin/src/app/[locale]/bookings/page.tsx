@@ -614,21 +614,51 @@ export default function AdminBookingsPage() {
                   type="text"
                 />
                 <input
-                  className={`h-9 ${adminInput}`}
+                  className={`date-field h-9 ${adminInput}`}
                   type="date"
                   aria-label="From date"
                   value={filters.dateFrom ?? ''}
+                  max={filters.dateTo}
+                  onClick={(event) => {
+                    const input = event.currentTarget;
+                    if (typeof input.showPicker !== 'function') return;
+                    try {
+                      input.showPicker();
+                    } catch {
+                      /* picker already open */
+                    }
+                  }}
                   onChange={(e) =>
-                    setFilters((f) => ({ ...f, dateFrom: e.target.value || undefined, page: 1 }))
+                    setFilters((f) => ({
+                      ...f,
+                      dateFrom: e.target.value || undefined,
+                      dateTo: e.target.value && f.dateTo && f.dateTo < e.target.value ? e.target.value : f.dateTo,
+                      page: 1,
+                    }))
                   }
                 />
                 <input
-                  className={`h-9 ${adminInput}`}
+                  className={`date-field h-9 ${adminInput}`}
                   type="date"
                   aria-label="To date"
                   value={filters.dateTo ?? ''}
+                  min={filters.dateFrom}
+                  onClick={(event) => {
+                    const input = event.currentTarget;
+                    if (typeof input.showPicker !== 'function') return;
+                    try {
+                      input.showPicker();
+                    } catch {
+                      /* picker already open */
+                    }
+                  }}
                   onChange={(e) =>
-                    setFilters((f) => ({ ...f, dateTo: e.target.value || undefined, page: 1 }))
+                    setFilters((f) => ({
+                      ...f,
+                      dateTo: e.target.value || undefined,
+                      dateFrom: e.target.value && f.dateFrom && f.dateFrom > e.target.value ? e.target.value : f.dateFrom,
+                      page: 1,
+                    }))
                   }
                 />
               </div>

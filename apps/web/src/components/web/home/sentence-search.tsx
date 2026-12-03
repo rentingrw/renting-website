@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { AddressInput } from '@/components/web/address-input';
+import { DateField } from '@/components/web/date-field';
 import type { BoardCounts, BoardKind } from '@/lib/home-board';
 import { RWANDA_MAJOR_CITIES } from '@/lib/rwanda-cities';
 
@@ -89,6 +90,15 @@ export function SentenceSearch({
       if (rootRef.current?.contains(target)) return;
       // Address suggestions render in a portal on <body>; picking one is not an outside click.
       if (target.closest?.('[role="listbox"]')) return;
+      // The native date picker is outside the page. Keep the panel open while a date field is focused.
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLInputElement &&
+        (active.type === 'date' || active.type === 'time' || active.type === 'datetime-local') &&
+        rootRef.current?.contains(active)
+      ) {
+        return;
+      }
       setOpen(null);
     }
     function handleKey(event: KeyboardEvent) {
@@ -290,23 +300,30 @@ export function SentenceSearch({
                     <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                       {t('home.pickupDate')}
                     </span>
-                    <input
-                      type="date"
+                    <DateField
                       value={from}
-                      onChange={(event) => onDatesChange(event.target.value, to)}
-                      className="date-field mt-1 h-11 w-full rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground focus:border-ink focus:outline-none"
+                      max={to || undefined}
+                      onChange={(event) => {
+                        const nextFrom = event.target.value;
+                        const nextTo = nextFrom && to && to < nextFrom ? nextFrom : to;
+                        onDatesChange(nextFrom, nextTo);
+                      }}
+                      className="mt-1 h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground focus:border-ink focus:outline-none"
                     />
                   </label>
                   <label className="block">
                     <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                       {t('home.returnDate')}
                     </span>
-                    <input
-                      type="date"
+                    <DateField
                       value={to}
                       min={from || undefined}
-                      onChange={(event) => onDatesChange(from, event.target.value)}
-                      className="date-field mt-1 h-11 w-full rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground focus:border-ink focus:outline-none"
+                      onChange={(event) => {
+                        const nextTo = event.target.value;
+                        const nextFrom = nextTo && from && from > nextTo ? nextTo : from;
+                        onDatesChange(nextFrom, nextTo);
+                      }}
+                      className="mt-1 h-11 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground focus:border-ink focus:outline-none"
                     />
                   </label>
                 </div>

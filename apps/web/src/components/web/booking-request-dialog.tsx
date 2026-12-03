@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { AvailabilityCalendar, type CalendarStatusLabels } from '@/components/web/availability-calendar';
+import { DateField } from '@/components/web/date-field';
 import {
   createCarBooking,
   createDriverBooking,
@@ -17,6 +18,15 @@ import {
   type ServiceType,
 } from '@/lib/api';
 import { formatCurrencyRwf } from '@/lib/format';
+import {
+  combineDateAndTime,
+  parseDateInput,
+  parseLocalDatetime,
+  todayDateInputValue,
+  toDateInputValue,
+  toLocalDatetimeValue,
+  toTimeInputValue,
+} from '@/lib/local-datetime';
 
 type CarTarget = {
   mode: 'car';
@@ -49,11 +59,6 @@ type BookingRequestDialogProps = {
   target: CarTarget | DriverTarget;
 };
 
-function toLocalDatetimeValue(date: Date) {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
 function getDefaultStart() {
   const d = new Date();
   d.setMinutes(0, 0, 0);
@@ -62,42 +67,27 @@ function getDefaultStart() {
 }
 
 function getDefaultEnd(start: string) {
-  const d = new Date(start);
+  const d = parseLocalDatetime(start) ?? new Date();
   d.setDate(d.getDate() + 1);
   return toLocalDatetimeValue(d);
 }
 
-function toDateInputValue(date: Date | string) {
-  const d = typeof date === 'string' ? new Date(date) : date;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-function todayDateInputValue() {
-  return toDateInputValue(new Date());
-}
-
-function parseDateInput(value: string): Date {
-  const [y, m, d] = value.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-function combineDateAndTime(date: Date, time: string): Date {
-  const [h, m] = time.split(':').map(Number);
-  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, m, 0, 0);
-  return d;
-}
-
 function parseDuration(startStr: string, endStr: string): { days: number; hours: number; valid: boolean } {
-  if (!startStr || !endStr) return { days: 0, hours: 0, valid: false };
-  const from = new Date(startStr);
-  const to = new Date(endStr);
+  const from = parseLocalDatetime(startStr);
+  const to = parseLocalDatetime(endStr);
+  if (!from || !to) return { days: 0, hours: 0, valid: false };
   const diffMs = to.getTime() - from.getTime();
   if (diffMs <= 0) return { days: 0, hours: 0, valid: false };
   const totalHours = Math.ceil(diffMs / (1000 * 60 * 60));
   const days = Math.floor(totalHours / 24);
   const hours = totalHours % 24;
   return { days, hours, valid: true };
+}
+
+/** Same-day trips need a return time after pick-up. Push the return forward by one hour. */
+function ensureReturnAfterPickup(start: Date, end: Date): Date {
+  if (end.getTime() > start.getTime()) return end;
+  return new Date(start.getTime() + 60 * 60 * 1000);
 }
 
 const LAST_PHONE_KEY = 'rentingi_last_renter_phone';
@@ -117,8 +107,9 @@ function formatTripDay(date: Date | null, locale: string) {
 }
 
 function formatTripDayFromInput(value: string, locale: string) {
-  if (!value) return null;
-  return formatTripDay(parseDateInput(value), locale);
+  const date = parseDateInput(value);
+  if (!date) return null;
+  return formatTripDay(date, locale);
 }
 
 type TripDateColumnProps = {
@@ -164,7 +155,7 @@ function TripDateColumn({
           <Clock className="h-3.5 w-3.5" />
           {timeLabel}
         </label>
-        <input
+        <DateField
           type="time"
           value={timeValue}
           disabled={timeDisabled}
@@ -183,17 +174,20 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
   const { user } = useUser();
 
   const defaultStart = getDefaultStart();
+  const defaultStartAt = parseLocalDatetime(defaultStart) ?? new Date();
+  const defaultEndAt = parseLocalDatetime(getDefaultEnd(defaultStart)) ?? new Date();
   const [startDate, setStartDate] = useState(defaultStart);
-  const [endDate, setEndDate] = useState(getDefaultEnd(defaultStart));
-  const [tripStartDay, setTripStartDay] = useState(toDateInputValue(defaultStart));
-  const [tripEndDay, setTripEndDay] = useState(toDateInputValue(getDefaultEnd(defaultStart)));
+  const [endDate, setEndDate] = useState(toLocalDatetimeValue(defaultEndAt));
+  const [tripStartDay, setTripStartDay] = useState(toDateInputValue(defaultStartAt));
+  const [tripEndDay, setTripEndDay] = useState(toDateInputValue(defaultEndAt));
 
   const [notes, setNotes] = useState('');
   const [renterPhone, setRenterPhone] = useState('');
-  const [calStart, setCalStart] = useState<Date | null>(null);
-  const [calEnd, setCalEnd] = useState<Date | null>(null);
-  const [startTime, setStartTime] = useState('09:00');
-  const [endTime, setEndTime] = useState('09:00');
+  const [calStart, setCalStart] = useState<Date | null>(defaultStartAt);
+  const [calEnd, setCalEnd] = useState<Date | null>(defaultEndAt);
+  const [calendarReveal, setCalendarReveal] = useState<Date | null>(defaultStartAt);
+  const [startTime, setStartTime] = useState(toTimeInputValue(defaultStartAt));
+  const [endTime, setEndTime] = useState(toTimeInputValue(defaultEndAt));
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [created, setCreated] = useState<CreatedBookingResponse | null>(null);
@@ -206,16 +200,17 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
     const clerkPhone = user?.primaryPhoneNumber?.phoneNumber ?? user?.phoneNumbers?.[0]?.phoneNumber ?? '';
     if (savedPhone) setRenterPhone(savedPhone);
     else if (clerkPhone) setRenterPhone(clerkPhone);
-    const start = getDefaultStart();
-    const end = getDefaultEnd(start);
-    setStartDate(start);
-    setEndDate(end);
+    const start = parseLocalDatetime(getDefaultStart()) ?? new Date();
+    const end = parseLocalDatetime(getDefaultEnd(toLocalDatetimeValue(start))) ?? new Date();
+    setStartDate(toLocalDatetimeValue(start));
+    setEndDate(toLocalDatetimeValue(end));
     setTripStartDay(toDateInputValue(start));
     setTripEndDay(toDateInputValue(end));
-    setCalStart(null);
-    setCalEnd(null);
-    setStartTime('09:00');
-    setEndTime('09:00');
+    setCalStart(new Date(start.getFullYear(), start.getMonth(), start.getDate()));
+    setCalEnd(new Date(end.getFullYear(), end.getMonth(), end.getDate()));
+    setCalendarReveal(start);
+    setStartTime(toTimeInputValue(start));
+    setEndTime(toTimeInputValue(end));
     setSent(false);
     setCreated(null);
     setError(null);
@@ -236,12 +231,8 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
   const availabilityEntityId =
     target.mode === 'car' ? target.id : target.calendarProfileId;
 
-  const pickupDayDisplay = useCalendar
-    ? formatTripDay(calStart, locale)
-    : formatTripDayFromInput(tripStartDay, locale);
-  const returnDayDisplay = useCalendar
-    ? formatTripDay(calEnd, locale)
-    : formatTripDayFromInput(tripEndDay, locale);
+  const pickupDayDisplay = formatTripDayFromInput(tripStartDay, locale);
+  const returnDayDisplay = formatTripDayFromInput(tripEndDay, locale);
 
   const calendarStatusLabels = useMemo((): CalendarStatusLabels => ({
     pickStart: t('booking.calendarStatusPickStart'),
@@ -254,7 +245,7 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
   }), [t]);
 
   const duration = useMemo(() => parseDuration(startDate, endDate), [startDate, endDate]);
-  const datesChosen = useCalendar ? Boolean(calStart && calEnd && duration.valid) : duration.valid;
+  const datesChosen = duration.valid;
 
   const estimatedTotal = useMemo(() => {
     if (!target.exactDailyRate) return null;
@@ -268,29 +259,50 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
     return Math.max(1, duration.days + (duration.hours > 0 ? 1 : 0));
   }, [duration]);
 
-  function syncPlainDates(startDay: string, startT: string, endDay: string, endT: string) {
-    if (!startDay || !endDay) return;
-    const s = combineDateAndTime(parseDateInput(startDay), startT);
-    const e = combineDateAndTime(parseDateInput(endDay), endT);
-    setStartDate(toLocalDatetimeValue(s));
-    setEndDate(toLocalDatetimeValue(e));
+  function commitTrip(startDay: string, startT: string, endDay: string, endT: string) {
+    const startDayDate = parseDateInput(startDay);
+    let endDayDate = parseDateInput(endDay);
+    if (startDayDate && endDayDate && endDayDate.getTime() < startDayDate.getTime()) {
+      endDayDate = new Date(startDayDate);
+      endDayDate.setDate(endDayDate.getDate() + 1);
+    }
+    const nextEndDay = endDayDate ? toDateInputValue(endDayDate) : '';
+    setTripStartDay(startDay);
+    setTripEndDay(nextEndDay);
+    setCalStart(startDayDate);
+    setCalEnd(endDayDate);
+    if (startDayDate && startDay !== tripStartDay) setCalendarReveal(startDayDate);
+
+    if (!startDayDate) {
+      setStartDate('');
+      setEndDate('');
+      return;
+    }
+
+    const startAt = combineDateAndTime(startDayDate, startT || '09:00');
+    setStartDate(toLocalDatetimeValue(startAt));
+    if (!endDayDate) {
+      setEndDate('');
+      return;
+    }
+
+    const returnAt = ensureReturnAfterPickup(startAt, combineDateAndTime(endDayDate, endT || '09:00'));
+    const returnDay = toDateInputValue(returnAt);
+    const returnTime = toTimeInputValue(returnAt);
+    if (returnDay !== nextEndDay) {
+      setTripEndDay(returnDay);
+      setCalEnd(parseDateInput(returnDay));
+    }
+    if (returnTime !== endT) setEndTime(returnTime);
+    setEndDate(toLocalDatetimeValue(returnAt));
   }
 
   function handlePlainStartDay(value: string) {
-    setTripStartDay(value);
-    let endDay = tripEndDay;
-    if (value && endDay && parseDateInput(endDay).getTime() < parseDateInput(value).getTime()) {
-      const d = parseDateInput(value);
-      d.setDate(d.getDate() + 1);
-      endDay = toDateInputValue(d);
-      setTripEndDay(endDay);
-    }
-    syncPlainDates(value, startTime, endDay, endTime);
+    commitTrip(value, startTime, tripEndDay, endTime);
   }
 
   function handlePlainEndDay(value: string) {
-    setTripEndDay(value);
-    syncPlainDates(tripStartDay, startTime, value, endTime);
+    commitTrip(tripStartDay, startTime, value, endTime);
   }
 
   const renterEmail =
@@ -300,15 +312,13 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
 
   async function handleSubmit() {
     setError(null);
-    if (useCalendar && (!calStart || !calEnd)) {
-      setError(t('booking.datesRequired'));
-      return;
-    }
-    if (!startDate || !endDate || !renterPhone.trim()) {
+    const tripStart = parseLocalDatetime(startDate);
+    const tripEnd = parseLocalDatetime(endDate);
+    if (!tripStart || !tripEnd || !renterPhone.trim()) {
       setError(t('booking.validation'));
       return;
     }
-    if (!duration.valid) {
+    if (tripEnd.getTime() <= tripStart.getTime()) {
       setError(t('booking.datesOrder'));
       return;
     }
@@ -328,8 +338,8 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
         if (target.mode === 'car') {
           return createCarBooking(t2, {
             listingId: target.id,
-            startDate: new Date(startDate).toISOString(),
-            endDate: new Date(endDate).toISOString(),
+            startDate: tripStart.toISOString(),
+            endDate: tripEnd.toISOString(),
             pickupAddress: pickupPlaceholder,
             totalAmountRwf: (target.exactDailyRate ?? 0) * billableDays,
             notes: bookingNotes,
@@ -339,8 +349,8 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
         return createDriverBooking(t2, {
           driverId: target.id,
           serviceType: driverServiceType!,
-          startAt: new Date(startDate).toISOString(),
-          endAt: new Date(endDate).toISOString(),
+          startAt: tripStart.toISOString(),
+          endAt: tripEnd.toISOString(),
           pickupAddress: pickupPlaceholder,
           totalAmountRwf: (target.exactDailyRate ?? 0) * billableDays,
           notes: bookingNotes,
@@ -448,51 +458,42 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
                     initialBookedRanges={target.bookedRanges ?? []}
                     selectedStart={calStart}
                     selectedEnd={calEnd}
+                    revealDate={calendarReveal}
                     statusLabels={calendarStatusLabels}
                     onSelect={(start, end) => {
-                      setCalStart(start);
-                      setCalEnd(end);
-                      const s = combineDateAndTime(start, startTime);
-                      setStartDate(toLocalDatetimeValue(s));
-                      if (end) {
-                        const e = combineDateAndTime(end, endTime);
-                        setEndDate(toLocalDatetimeValue(e));
-                      }
+                      commitTrip(
+                        toDateInputValue(start),
+                        startTime,
+                        end ? toDateInputValue(end) : '',
+                        endTime,
+                      );
                     }}
                   />
                 </div>
               ) : null}
 
-              {!useCalendar || calStart ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <TripDateColumn
                   kind="pickup"
                   title={t('booking.pickUpDate')}
                   dateDisplay={pickupDayDisplay}
                   emptyHint={t('booking.pickUpNotSet')}
-                  active={useCalendar ? !calStart : false}
+                  active={!tripStartDay}
                   complete={Boolean(pickupDayDisplay)}
                   timeLabel={t('booking.pickUpTime')}
                   timeValue={startTime}
                   onTimeChange={(value) => {
                     setStartTime(value);
-                    if (useCalendar && calStart) {
-                      setStartDate(toLocalDatetimeValue(combineDateAndTime(calStart, value)));
-                    } else {
-                      syncPlainDates(tripStartDay, value, tripEndDay, endTime);
-                    }
+                    commitTrip(tripStartDay, value, tripEndDay, endTime);
                   }}
-                  timeDisabled={useCalendar && !calStart}
                 >
-                  {useCalendar ? null : (
-                    <input
-                      type="date"
-                      value={tripStartDay}
-                      min={todayDateInputValue()}
-                      onChange={(e) => handlePlainStartDay(e.target.value)}
-                      className={fieldClass}
-                    />
-                  )}
+                  <DateField
+                    value={tripStartDay}
+                    min={todayDateInputValue()}
+                    onChange={(e) => handlePlainStartDay(e.target.value)}
+                    aria-label={t('booking.pickUpDate')}
+                    className={fieldClass}
+                  />
                 </TripDateColumn>
 
                 <TripDateColumn
@@ -500,34 +501,27 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
                   title={t('booking.returnDate')}
                   dateDisplay={returnDayDisplay}
                   emptyHint={t('booking.returnNotSet')}
-                  active={useCalendar ? Boolean(calStart && !calEnd) : false}
+                  active={Boolean(tripStartDay && !tripEndDay)}
                   complete={Boolean(returnDayDisplay)}
                   timeLabel={t('booking.returnTime')}
                   timeValue={endTime}
                   onTimeChange={(value) => {
                     setEndTime(value);
-                    if (useCalendar && calEnd) {
-                      setEndDate(toLocalDatetimeValue(combineDateAndTime(calEnd, value)));
-                    } else {
-                      syncPlainDates(tripStartDay, startTime, tripEndDay, value);
-                    }
+                    commitTrip(tripStartDay, startTime, tripEndDay, value);
                   }}
-                  timeDisabled={useCalendar ? !calEnd : !tripEndDay}
+                  timeDisabled={!tripEndDay}
                 >
-                  {useCalendar ? null : (
-                    <input
-                      type="date"
-                      value={tripEndDay}
-                      min={tripStartDay || todayDateInputValue()}
-                      onChange={(e) => handlePlainEndDay(e.target.value)}
-                      className={fieldClass}
-                    />
-                  )}
+                  <DateField
+                    value={tripEndDay}
+                    min={tripStartDay || todayDateInputValue()}
+                    onChange={(e) => handlePlainEndDay(e.target.value)}
+                    aria-label={t('booking.returnDate')}
+                    className={fieldClass}
+                  />
                 </TripDateColumn>
               </div>
-              ) : null}
 
-              {endDate && startDate && !duration.valid ? (
+              {tripStartDay && tripEndDay && !duration.valid ? (
                 <p className="text-xs font-medium text-red-600">{t('booking.datesOrder')}</p>
               ) : null}
             </div>

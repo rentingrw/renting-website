@@ -46,6 +46,32 @@ const EMPTY_FORM = {
   isActive: true,
 };
 
+function datetimeLocalToIso(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value.trim());
+  if (!match) throw new Error('Enter a valid application deadline.');
+  const date = new Date(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+    Number(match[4]),
+    Number(match[5]),
+    Number(match[6] ?? 0),
+    0,
+  );
+  if (Number.isNaN(date.getTime())) throw new Error('Enter a valid application deadline.');
+  return date.toISOString();
+}
+
+function openNativePicker(event: { currentTarget: HTMLInputElement }) {
+  const input = event.currentTarget;
+  if (typeof input.showPicker !== 'function') return;
+  try {
+    input.showPicker();
+  } catch {
+    // The browser already opened the picker from this click.
+  }
+}
+
 function toDatetimeLocalValue(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
@@ -165,7 +191,7 @@ export default function AdminJobsPage() {
         description: form.description.trim(),
         externalApplyUrl: form.externalApplyUrl.trim() || null,
         applicationDeadline: form.applicationDeadline.trim()
-          ? new Date(form.applicationDeadline).toISOString()
+          ? datetimeLocalToIso(form.applicationDeadline)
           : null,
         isActive: form.isActive,
       };
@@ -327,8 +353,9 @@ export default function AdminJobsPage() {
                 </label>
                 <input
                   type="datetime-local"
-                  className={adminInput}
+                  className={`date-field ${adminInput}`}
                   value={form.applicationDeadline}
+                  onClick={openNativePicker}
                   onChange={(event) =>
                     setForm((prev) => ({ ...prev, applicationDeadline: event.target.value }))
                   }
