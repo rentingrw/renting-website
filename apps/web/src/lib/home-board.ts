@@ -104,7 +104,7 @@ export function buildBoardItems(cars: SearchCar[], drivers: SearchDriver[], taxi
       id: car.id,
       cities: fromDistrict.length > 0 ? fromDistrict : citiesFromText(car.locationText),
       pricePerDay: carDailyPrice(car),
-      available: !car.isBookedNow,
+      available: !car.isBookedNow && car.status !== 'booked',
       verified: Boolean(car.verified),
       hasPhoto: (car.photos?.length ?? 0) > 0,
       car,

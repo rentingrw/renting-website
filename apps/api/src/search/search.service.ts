@@ -14,6 +14,12 @@ import {
   sqlDriverServesCity,
   sqlTransmissionMatches,
 } from './rwanda-location.util';
+import {
+  sqlCarIsAvailableNow,
+  sqlCarIsFreeForTripWindow,
+  sqlDriverIsAvailableNow,
+  sqlDriverIsFreeForTripWindow,
+} from './search-occupancy.util';
 
 function rethrowSchemaDrift(error: unknown): never {
   const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
@@ -229,16 +235,12 @@ export class SearchService {
     }
 
     if (query.availableNow) {
-      conditions.push(Prisma.sql`
-        NOT EXISTS (
-          SELECT 1
-          FROM car_bookings cb_now
-          WHERE cb_now.listing_id = cl.id
-            AND cb_now.status IN ('confirmed', 'active', 'disputed')
-            AND cb_now.start_date <= NOW()
-            AND cb_now.end_date > NOW()
-        )
-      `);
+      conditions.push(sqlCarIsAvailableNow());
+    }
+
+    if (tripWindow) {
+      conditions.push(Prisma.sql`cl.status != 'booked'::"ListingStatus"`);
+      conditions.push(sqlCarIsFreeForTripWindow(tripWindow.start, tripWindow.endExclusive));
     }
 
     const whereClause = Prisma.join(conditions, ' AND ');
@@ -465,20 +467,16 @@ export class SearchService {
       Prisma.sql`dp.marketplace_visibility IN ('active'::"MarketplaceVisibility", 'booked'::"MarketplaceVisibility")`,
     );
 
+    const tripWindow = this.dateWindow(query.from, query.to);
+
     if (query.availableNow) {
-      conditions.push(Prisma.sql`
-        NOT EXISTS (
-          SELECT 1
-          FROM driver_bookings db_now
-          WHERE db_now.driver_id = dp.user_id
-            AND db_now.status IN ('confirmed', 'active', 'disputed')
-            AND db_now.start_at <= NOW()
-            AND db_now.end_at > NOW()
-        )
-      `);
+      conditions.push(sqlDriverIsAvailableNow());
     }
 
-    const tripWindow = this.dateWindow(query.from, query.to);
+    if (tripWindow) {
+      conditions.push(Prisma.sql`dp.marketplace_visibility != 'booked'::"MarketplaceVisibility"`);
+      conditions.push(sqlDriverIsFreeForTripWindow(tripWindow.start, tripWindow.endExclusive));
+    }
 
     const whereClause = conditions.length > 0 ? Prisma.join(conditions, ' AND ') : Prisma.sql`TRUE`;
     const rows = await prisma.$queryRaw<SearchDriverRow[]>(Prisma.sql`
@@ -654,6 +652,7 @@ export class SearchService {
         };
       })
       .filter((row) => {
+        if (query.availableNow && row.status === TaxiDriverStatus.booked) return false;
         if (needle) {
           const haystack = [row.fullName, row.city, row.carModel, row.vehicleType, row.details]
             .filter(Boolean)

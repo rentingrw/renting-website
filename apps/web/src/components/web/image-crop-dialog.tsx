@@ -1,5 +1,6 @@
 'use client';
 
+import { ZoomIn, ZoomOut } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export type ImageFitMode = 'fit' | 'fill';
@@ -20,6 +21,12 @@ type ImageCropDialogProps = {
 };
 
 const LETTERBOX = '#0f1413';
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 3;
+const ZOOM_STEP = 0.12;
+const FIT_MAG_MIN = 0.55;
+const FIT_MAG_MAX = 1;
+const FIT_MAG_STEP = 0.06;
 
 export function ImageCropDialog({
   file,
@@ -39,6 +46,7 @@ export function ImageCropDialog({
     aspectOptions?.[0]?.value ?? aspectProp,
   );
   const [scale, setScale] = useState(1);
+  const [fitMagnification, setFitMagnification] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const [ready, setReady] = useState(false);
@@ -64,6 +72,7 @@ export function ImageCropDialog({
     setFitMode(defaultFitMode);
     setFrameAspect(aspectOptions?.[0]?.value ?? aspectProp);
     setScale(1);
+    setFitMagnification(1);
     setOffset({ x: 0, y: 0 });
     setReady(false);
     setNatural(null);
@@ -106,6 +115,48 @@ export function ImageCropDialog({
     dragRef.current = null;
   }
 
+  function applyCropZoom(next: number) {
+    const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
+    setScale(clamped);
+    setOffset((prev) => clampOffset(prev, clamped));
+  }
+
+  function zoomCropIn() {
+    applyCropZoom(scale + ZOOM_STEP);
+  }
+
+  function zoomCropOut() {
+    applyCropZoom(scale - ZOOM_STEP);
+  }
+
+  function applyFitMagnification(next: number) {
+    setFitMagnification(Math.min(FIT_MAG_MAX, Math.max(FIT_MAG_MIN, next)));
+  }
+
+  function zoomFitOut() {
+    applyFitMagnification(fitMagnification - FIT_MAG_STEP);
+  }
+
+  function zoomFitIn() {
+    if (fitMagnification >= FIT_MAG_MAX - 0.001) {
+      setFitMode('fill');
+      applyCropZoom(1.08);
+      return;
+    }
+    applyFitMagnification(fitMagnification + FIT_MAG_STEP);
+  }
+
+  function onPreviewWheel(event: React.WheelEvent) {
+    event.preventDefault();
+    if (fitMode === 'fill') {
+      if (event.deltaY < 0) zoomCropIn();
+      else zoomCropOut();
+    } else {
+      if (event.deltaY < 0) zoomFitIn();
+      else zoomFitOut();
+    }
+  }
+
   async function confirmCrop() {
     const img = imgRef.current;
     if (!img || !file) return;
@@ -118,7 +169,8 @@ export function ImageCropDialog({
     if (!ctx) return;
 
     if (fitMode === 'fit') {
-      const scaleToFit = Math.min(outputW / img.naturalWidth, outputH / img.naturalHeight);
+      const scaleToFit =
+        Math.min(outputW / img.naturalWidth, outputH / img.naturalHeight) * fitMagnification;
       const drawnW = img.naturalWidth * scaleToFit;
       const drawnH = img.naturalHeight * scaleToFit;
       ctx.fillStyle = LETTERBOX;
@@ -148,7 +200,8 @@ export function ImageCropDialog({
     }
     const img = imgRef.current;
     if (fitMode === 'fit') {
-      const scaleToFit = Math.min(viewport.width / img.naturalWidth, viewport.height / img.naturalHeight);
+      const scaleToFit =
+        Math.min(viewport.width / img.naturalWidth, viewport.height / img.naturalHeight) * fitMagnification;
       const w = img.naturalWidth * scaleToFit;
       const h = img.naturalHeight * scaleToFit;
       return {
@@ -194,6 +247,7 @@ export function ImageCropDialog({
               onClick={() => {
                 setFitMode('fit');
                 setScale(1);
+                setFitMagnification(1);
                 setOffset({ x: 0, y: 0 });
               }}
               className={`rounded-full px-3 py-1.5 text-xs font-bold ${
@@ -241,6 +295,7 @@ export function ImageCropDialog({
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
+          onWheel={onPreviewWheel}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -264,26 +319,55 @@ export function ImageCropDialog({
           />
         </div>
 
-        {fitMode === 'fill' ? (
-          <label className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Zoom
+        <div className="mt-4">
+          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            {fitMode === 'fill' ? 'Zoom & position' : 'Zoom'}
+          </p>
+          <div className="mt-2 flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Zoom out"
+              disabled={fitMode === 'fill' ? scale <= ZOOM_MIN : fitMagnification <= FIT_MAG_MIN}
+              onClick={() => (fitMode === 'fill' ? zoomCropOut() : zoomFitOut())}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-border bg-muted/80 text-foreground transition hover:border-ink hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ZoomOut className="h-5 w-5 stroke-[2.5]" aria-hidden />
+            </button>
             <input
               type="range"
-              min={1}
-              max={3}
-              step={0.05}
-              value={scale}
+              aria-label={fitMode === 'fill' ? 'Crop zoom' : 'Fit zoom'}
+              min={fitMode === 'fill' ? ZOOM_MIN : FIT_MAG_MIN}
+              max={fitMode === 'fill' ? ZOOM_MAX : FIT_MAG_MAX}
+              step={fitMode === 'fill' ? 0.05 : 0.02}
+              value={fitMode === 'fill' ? scale : fitMagnification}
               onChange={(event) => {
                 const next = Number(event.target.value);
-                setScale(next);
-                setOffset((prev) => clampOffset(prev, next));
+                if (fitMode === 'fill') applyCropZoom(next);
+                else applyFitMagnification(next);
               }}
-              className="mt-2 w-full"
+              className="min-w-0 flex-1 accent-brand"
             />
-          </label>
-        ) : (
-          <p className="mt-3 text-xs text-muted-foreground">The full photo is saved inside the frame — nothing is cut off.</p>
-        )}
+            <button
+              type="button"
+              aria-label="Zoom in"
+              disabled={fitMode === 'fill' ? scale >= ZOOM_MAX : false}
+              onClick={() => (fitMode === 'fill' ? zoomCropIn() : zoomFitIn())}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-border bg-muted/80 text-foreground transition hover:border-ink hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ZoomIn className="h-5 w-5 stroke-[2.5]" aria-hidden />
+            </button>
+            <span className="w-11 shrink-0 text-right text-xs font-black tabular-nums text-foreground">
+              {fitMode === 'fill' ? `${Math.round(scale * 100)}%` : `${Math.round(fitMagnification * 100)}%`}
+            </span>
+          </div>
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            {fitMode === 'fill'
+              ? 'Drag to reposition. Scroll or use − / + to zoom.'
+              : fitMagnification < 1
+                ? 'Photo is smaller inside the frame — nothing is cut off.'
+                : 'Zoom in further switches to crop mode for a tighter frame.'}
+          </p>
+        </div>
 
         <div className="mt-5 flex gap-3">
           <button
