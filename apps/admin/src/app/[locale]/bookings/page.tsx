@@ -9,6 +9,7 @@ import {
   confirmAdminDeskBooking,
   listAdminBookings,
   listAdminDeskAlternatives,
+  markAdminDeskBookingUnavailable,
   rejectAdminDeskBooking,
   tryNextAdminDeskBooking,
   type AdminBookingItem,
@@ -32,8 +33,18 @@ const AUTH_ERROR_MSG = 'Session not ready. Please refresh the page or sign out a
 const AUTO_REFRESH_MS = 45_000;
 
 const STATUSES = [
-  'pending', 'confirmed', 'active', 'disputed', 'completed', 'auto_completed',
-  'cancelled_admin', 'cancelled_by_renter', 'cancelled_by_owner', 'declined', 'auto_cancelled',
+  'pending',
+  'confirmed',
+  'active',
+  'disputed',
+  'completed',
+  'auto_completed',
+  'cancelled_admin',
+  'cancelled_by_renter',
+  'cancelled_by_owner',
+  'declined',
+  'auto_cancelled',
+  'unavailable',
 ] as const;
 
 const STATUS_STYLE: Record<string, string> = {
@@ -44,6 +55,7 @@ const STATUS_STYLE: Record<string, string> = {
   completed: 'bg-muted text-ink/80 border-border',
   auto_completed: 'bg-muted text-ink/80 border-border',
   declined: 'bg-muted text-ink/80 border-border',
+  unavailable: 'bg-neutral-200 text-neutral-800 border-neutral-400',
 };
 
 const PAGE_SIZE = 20;
@@ -86,6 +98,13 @@ function formatWhen(value: string) {
   });
 }
 
+function rentalDays(start: string, end: string) {
+  const ms = new Date(end).getTime() - new Date(start).getTime();
+  if (!Number.isFinite(ms) || ms <= 0) return 1;
+  const whole = Math.floor(ms / 86_400_000);
+  return Math.max(1, whole + (ms % 86_400_000 > 0 ? 1 : 0));
+}
+
 function formatUpdatedAt(date: Date) {
   return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
@@ -96,8 +115,8 @@ function publicAssetHref(booking: AdminBookingItem): string | null {
   if (booking.bookingType === 'car' && booking.listingId) {
     return `${PUBLIC_APP_URL}/en/cars/${booking.listingId}`;
   }
-  if (booking.bookingType === 'driver') {
-    return `${PUBLIC_APP_URL}/en/drivers/${booking.ownerOrDriver.id}`;
+  if (booking.bookingType === 'driver' && booking.assetId) {
+    return `${PUBLIC_APP_URL}/en/drivers/${booking.assetId}`;
   }
   return null;
 }
@@ -123,28 +142,32 @@ type BookingDeskCardProps = {
   actingId: string | null;
   onConfirm: (b: AdminBookingItem) => void;
   onReject: (b: AdminBookingItem) => void;
+  onUnavailable: (b: AdminBookingItem) => void;
   onTryNext: (b: AdminBookingItem) => void;
   onCancel: (b: AdminBookingItem) => void;
 };
 
-function BookingDeskCard({ booking, actingId, onConfirm, onReject, onTryNext, onCancel }: BookingDeskCardProps) {
-  const clientPhone = booking.renterPhone || booking.renter.phone;
-  const providerPhone = booking.ownerOrDriver.whatsapp ?? booking.ownerOrDriver.phone;
+function BookingDeskCard({
+  booking,
+  actingId,
+  onConfirm,
+  onReject,
+  onUnavailable,
+  onTryNext,
+  onCancel,
+}: BookingDeskCardProps) {
+  const clientPhone = booking.renterPhone || booking.renter.phone || null;
+  const providerPhone = booking.ownerOrDriver.phone || booking.ownerOrDriver.whatsapp || null;
   const providerWaUrl = waHref(providerPhone, providerDeskWhatsAppText(booking));
   const pendingDesk = booking.status === 'pending' && !booking.isInstant;
   const isInstant = booking.isInstant || booking.fulfillment === 'instant';
   const siteHref = publicAssetHref(booking);
   const busy = actingId === booking.id;
   const showActions =
-    pendingDesk || !['completed', 'auto_completed', 'cancelled_admin', 'declined'].includes(booking.status);
-  const tripLine = [
-    `${formatWhen(booking.startsAt)} → ${formatWhen(booking.endsAt)}`,
-    booking.pickupAddress ? `Pickup: ${booking.pickupAddress}` : null,
-    booking.notes ? `Note: ${booking.notes}` : null,
-    `${booking.amountRwf.toLocaleString('en-RW')} RWF`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+    pendingDesk ||
+    !['completed', 'auto_completed', 'cancelled_admin', 'declined', 'unavailable'].includes(
+      booking.status,
+    );
 
   return (
     <li className="rounded-lg border border-border bg-card px-3 py-2.5 text-sm">
@@ -152,19 +175,19 @@ function BookingDeskCard({ booking, actingId, onConfirm, onReject, onTryNext, on
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span
-              className={`rounded border px-1.5 py-0 text-[10px] font-black capitalize leading-5 ${STATUS_STYLE[booking.status] ?? 'border-border bg-muted text-ink/80'}`}
+              className={`rounded border px-1.5 py-0 text-[10px] font-bold capitalize leading-5 ${STATUS_STYLE[booking.status] ?? 'border-border bg-muted text-ink/80'}`}
             >
               {booking.status.replace(/_/g, ' ')}
             </span>
-            <span className="rounded border border-border px-1.5 py-0 text-[10px] font-black uppercase leading-5 text-ink/70">
+            <span className="rounded border border-border px-1.5 py-0 text-[10px] font-bold uppercase leading-5 text-ink/70">
               {booking.bookingType}
             </span>
             {isInstant ? (
-              <span className="rounded border border-sky-400 bg-sky-50 px-1.5 py-0 text-[10px] font-black uppercase leading-5 text-sky-900">
+              <span className="rounded border border-sky-400 bg-sky-50 px-1.5 py-0 text-[10px] font-bold uppercase leading-5 text-sky-900">
                 Instant
               </span>
             ) : null}
-            <span className="truncate font-black text-ink">{booking.summary}</span>
+            <span className="truncate font-bold text-ink">{booking.summary}</span>
             {siteHref ? (
               <a
                 href={siteHref}
@@ -179,56 +202,125 @@ function BookingDeskCard({ booking, actingId, onConfirm, onReject, onTryNext, on
               {formatWhen(booking.createdAt)}
             </span>
           </div>
-          <p className="text-xs font-medium leading-snug text-ink/90">
-            <span className="font-bold">Client</span> {booking.renter.fullName}
-            {clientPhone ? (
-              <>
-                {' '}
-                <a className="text-sky-800 hover:underline" href={telHref(clientPhone) ?? undefined}>
+          <div className="space-y-1 text-xs text-ink/90">
+            <p>
+              <span className="font-bold">Client phone</span>{' '}
+              {clientPhone ? (
+                <a
+                  className="font-semibold text-sky-800 hover:underline"
+                  href={telHref(clientPhone) ?? undefined}
+                >
                   {clientPhone}
                 </a>
-              </>
-            ) : null}
-            <span className="text-muted-foreground"> · </span>
-            <span className="font-bold">Provider</span> {booking.ownerOrDriver.fullName}
-            {providerPhone ? (
-              <>
-                {' '}
-                <a className="text-sky-800 hover:underline" href={telHref(providerPhone) ?? undefined}>
+              ) : (
+                <span className="text-muted-foreground">No phone on file</span>
+              )}
+              <span className="text-muted-foreground"> · {booking.renter.fullName}</span>
+            </p>
+            <p>
+              <span className="font-bold">
+                {booking.bookingType === 'driver' ? 'Driver phone' : 'Owner phone'}
+              </span>{' '}
+              {providerPhone ? (
+                <a
+                  className="font-semibold text-sky-800 hover:underline"
+                  href={telHref(providerPhone) ?? undefined}
+                >
                   {providerPhone}
                 </a>
-              </>
+              ) : (
+                <span className="text-muted-foreground">No phone on file</span>
+              )}
+              <span className="text-muted-foreground"> · {booking.ownerOrDriver.fullName}</span>
+              {providerWaUrl ? (
+                <>
+                  {' '}
+                  <a
+                    className="font-bold text-emerald-800 hover:underline"
+                    href={providerWaUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    WhatsApp
+                  </a>
+                </>
+              ) : null}
+            </p>
+            {booking.partnerCompanyName ? (
+              <p>
+                <span className="font-bold">Partner</span> {booking.partnerCompanyName}
+                {booking.platformFeeRwf != null ? (
+                  <span className="text-muted-foreground">
+                    {' '}
+                    · 10% fee {booking.platformFeeRwf.toLocaleString('en-RW')} RWF
+                  </span>
+                ) : null}
+              </p>
             ) : null}
-            {providerWaUrl ? (
-              <>
-                {' '}
-                <a
-                  className="font-bold text-emerald-800 hover:underline"
-                  href={providerWaUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  WA
-                </a>
-              </>
-            ) : null}
-          </p>
-          <p className="truncate text-xs text-muted-foreground" title={tripLine}>
-            {tripLine}
-          </p>
+            <div className="rounded border border-border bg-muted/40 p-2 text-[11px] leading-5 text-ink">
+              <p>
+                <span className="font-bold">When</span> {formatWhen(booking.startsAt)} →{' '}
+                {formatWhen(booking.endsAt)} · {rentalDays(booking.startsAt, booking.endsAt)} day(s)
+              </p>
+              <p>
+                <span className="font-bold">Pickup</span> {booking.pickupAddress || 'Not set'}
+                {booking.dropoffAddress ? ` · Drop-off ${booking.dropoffAddress}` : ''}
+              </p>
+              {booking.assetDetail ? (
+                <p>
+                  <span className="font-bold">
+                    {booking.bookingType === 'car' ? 'Vehicle' : 'Driver'}
+                  </span>{' '}
+                  {booking.assetDetail}
+                </p>
+              ) : null}
+              <p>
+                <span className="font-bold">Total</span> {booking.amountRwf.toLocaleString('en-RW')}{' '}
+                RWF
+              </p>
+              {booking.notes ? (
+                <p>
+                  <span className="font-bold">Notes</span> {booking.notes}
+                </p>
+              ) : null}
+            </div>
+          </div>
         </div>
 
         {showActions ? (
           <div className="flex shrink-0 flex-wrap gap-1 md:max-w-[220px] md:justify-end">
             {pendingDesk ? (
               <>
-                <button type="button" className={compactBtnPrimary} disabled={busy} onClick={() => void onConfirm(booking)}>
+                <button
+                  type="button"
+                  className={compactBtnPrimary}
+                  disabled={busy}
+                  onClick={() => void onConfirm(booking)}
+                >
                   Confirm
                 </button>
-                <button type="button" className={compactBtnDanger} disabled={busy} onClick={() => void onReject(booking)}>
+                <button
+                  type="button"
+                  className={compactBtnDanger}
+                  disabled={busy}
+                  onClick={() => void onReject(booking)}
+                >
                   Reject
                 </button>
-                <button type="button" className={compactBtnGhost} disabled={busy} onClick={() => void onTryNext(booking)}>
+                <button
+                  type="button"
+                  className={compactBtnGhost}
+                  disabled={busy}
+                  onClick={() => void onUnavailable(booking)}
+                >
+                  Unavailable
+                </button>
+                <button
+                  type="button"
+                  className={compactBtnGhost}
+                  disabled={busy}
+                  onClick={() => void onTryNext(booking)}
+                >
                   Try next
                 </button>
               </>
@@ -237,7 +329,10 @@ function BookingDeskCard({ booking, actingId, onConfirm, onReject, onTryNext, on
                 type="button"
                 className={compactBtnDanger}
                 disabled={
-                  busy || ['completed', 'auto_completed', 'cancelled_admin', 'declined'].includes(booking.status)
+                  busy ||
+                  ['completed', 'auto_completed', 'cancelled_admin', 'declined'].includes(
+                    booking.status,
+                  )
                 }
                 onClick={() => void onCancel(booking)}
               >
@@ -284,7 +379,9 @@ export default function AdminBookingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [actingId, setActingId] = useState<string | null>(null);
   const [tryNextFor, setTryNextFor] = useState<AdminBookingItem | null>(null);
-  const [alternatives, setAlternatives] = useState<Array<DeskCarAlternative | DeskDriverAlternative>>([]);
+  const [alternatives, setAlternatives] = useState<
+    Array<DeskCarAlternative | DeskDriverAlternative>
+  >([]);
   const [loadingAlts, setLoadingAlts] = useState(false);
 
   useEffect(() => {
@@ -326,6 +423,7 @@ export default function AdminBookingsPage() {
         if (filters.userId?.trim()) payload.userId = filters.userId.trim();
         if (filters.dateFrom) payload.dateFrom = filters.dateFrom;
         if (filters.dateTo) payload.dateTo = filters.dateTo;
+        if (filters.partnerOnly) payload.partnerOnly = true;
         const response = await listAdminBookings(token, payload);
         setData({ items: response.items, total: response.total, page: response.page });
         setLastRefreshedAt(new Date());
@@ -336,7 +434,18 @@ export default function AdminBookingsPage() {
         setRefreshing(false);
       }
     },
-    [fetchToken, isLoaded, isSignedIn, filters.page, filters.type, filters.status, filters.userId, filters.dateFrom, filters.dateTo],
+    [
+      fetchToken,
+      isLoaded,
+      isSignedIn,
+      filters.page,
+      filters.type,
+      filters.status,
+      filters.userId,
+      filters.dateFrom,
+      filters.dateTo,
+      filters.partnerOnly,
+    ],
   );
 
   useEffect(() => {
@@ -351,7 +460,10 @@ export default function AdminBookingsPage() {
     return () => window.clearInterval(id);
   }, [isLoaded, isSignedIn, loadBookings]);
 
-  const withAction = async (booking: AdminBookingItem, handler: (token: string) => Promise<void>) => {
+  const withAction = async (
+    booking: AdminBookingItem,
+    handler: (token: string) => Promise<void>,
+  ) => {
     setActingId(booking.id);
     setError(null);
     try {
@@ -377,6 +489,11 @@ export default function AdminBookingsPage() {
 
   const onReject = (booking: AdminBookingItem) =>
     withAction(booking, (token) => rejectAdminDeskBooking(token, booking.bookingType, booking.id));
+
+  const onUnavailable = (booking: AdminBookingItem) =>
+    withAction(booking, (token) =>
+      markAdminDeskBookingUnavailable(token, booking.bookingType, booking.id),
+    );
 
   const onOpenTryNext = async (booking: AdminBookingItem) => {
     setTryNextFor(booking);
@@ -411,7 +528,9 @@ export default function AdminBookingsPage() {
   };
 
   const totalPages = Math.ceil(data.total / PAGE_SIZE) || 1;
-  const deskPending = data.items.filter((item) => item.status === 'pending' && !item.isInstant).length;
+  const deskPending = data.items.filter(
+    (item) => item.status === 'pending' && !item.isInstant,
+  ).length;
 
   return (
     <main className={adminPage}>
@@ -451,6 +570,13 @@ export default function AdminBookingsPage() {
               </select>
               <button
                 type="button"
+                className={filters.partnerOnly ? adminBtnPrimary : adminBtnSecondary}
+                onClick={() => setFilters((f) => ({ ...f, partnerOnly: !f.partnerOnly, page: 1 }))}
+              >
+                Partners
+              </button>
+              <button
+                type="button"
                 className={adminBtnSecondary}
                 disabled={loading || refreshing}
                 onClick={() => void loadBookings({ silent: Boolean(data.items.length) })}
@@ -464,7 +590,11 @@ export default function AdminBookingsPage() {
                 onClick={() => setShowAdvancedFilters((v) => !v)}
                 aria-expanded={showAdvancedFilters}
               >
-                {showAdvancedFilters ? <ChevronUp className="h-3.5 w-3.5" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden />}
+                {showAdvancedFilters ? (
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                )}
                 More filters
               </button>
             </div>
@@ -488,14 +618,18 @@ export default function AdminBookingsPage() {
                   type="date"
                   aria-label="From date"
                   value={filters.dateFrom ?? ''}
-                  onChange={(e) => setFilters((f) => ({ ...f, dateFrom: e.target.value || undefined, page: 1 }))}
+                  onChange={(e) =>
+                    setFilters((f) => ({ ...f, dateFrom: e.target.value || undefined, page: 1 }))
+                  }
                 />
                 <input
                   className={`h-9 ${adminInput}`}
                   type="date"
                   aria-label="To date"
                   value={filters.dateTo ?? ''}
-                  onChange={(e) => setFilters((f) => ({ ...f, dateTo: e.target.value || undefined, page: 1 }))}
+                  onChange={(e) =>
+                    setFilters((f) => ({ ...f, dateTo: e.target.value || undefined, page: 1 }))
+                  }
                 />
               </div>
             ) : null}
@@ -504,18 +638,19 @@ export default function AdminBookingsPage() {
       />
 
       {error ? (
-        <div className="rounded border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700 shadow-brutal-red">
+        <div className="rounded border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700 ">
           {error}
         </div>
       ) : null}
 
       {tryNextFor ? (
-        <section className="rounded-2xl border border-border bg-[#fbf4e0] p-4 shadow-brutal">
+        <section className="rounded-2xl border border-border bg-[#fbf4e0] p-4 ">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-ink">Try another provider</h2>
+              <h2 className="text-lg font-bold text-ink">Try another provider</h2>
               <p className="text-sm font-medium text-muted-foreground">
-                {tryNextFor.summary} · {tryNextFor.renter.fullName} · {formatWhen(tryNextFor.startsAt)}
+                {tryNextFor.summary} · {tryNextFor.renter.fullName} ·{' '}
+                {formatWhen(tryNextFor.startsAt)}
               </p>
             </div>
             <button
@@ -530,20 +665,26 @@ export default function AdminBookingsPage() {
             </button>
           </div>
           {loadingAlts ? (
-            <p className="mt-3 text-sm font-semibold text-muted-foreground">Loading alternatives…</p>
+            <p className="mt-3 text-sm font-semibold text-muted-foreground">
+              Loading alternatives…
+            </p>
           ) : alternatives.length === 0 ? (
-            <p className="mt-3 text-sm font-semibold text-muted-foreground">No free alternatives in this window.</p>
+            <p className="mt-3 text-sm font-semibold text-muted-foreground">
+              No free alternatives in this window.
+            </p>
           ) : (
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               {alternatives.map((item) => {
                 const isCar = 'title' in item;
                 const title = isCar ? item.title : item.user.fullName;
-                const meta = isCar ? `${item.locationText} · ${item.vehicleType}` : item.primaryCity;
+                const meta = isCar
+                  ? `${item.locationText} · ${item.vehicleType}`
+                  : item.primaryCity;
                 const phone = isCar ? item.owner.phone : item.user.phone;
                 const provider = isCar ? item.owner.fullName : item.user.fullName;
                 return (
                   <li key={item.id} className="rounded-xl border border-border bg-card p-3">
-                    <p className="font-black text-ink">{title}</p>
+                    <p className="font-bold text-ink">{title}</p>
                     <p className="text-xs font-medium text-muted-foreground">
                       {provider} · {meta}
                     </p>
@@ -573,7 +714,8 @@ export default function AdminBookingsPage() {
           </ul>
         ) : data.items.length === 0 ? (
           <p className="py-10 text-center text-sm font-semibold text-muted-foreground">
-            No bookings match these filters. Try <strong>Refresh</strong> or set status to All statuses.
+            No bookings match these filters. Try <strong>Refresh</strong> or set status to All
+            statuses.
           </p>
         ) : (
           <ul className={`grid gap-1.5 ${refreshing ? 'opacity-70 transition-opacity' : ''}`}>
@@ -584,6 +726,7 @@ export default function AdminBookingsPage() {
                 actingId={actingId}
                 onConfirm={onConfirm}
                 onReject={onReject}
+                onUnavailable={onUnavailable}
                 onTryNext={onOpenTryNext}
                 onCancel={onCancel}
               />
@@ -609,7 +752,9 @@ export default function AdminBookingsPage() {
                 type="button"
                 className={adminBtnGhost}
                 disabled={data.page >= totalPages}
-                onClick={() => setFilters((f) => ({ ...f, page: Math.min(totalPages, (f.page ?? 1) + 1) }))}
+                onClick={() =>
+                  setFilters((f) => ({ ...f, page: Math.min(totalPages, (f.page ?? 1) + 1) }))
+                }
               >
                 Next
               </button>

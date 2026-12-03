@@ -177,11 +177,13 @@ export class CreateCarDto {
   @MaxLength(50, { each: true })
   features!: string[];
 
+  @IsOptional()
   @IsBoolean()
   @Equals(true, { message: 'You must agree to the Terms of Service and Privacy Policy.' })
-  acceptedTerms!: boolean;
+  acceptedTerms?: boolean;
 
+  @IsOptional()
   @IsBoolean()
   @Equals(true, { message: 'You must agree to pay 10% of the rental amount.' })
-  acceptedPlatformFee!: boolean;
+  acceptedPlatformFee?: boolean;
 }

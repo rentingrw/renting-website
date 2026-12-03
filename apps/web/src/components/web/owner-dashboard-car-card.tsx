@@ -67,7 +67,7 @@ export function OwnerDashboardCarRow({
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <Link
           href={`/${locale}/cars/${car.id}`}
-          className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md bg-muted"
+          className="relative h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-muted"
         >
           <MediaImage src={photo} alt="" fill className="object-cover" sizes="64px" />
         </Link>
@@ -75,7 +75,7 @@ export function OwnerDashboardCarRow({
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <Link
               href={`/${locale}/cars/${car.id}`}
-              className="truncate text-sm font-semibold text-foreground hover:text-brand"
+              className="truncate text-sm font-bold text-ink"
             >
               {car.title}
             </Link>
@@ -153,7 +153,7 @@ export function OwnerDashboardCarList({
   statusOnly = false,
 }: OwnerDashboardCarListProps) {
   return (
-    <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+    <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border/70 bg-white">
       {cars.map((car) => (
         <OwnerDashboardCarRow
           key={car.id}

@@ -29,6 +29,7 @@ import { prisma } from '../database/prisma';
 import type { MarketplaceVisibilityStatus } from '../common/dto/marketplace-visibility.dto';
 import { resolveListingCity } from '../common/listing-city.util';
 import { BookingsService } from '../bookings/bookings.service';
+import { syncCarBookedStatus, syncDriverBookedStatus } from '../bookings/booking-occupancy.util';
 import { DriverBookingsService } from '../driver-bookings/driver-bookings.service';
 import { DisputesService } from '../disputes/disputes.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -85,6 +86,7 @@ const BOOKING_FINAL_STATUSES = new Set<BookingStatus>([
   BookingStatus.declined,
   BookingStatus.overlap_declined,
   BookingStatus.auto_cancelled,
+  BookingStatus.unavailable,
 ]);
 
 @Injectable()
@@ -628,7 +630,7 @@ export class AdminService {
 
     if (query.status) {
       where.status = query.status;
-    } else if (query.openOnly ?? true) {
+    } else if (query.openOnly === true) {
       where.status = { in: OPEN_DISPUTE_STATUSES };
     }
 
@@ -760,6 +762,10 @@ export class AdminService {
       ];
     }
 
+    if (query.partnerOnly) {
+      carWhere.owner = { companyPartnerApplication: { is: { status: 'approved' } } };
+    }
+
     const [carBookings, driverBookings] = await Promise.all([
       type === AdminBookingType.driver
         ? Promise.resolve([])
@@ -779,13 +785,22 @@ export class AdminService {
                   locationText: true,
                 },
               },
-              owner: { select: { id: true, fullName: true, phone: true, whatsapp: true } },
+              owner: {
+                select: {
+                  id: true,
+                  fullName: true,
+                  phone: true,
+                  whatsapp: true,
+                  carOwnerProfile: { select: { contactPhone: true, companyName: true } },
+                  companyPartnerApplication: { select: { status: true, companyName: true } },
+                },
+              },
               renter: { select: { id: true, fullName: true, phone: true, email: true } },
             },
             orderBy: { createdAt: 'desc' },
             take: 500,
           }),
-      type === AdminBookingType.car
+      type === AdminBookingType.car || query.partnerOnly
         ? Promise.resolve([])
         : prisma.driverBooking.findMany({
             where: driverWhere,
@@ -822,7 +837,20 @@ export class AdminService {
         renterEmail: booking.renter.email,
         isInstant: booking.isInstant,
         fulfillment: booking.isInstant ? 'instant' : 'standard',
-        ownerOrDriver: booking.owner,
+        ownerOrDriver: {
+          id: booking.owner.id,
+          fullName: booking.owner.fullName,
+          phone: booking.owner.phone || booking.owner.whatsapp || booking.owner.carOwnerProfile?.contactPhone || null,
+          whatsapp: booking.owner.whatsapp,
+        },
+        partnerCompanyName:
+          booking.owner.companyPartnerApplication?.status === 'approved'
+            ? booking.owner.companyPartnerApplication.companyName || booking.owner.carOwnerProfile?.companyName || null
+            : null,
+        platformFeeRwf:
+          booking.owner.companyPartnerApplication?.status === 'approved'
+            ? Math.round(Number(booking.totalAmountRwf) * 0.1)
+            : null,
         renter: booking.renter,
         listingId: booking.listing.id,
         assetId: booking.listing.id,
@@ -845,7 +873,12 @@ export class AdminService {
         renterEmail: booking.renter.email,
         isInstant: booking.isInstant,
         fulfillment: booking.isInstant ? 'instant' : 'standard',
-        ownerOrDriver: booking.driver,
+        ownerOrDriver: {
+          id: booking.driver.id,
+          fullName: booking.driver.fullName,
+          phone: booking.driver.phone || booking.driver.whatsapp || null,
+          whatsapp: booking.driver.whatsapp,
+        },
         renter: booking.renter,
         listingId: null,
         assetId: booking.driver.driverProfile?.id ?? null,
@@ -932,6 +965,7 @@ export class AdminService {
         where: { id: booking.id },
         data: { status: BookingStatus.cancelled_admin },
       });
+      await syncCarBookedStatus(updated.listingId);
 
       this.notificationsService.emitInAppToUsers(
         [updated.ownerId, updated.renterId],
@@ -962,6 +996,7 @@ export class AdminService {
       where: { id: booking.id },
       data: { status: BookingStatus.cancelled_admin },
     });
+    await syncDriverBookedStatus(updated.driverId);
 
     this.notificationsService.emitInAppToUsers(
       [updated.driverId, updated.renterId],
@@ -988,6 +1023,11 @@ export class AdminService {
   async rejectDeskBooking(type: 'car' | 'driver', bookingId: string) {
     if (type === 'car') return this.bookingsService.rejectByAdmin(bookingId);
     return this.driverBookingsService.rejectByAdmin(bookingId);
+  }
+
+  async markDeskBookingUnavailable(type: 'car' | 'driver', bookingId: string) {
+    if (type === 'car') return this.bookingsService.markUnavailableByAdmin(bookingId);
+    return this.driverBookingsService.markUnavailableByAdmin(bookingId);
   }
 
   async tryNextDeskBooking(type: 'car' | 'driver', bookingId: string, payload: { listingId?: string; driverId?: string }) {

@@ -125,7 +125,7 @@ function PartnerReviewModal({ applicationId, onClose, onUpdated }: PartnerReview
 
   const row = (label: string, value: React.ReactNode) => (
     <div className="grid grid-cols-3 gap-2 border-b border-border py-2.5 text-sm last:border-b-0">
-      <dt className="text-xs font-black uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</dt>
       <dd className="col-span-2 font-semibold text-ink">{value}</dd>
     </div>
   );
@@ -138,7 +138,7 @@ function PartnerReviewModal({ applicationId, onClose, onUpdated }: PartnerReview
         <div className="flex items-center justify-between border-b border-border bg-brand px-6 py-4">
           <div className="flex items-center gap-2 text-white">
             <Building2 className="h-5 w-5" aria-hidden />
-            <h2 className="font-black">Company partner request</h2>
+            <h2 className="font-bold">Company partner request</h2>
           </div>
           <button
             type="button"
@@ -151,7 +151,9 @@ function PartnerReviewModal({ applicationId, onClose, onUpdated }: PartnerReview
         </div>
 
         <div className="overflow-y-auto p-6">
-          {loading ? <p className="text-sm font-semibold text-muted-foreground">Loading application…</p> : null}
+          {loading ? (
+            <p className="text-sm font-semibold text-muted-foreground">Loading application…</p>
+          ) : null}
           {error ? (
             <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
               {error}
@@ -159,10 +161,10 @@ function PartnerReviewModal({ applicationId, onClose, onUpdated }: PartnerReview
           ) : null}
           {detail ? (
             <>
-              <p className="mb-4 text-lg font-black text-ink">{detail.companyName}</p>
+              <p className="mb-4 text-lg font-bold text-ink">{detail.companyName}</p>
               {detail.status ? (
                 <span
-                  className={`mb-4 inline-flex rounded border px-2.5 py-1 text-xs font-black capitalize ${STATUS_BADGE[detail.status]}`}
+                  className={`mb-4 inline-flex rounded border px-2.5 py-1 text-xs font-bold capitalize ${STATUS_BADGE[detail.status]}`}
                 >
                   {formatStatus(detail.status)}
                 </span>
@@ -176,14 +178,21 @@ function PartnerReviewModal({ applicationId, onClose, onUpdated }: PartnerReview
                 {row('TIN', detail.tinNumber ?? '—')}
                 {row('Submitted', formatSubmitted(detail.submittedAt))}
                 {detail.reviewedAt ? row('Reviewed', formatSubmitted(detail.reviewedAt)) : null}
-                {detail.rejectionReason ? (
-                  row('Rejection reason', <span className="text-red-700">{detail.rejectionReason}</span>)
-                ) : null}
+                {detail.rejectionReason
+                  ? row(
+                      'Rejection reason',
+                      <span className="text-red-700">{detail.rejectionReason}</span>,
+                    )
+                  : null}
               </dl>
               {detail.message ? (
                 <div className="mt-4 rounded-xl border border-border bg-muted/40 p-4">
-                  <p className="text-xs font-black uppercase tracking-wide text-muted-foreground">Note from applicant</p>
-                  <p className="mt-2 text-sm font-medium leading-relaxed text-ink">{detail.message}</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    Note from applicant
+                  </p>
+                  <p className="mt-2 text-sm font-medium leading-relaxed text-ink">
+                    {detail.message}
+                  </p>
                 </div>
               ) : null}
             </>
@@ -192,7 +201,7 @@ function PartnerReviewModal({ applicationId, onClose, onUpdated }: PartnerReview
 
         {pending ? (
           <div className="space-y-3 border-t border-border bg-muted/50 p-4">
-            <label className="block text-xs font-black uppercase tracking-wide text-muted-foreground">
+            <label className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">
               Rejection reason
             </label>
             <textarea
@@ -202,7 +211,12 @@ function PartnerReviewModal({ applicationId, onClose, onUpdated }: PartnerReview
               className={`min-h-[80px] w-full resize-y ${adminInput}`}
             />
             <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" disabled={acting} onClick={onClose} className={adminBtnSecondary}>
+              <button
+                type="button"
+                disabled={acting}
+                onClick={onClose}
+                className={adminBtnSecondary}
+              >
                 Cancel
               </button>
               <button
@@ -336,7 +350,9 @@ export default function AdminPartnersPage() {
                     setFilters((f) => ({ ...f, search: searchDraft.trim() || undefined, page: 1 }));
                   }
                 }}
-                onBlur={() => setFilters((f) => ({ ...f, search: searchDraft.trim() || undefined, page: 1 }))}
+                onBlur={() =>
+                  setFilters((f) => ({ ...f, search: searchDraft.trim() || undefined, page: 1 }))
+                }
                 className={`h-9 min-w-[14rem] pl-9 ${adminInput}`}
               />
             </div>
@@ -357,7 +373,7 @@ export default function AdminPartnersPage() {
       ) : null}
 
       {error ? (
-        <div className="rounded border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 shadow-brutal-red">
+        <div className="rounded border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 ">
           {error}
         </div>
       ) : null}
@@ -370,7 +386,8 @@ export default function AdminPartnersPage() {
           </p>
           <p className="text-xs font-medium text-muted-foreground">
             Pending requests need <strong className="text-ink">Review</strong>,{' '}
-            <strong className="text-ink">Approve</strong>, or <strong className="text-ink">Reject</strong>
+            <strong className="text-ink">Approve</strong>, or{' '}
+            <strong className="text-ink">Reject</strong>
           </p>
         </div>
 
@@ -378,13 +395,25 @@ export default function AdminPartnersPage() {
           <table className="min-w-full text-left text-sm">
             <thead>
               <tr className="bg-brand text-white">
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Company</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Applicant</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Phone</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">TIN</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Submitted</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Status</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider text-right">Actions</th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Company
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Applicant
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Phone
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">TIN</th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Submitted
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Status
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-right">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -403,7 +432,10 @@ export default function AdminPartnersPage() {
                 </tr>
               ) : (
                 items.map((row) => (
-                  <tr key={row.id} className="border-t border-border transition-colors hover:bg-brand-soft/60">
+                  <tr
+                    key={row.id}
+                    className="border-t border-border transition-colors hover:bg-brand-soft/60"
+                  >
                     <td className="px-5 py-3">
                       <div className="font-bold text-ink">{row.companyName}</div>
                       {row.workAddress ? (
@@ -414,18 +446,22 @@ export default function AdminPartnersPage() {
                     </td>
                     <td className="px-5 py-3">
                       <div className="font-bold text-ink">{row.user.fullName}</div>
-                      <div className="text-xs font-medium text-muted-foreground">{row.user.email}</div>
+                      <div className="text-xs font-medium text-muted-foreground">
+                        {row.user.email}
+                      </div>
                     </td>
                     <td className="px-5 py-3 text-sm font-semibold text-ink/80">
                       {row.contactPhone ?? row.user.phone ?? '—'}
                     </td>
-                    <td className="px-5 py-3 text-sm font-semibold text-ink/80">{row.tinNumber ?? '—'}</td>
+                    <td className="px-5 py-3 text-sm font-semibold text-ink/80">
+                      {row.tinNumber ?? '—'}
+                    </td>
                     <td className="px-5 py-3 text-xs font-medium text-muted-foreground">
                       {formatSubmitted(row.submittedAt)}
                     </td>
                     <td className="px-5 py-3">
                       <span
-                        className={`inline-flex rounded border px-2 py-0.5 text-xs font-black capitalize ${STATUS_BADGE[row.status]}`}
+                        className={`inline-flex rounded border px-2 py-0.5 text-xs font-bold capitalize ${STATUS_BADGE[row.status]}`}
                       >
                         {formatStatus(row.status)}
                       </span>
@@ -435,7 +471,7 @@ export default function AdminPartnersPage() {
                         <button
                           type="button"
                           onClick={() => setReviewId(row.id)}
-                          className="rounded-lg border border-border bg-sun px-3 py-1.5 text-xs font-black text-ink shadow-brutal-xs transition hover:brightness-105"
+                          className="rounded-lg border border-border bg-sun px-3 py-1.5 text-xs font-bold text-ink transition hover:brightness-105"
                         >
                           Review
                         </button>
@@ -445,7 +481,7 @@ export default function AdminPartnersPage() {
                               type="button"
                               disabled={actingId === row.id}
                               onClick={() => void onQuickApprove(row)}
-                              className="rounded-lg border border-emerald-700 bg-emerald-400 px-3 py-1.5 text-xs font-black text-ink shadow-brutal-xs transition hover:brightness-105 disabled:opacity-40"
+                              className="rounded-lg border border-emerald-700 bg-emerald-400 px-3 py-1.5 text-xs font-bold text-ink transition hover:brightness-105 disabled:opacity-40"
                             >
                               Approve
                             </button>
@@ -475,7 +511,7 @@ export default function AdminPartnersPage() {
             <div className="flex gap-2">
               <button
                 type="button"
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-bold shadow-brutal-xs transition disabled:opacity-40"
+                className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-bold transition disabled:opacity-40"
                 disabled={page <= 1}
                 onClick={() => setFilters((f) => ({ ...f, page: Math.max(1, (f.page ?? 1) - 1) }))}
               >
@@ -483,16 +519,20 @@ export default function AdminPartnersPage() {
               </button>
               <button
                 type="button"
-                className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-bold shadow-brutal-xs transition disabled:opacity-40"
+                className="rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-bold transition disabled:opacity-40"
                 disabled={page >= totalPages}
-                onClick={() => setFilters((f) => ({ ...f, page: Math.min(totalPages, (f.page ?? 1) + 1) }))}
+                onClick={() =>
+                  setFilters((f) => ({ ...f, page: Math.min(totalPages, (f.page ?? 1) + 1) }))
+                }
               >
                 Next →
               </button>
             </div>
           </div>
         ) : (
-          <p className="border-t border-border px-5 py-2.5 text-xs font-medium text-muted-foreground">{total} total</p>
+          <p className="border-t border-border px-5 py-2.5 text-xs font-medium text-muted-foreground">
+            {total} total
+          </p>
         )}
       </div>
     </main>

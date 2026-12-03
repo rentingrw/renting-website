@@ -64,6 +64,7 @@ export function FilterSection({ title, children }: { title: string; children: Re
 
 const rangeThumb =
   '[&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:relative [&::-webkit-slider-thumb]:z-10 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:bg-white [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white';
+const rangeThumbLight = rangeThumb.replaceAll('bg-white', 'bg-ink');
 
 type FilterRangeProps = {
   label: string;
@@ -74,6 +75,8 @@ type FilterRangeProps = {
   valueMax: number;
   onChange: (nextMin: number, nextMax: number) => void;
   format?: (value: number) => string;
+  /** `light` sits on the page background. The default is the dark listing rail. */
+  tone?: 'dark' | 'light';
 };
 
 export function FilterRange({
@@ -85,23 +88,25 @@ export function FilterRange({
   valueMax,
   onChange,
   format = String,
+  tone = 'dark',
 }: FilterRangeProps) {
+  const light = tone === 'light';
   const span = Math.max(max - min, 1);
   const lowPct = ((valueMin - min) / span) * 100;
   const highPct = ((valueMax - min) / span) * 100;
 
   return (
-    <div className="rounded-xl border border-white/20 bg-white/10 px-3 py-3">
-      <div className="flex items-center justify-between gap-2 text-xs font-bold">
-        <span className="text-white/70">{label}</span>
-        <span className="text-right text-white">
+    <div className={`rounded-xl border px-3 py-3 ${light ? 'border-border bg-background' : 'border-white/20 bg-white/10'}`}>
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+        <span className={light ? 'text-muted-foreground' : 'text-white/70'}>{label}</span>
+        <span className={`text-right ${light ? 'text-ink' : 'text-white'}`}>
           {format(valueMin)} – {format(valueMax)}
         </span>
       </div>
       <div className="relative mt-4 h-2">
-        <div className="absolute inset-0 rounded-full bg-white/15" />
+        <div className={`absolute inset-0 rounded-full ${light ? 'bg-foreground/10' : 'bg-white/15'}`} />
         <div
-          className="absolute h-2 rounded-full bg-white"
+          className={`absolute h-2 rounded-full ${light ? 'bg-ink' : 'bg-white'}`}
           style={{ left: `${lowPct}%`, width: `${Math.max(highPct - lowPct, 0)}%` }}
         />
         <input
@@ -115,7 +120,7 @@ export function FilterRange({
             const next = Number(event.target.value);
             onChange(Math.min(next, valueMax - step), valueMax);
           }}
-          className={`pointer-events-none absolute inset-0 w-full appearance-none bg-transparent ${rangeThumb}`}
+          className={`pointer-events-none absolute inset-0 w-full appearance-none bg-transparent ${light ? rangeThumbLight : rangeThumb}`}
         />
         <input
           type="range"
@@ -128,7 +133,7 @@ export function FilterRange({
             const next = Number(event.target.value);
             onChange(valueMin, Math.max(next, valueMin + step));
           }}
-          className={`pointer-events-none absolute inset-0 w-full appearance-none bg-transparent ${rangeThumb}`}
+          className={`pointer-events-none absolute inset-0 w-full appearance-none bg-transparent ${light ? rangeThumbLight : rangeThumb}`}
         />
       </div>
     </div>
@@ -143,6 +148,7 @@ type FilterSliderProps = {
   value: number;
   onChange: (next: number) => void;
   format?: (value: number) => string;
+  tone?: 'dark' | 'light';
 };
 
 export function FilterSlider({
@@ -153,18 +159,20 @@ export function FilterSlider({
   value,
   onChange,
   format = String,
+  tone = 'dark',
 }: FilterSliderProps) {
+  const light = tone === 'light';
   const pct = ((value - min) / Math.max(max - min, 1)) * 100;
 
   return (
-    <div className="rounded-xl border border-white/20 bg-white/10 px-3 py-3">
-      <div className="flex items-center justify-between gap-2 text-xs font-bold">
-        <span className="text-white/70">{label}</span>
-        <span className="text-white">{format(value)}</span>
+    <div className={`rounded-xl border px-3 py-3 ${light ? 'border-border bg-background' : 'border-white/20 bg-white/10'}`}>
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+        <span className={light ? 'text-muted-foreground' : 'text-white/70'}>{label}</span>
+        <span className={light ? 'text-ink' : 'text-white'}>{format(value)}</span>
       </div>
       <div className="relative mt-4 h-2">
-        <div className="absolute inset-0 rounded-full bg-white/15" />
-        <div className="absolute h-2 rounded-full bg-white" style={{ width: `${pct}%` }} />
+        <div className={`absolute inset-0 rounded-full ${light ? 'bg-foreground/10' : 'bg-white/15'}`} />
+        <div className={`absolute h-2 rounded-full ${light ? 'bg-ink' : 'bg-white'}`} style={{ width: `${pct}%` }} />
         <input
           type="range"
           min={min}
@@ -173,7 +181,7 @@ export function FilterSlider({
           value={value}
           aria-label={label}
           onChange={(event) => onChange(Number(event.target.value))}
-          className={`absolute inset-0 w-full cursor-pointer appearance-none bg-transparent ${rangeThumb}`}
+          className={`absolute inset-0 w-full cursor-pointer appearance-none bg-transparent ${light ? rangeThumbLight : rangeThumb}`}
         />
       </div>
     </div>

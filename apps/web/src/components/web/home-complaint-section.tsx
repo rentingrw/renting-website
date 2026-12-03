@@ -1,6 +1,6 @@
 'use client';
 
-import { MessageSquareWarning, Phone, Send } from 'lucide-react';
+import { Phone, Send } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 
@@ -46,19 +46,18 @@ export function HomeComplaintSection() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-      <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-start">
+    <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+      <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
         <div>
-          <ComplaintIcon />
-          <h2 className="mt-4 text-2xl font-black text-foreground sm:text-3xl">{t('title')}</h2>
-          <p className="mt-3 max-w-md text-sm font-medium text-muted-foreground sm:text-base">{t('subtitle')}</p>
-          <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Phone className="h-4 w-4 text-brand" aria-hidden />
+          <h2 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">{t('title')}</h2>
+          <p className="mt-2 max-w-md text-sm text-muted-foreground">{t('subtitle')}</p>
+          <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+            <Phone className="h-3.5 w-3.5 text-hill" aria-hidden />
             {t('callYou')}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
           {sent ? (
             <p className="rounded-xl border border-border bg-brand-soft px-4 py-4 text-sm font-medium text-foreground">
               {t('success')}
@@ -75,7 +74,7 @@ export function HomeComplaintSection() {
                 placeholder="you@email.com"
               />
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">
                   {t('message')}
                 </label>
                 <textarea
@@ -94,14 +93,6 @@ export function HomeComplaintSection() {
   );
 }
 
-function ComplaintIcon() {
-  return (
-    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-card shadow-card">
-      <MessageSquareWarning className="h-7 w-7 text-brand" />
-    </div>
-  );
-}
-
 function Field({
   label,
   value,
@@ -117,7 +108,7 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</label>
+      <label className="mb-1 block text-xs font-medium text-muted-foreground">{label}</label>
       <input
         type={type}
         value={value}
@@ -150,7 +141,7 @@ function ComplaintForm({
         type="button"
         onClick={onSubmit}
         disabled={busy}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand px-4 py-3 text-sm font-black text-white hover:bg-brand-hover disabled:opacity-60"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-bright disabled:opacity-60"
       >
         <Send className="h-4 w-4" aria-hidden />
         {busy ? '…' : submitLabel}

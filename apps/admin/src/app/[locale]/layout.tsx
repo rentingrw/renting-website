@@ -34,7 +34,7 @@ export default async function LocaleLayout({
         <div className="min-h-screen bg-background">
           <AdminNav />
           <div className="min-h-screen lg:ml-56">
-            <div className="min-h-screen bg-hills">{children}</div>
+            <div className="min-h-screen">{children}</div>
           </div>
         </div>
       </AppQueryClientProvider>

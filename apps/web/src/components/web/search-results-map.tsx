@@ -37,10 +37,10 @@ type SearchResultsMapProps = {
 
 const KIGALI = { lat: -1.9441, lng: 30.0619 };
 
-const PIN_COLORS: Record<MapPinKind, { fill: string; ring: string }> = {
-  car: { fill: '#22c55e', ring: '#166534' },
-  driver: { fill: '#3b82f6', ring: '#1e40af' },
-  taxi: { fill: '#ef4444', ring: '#991b1b' },
+const PIN_COLORS: Record<MapPinKind, { fill: string; ring: string; letter: string }> = {
+  car: { fill: '#2f8f5b', ring: '#1f6b42', letter: '#ffffff' },
+  driver: { fill: '#14221f', ring: '#14221f', letter: '#ffffff' },
+  taxi: { fill: '#d4a017', ring: '#8a6810', letter: '#14221f' },
 };
 
 const PIN_LETTER: Record<MapPinKind, string> = {
@@ -93,19 +93,19 @@ function buildPopupHtml(
   const colors = PIN_COLORS[kind];
   const kindName = kindLabels[kind] ?? kind;
   const photoHtml = item.photo
-    ? `<img src="${escapeHtml(item.photo)}" alt="" style="width:100%;height:84px;object-fit:cover;border-radius:8px;margin-bottom:8px;" loading="lazy" />`
+    ? `<img src="${escapeHtml(item.photo)}" alt="" style="width:100%;height:84px;object-fit:cover;border-radius:10px;margin-bottom:8px;background:#f3f1ec;" loading="lazy" onerror="this.remove()" />`
     : '';
   const shortInfo = item.description || item.priceLabel || '';
   return [
-    '<div style="min-width:210px;max-width:240px;font-family:system-ui,sans-serif;">',
+    '<div style="min-width:200px;max-width:230px;font-family:system-ui,sans-serif;">',
     photoHtml,
-    `<span style="display:inline-block;background:${colors.fill}1a;color:${colors.ring};font-size:10px;font-weight:800;letter-spacing:.04em;padding:2px 7px;border-radius:99px;margin-bottom:6px;text-transform:uppercase;">${escapeHtml(kindName)}</span>`,
-    `<p style="font-weight:800;font-size:14px;color:#111827;margin:0 0 4px;">${escapeHtml(item.label)}</p>`,
-    `<p style="font-size:12px;color:#4b5563;margin:0 0 4px;">${escapeHtml(item.address)}</p>`,
+    `<span style="display:inline-block;background:${colors.fill}1f;color:${colors.ring};font-size:10px;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:99px;margin-bottom:6px;text-transform:uppercase;">${escapeHtml(kindName)}</span>`,
+    `<p style="font-weight:700;font-size:14px;color:#14221f;margin:0 0 4px;">${escapeHtml(item.label)}</p>`,
+    `<p style="font-size:12px;color:#5c6562;margin:0 0 4px;">${escapeHtml(item.address)}</p>`,
     shortInfo
-      ? `<p style="font-size:12px;color:#374151;margin:0 0 10px;">${escapeHtml(shortInfo)}</p>`
+      ? `<p style="font-size:12px;color:#14221f;margin:0 0 10px;">${escapeHtml(shortInfo)}</p>`
       : '',
-    `<a href="${escapeHtml(item.href)}" style="display:inline-block;background:${colors.fill};color:#fff;font-size:12px;font-weight:700;padding:7px 14px;border-radius:8px;text-decoration:none;">${escapeHtml(viewDetailsLabel)}</a>`,
+    `<a href="${escapeHtml(item.href)}" style="display:inline-block;background:#14221f;color:#fff;font-size:12px;font-weight:600;padding:7px 14px;border-radius:999px;text-decoration:none;">${escapeHtml(viewDetailsLabel)}</a>`,
     '</div>',
   ].join('');
 }
@@ -147,7 +147,7 @@ export function SearchResultsMap({
     const letter = PIN_LETTER[kind];
     return L.divIcon({
       html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
-        <div style="width:${size}px;height:${size}px;background:${colors.fill};border:3px solid ${isActive ? '#ffffff' : colors.ring};border-radius:50%;color:#fff;font-size:${isActive ? 13 : 11}px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.28);">${letter}</div>
+        <div style="width:${size}px;height:${size}px;background:${colors.fill};border:3px solid ${isActive ? '#ffffff' : colors.ring};border-radius:50%;color:${colors.letter};font-size:${isActive ? 13 : 11}px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(20,34,31,.28);">${letter}</div>
         <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid ${colors.fill};margin-top:-1px;"></div>
       </div>`,
       className: 'renting-map-pin',
@@ -306,7 +306,7 @@ export function SearchResultsMap({
         </div>
       ) : null}
       {mapReady && results.length ? (
-        <div className="absolute bottom-4 left-4 z-[400] flex flex-col gap-1.5 rounded-lg bg-white/95 px-3 py-2 text-xs font-semibold text-neutral-800 shadow-md">
+        <div className="absolute bottom-4 left-4 z-[400] flex flex-col gap-1.5 rounded-xl border border-border bg-white/95 px-3 py-2 text-[11px] font-semibold text-ink shadow-soft-sm">
           {(['car', 'driver', 'taxi'] as MapPinKind[])
             .filter((kind) => visibleKinds.has(kind))
             .map((kind) => (

@@ -15,7 +15,7 @@ import {
   type MeResponse,
 } from '@/lib/api';
 import { DashboardHeader } from '@/components/web/dashboard-header';
-import { DashboardNav, resolveDashboardNavKey } from '@/components/web/dashboard-nav';
+import { DashboardNav, dashboardLeadClass, dashboardShellClass, dashboardTitleClass, resolveDashboardNavKey } from '@/components/web/dashboard-nav';
 import { ImageCropDialog } from '@/components/web/image-crop-dialog';
 import { InitialsAvatar } from '@/components/web/initials-avatar';
 import { buildProviderJoinItems } from '@/lib/provider-join-links';
@@ -117,8 +117,8 @@ export default function SettingsPage() {
     );
   }
 
-  const inputClass = 'h-10 w-full rounded-xl border border-border bg-white px-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-muted disabled:text-muted-foreground';
-  const labelClass = 'mb-1.5 block text-xs font-black uppercase tracking-wide text-muted-foreground';
+  const inputClass = 'h-10 w-full rounded-xl border border-border bg-white px-3 text-sm text-ink focus:border-ink focus:outline-none disabled:bg-muted disabled:text-muted-foreground';
+  const labelClass = 'mb-1.5 block text-xs font-medium text-muted-foreground';
 
   return (
     <main className="min-h-screen bg-background">
@@ -133,15 +133,16 @@ export default function SettingsPage() {
         />
       ) : null}
 
-      <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
+      <div className={`${dashboardShellClass} space-y-6`}>
         <div>
-          <h1 className="text-2xl font-black text-foreground">Settings</h1>
-          <p className="mt-1 text-sm font-medium text-muted-foreground">Manage your public profile.</p>
+          <h1 className={dashboardTitleClass}>Settings</h1>
+          <p className={dashboardLeadClass}>Manage your public profile.</p>
         </div>
 
-        <div className="border border-border bg-card shadow-card">
-          <div className="border-b-2 border-border px-6 py-4">
-            <h2 className="text-sm font-black uppercase tracking-wide text-foreground">Public Profile</h2>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+        <div className="rounded-2xl border border-border/70 bg-white">
+          <div className="border-b border-border px-5 py-4">
+            <h2 className="text-sm font-semibold text-ink">Public profile</h2>
           </div>
           <div className="p-6">
             <form onSubmit={(e) => void handleSaveProfile(e)} className="space-y-6">
@@ -155,13 +156,13 @@ export default function SettingsPage() {
                   )}
                 </div>
                 <div>
-                  <p className="text-sm font-black text-foreground">Profile photo</p>
+                  <p className="text-sm font-semibold text-ink">Profile photo</p>
                   <p className="mt-0.5 text-xs font-medium text-muted-foreground">Crop before upload. Initials show if you skip a photo.</p>
                   <button
                     type="button"
                     onClick={() => photoInputRef.current?.click()}
                     disabled={photoUploading}
-                    className="mt-2 flex items-center gap-1.5 rounded border-2 border-border bg-card px-3 py-1.5 text-xs font-black uppercase tracking-wide text-foreground shadow-brutal-xs transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none disabled:opacity-50"
+                    className="mt-2 flex items-center gap-1.5 rounded-full border border-border bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-muted disabled:opacity-50"
                   >
                     <Camera className="h-4 w-4" />
                     {photoUploading ? 'Uploading…' : 'Change photo'}
@@ -220,7 +221,7 @@ export default function SettingsPage() {
               <button
                 type="submit"
                 disabled={profileSaving}
-                className="rounded border-2 border-brand-strong bg-brand px-5 py-2 text-sm font-black uppercase tracking-wide text-white shadow-brutal-sky-sm transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none disabled:opacity-50"
+                className="rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white hover:bg-brand-bright disabled:opacity-50"
               >
                 {profileSaving ? 'Saving…' : 'Save changes'}
               </button>
@@ -228,9 +229,9 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="border border-border bg-card shadow-card">
-          <div className="border-b-2 border-border px-6 py-4">
-            <h2 className="text-sm font-black uppercase tracking-wide text-foreground">{tSettings('joinAsTitle')}</h2>
+        <div className="rounded-2xl border border-border/70 bg-white">
+          <div className="border-b border-border px-5 py-4">
+            <h2 className="text-sm font-semibold text-ink">{tSettings('joinAsTitle')}</h2>
           </div>
           <div className="space-y-3 p-6">
             <div className="rounded-xl border border-border bg-muted/30 px-4 py-3">
@@ -241,11 +242,11 @@ export default function SettingsPage() {
               <Link
                 key={item.href + item.labelKey}
                 href={item.href}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft-sm transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-white p-4 transition hover:border-ink/30"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-black text-foreground">{tSettings(JOIN_LABEL[item.labelKey])}</p>
+                    <p className="text-sm font-semibold text-ink">{tSettings(JOIN_LABEL[item.labelKey])}</p>
                     <span
                       className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
                         item.limitKey === 'multiple'
@@ -262,10 +263,11 @@ export default function SettingsPage() {
                     {tSettings(JOIN_DESC[item.descKey])}
                   </p>
                 </div>
-                <span className="shrink-0 text-sm font-black text-brand">→</span>
+                <span className="shrink-0 text-sm font-semibold text-ink">→</span>
               </Link>
             ))}
           </div>
+        </div>
         </div>
       </div>
     </main>

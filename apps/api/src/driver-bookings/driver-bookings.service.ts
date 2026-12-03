@@ -33,6 +33,7 @@ import {
   normalizeBookingPhone,
   formatContactLine,
 } from '../bookings/booking-desk.util';
+import { billableRentalDays, rentalTotalRwf, syncDriverBookedStatus } from '../bookings/booking-occupancy.util';
 
 const BLOCKING_DRIVER_BOOKING_STATUSES = new Set<BookingStatus>([
   BookingStatus.confirmed,
@@ -93,6 +94,12 @@ export class DriverBookingsService {
 
     const renterPhone = normalizeBookingPhone(payload.renterPhone);
     await maybeStoreRenterPhone(renter.id, renterPhone);
+    const driverProfile = await prisma.driverProfile.findUnique({
+      where: { userId: payload.driverId },
+      select: { dailyRateRwf: true },
+    });
+    const dailyRate = driverProfile ? Number(driverProfile.dailyRateRwf) : payload.totalAmountRwf;
+    const totalAmountRwf = rentalTotalRwf(dailyRate, payload.startAt, payload.endAt);
 
     const booking = await prisma.driverBooking.create({
       data: {
@@ -103,7 +110,7 @@ export class DriverBookingsService {
         endAt: payload.endAt,
         pickupAddress: payload.pickupAddress,
         dropoffAddress: payload.dropoffAddress,
-        totalAmountRwf: payload.totalAmountRwf,
+        totalAmountRwf,
         paymentMethod: payload.paymentMethod,
         notes: payload.notes,
         renterPhone,
@@ -200,6 +207,7 @@ export class DriverBookingsService {
     });
 
     await this.notifyDriverConfirmed(updated.confirmed);
+    await syncDriverBookedStatus(updated.confirmed.driverId);
     return updated.confirmed;
   }
 
@@ -238,6 +246,25 @@ export class DriverBookingsService {
     });
 
     return declined;
+  }
+
+  async markUnavailableByAdmin(bookingId: string) {
+    const booking = await this.requireBooking(bookingId);
+    if (booking.status !== BookingStatus.pending) {
+      throw new BadRequestException('Only pending bookings can be marked unavailable.');
+    }
+
+    const updated = await prisma.driverBooking.update({
+      where: { id: booking.id },
+      data: { status: BookingStatus.unavailable },
+      include: this.bookingInclude(),
+    });
+
+    this.notificationsService.queueSmsToPhones(
+      [updated.renterPhone].filter(Boolean),
+      'The driver you requested is unavailable for those dates. renting.rw will help you find another option.',
+    );
+    return updated;
   }
 
   async tryNextByAdmin(bookingId: string, nextDriverId: string) {
@@ -351,6 +378,7 @@ export class DriverBookingsService {
       });
     }
 
+    await syncDriverBookedStatus(booking.driverId);
     return cancelled;
   }
 
@@ -383,6 +411,7 @@ export class DriverBookingsService {
         },
         include: this.bookingInclude(),
       });
+      await syncDriverBookedStatus(completed.driverId);
 
       await Promise.all([
         this.trustScoreService.recordEvent({
@@ -768,6 +797,7 @@ export class DriverBookingsService {
     endAt: Date;
     renter: { fullName: string; phone: string | null };
     driver: { fullName: string; phone: string | null; whatsapp: string | null };
+    totalAmountRwf: { toString(): string } | number;
   }) {
     const provider = formatContactLine(booking.driver.fullName, booking.driver.phone, booking.driver.whatsapp);
     this.notificationsService.queueSmsToPhones(
@@ -784,6 +814,10 @@ export class DriverBookingsService {
         booking.startAt,
         booking.endAt,
         provider,
+        {
+          days: billableRentalDays(booking.startAt, booking.endAt),
+          totalRwf: Number(booking.totalAmountRwf),
+        },
       ),
     );
     this.notificationsService.queueSmsToUsers(

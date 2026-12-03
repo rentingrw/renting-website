@@ -7,8 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getAdminDispute, escalateDispute, type AdminDisputeDetail } from '@/lib/api';
 import { useAuthToken } from '@/lib/use-auth-token';
 
-const AUTH_ERROR_MSG =
-  'Session not ready. Please refresh the page or sign out and sign in again.';
+const AUTH_ERROR_MSG = 'Session not ready. Please refresh the page or sign out and sign in again.';
 
 export default function AdminDisputeDetailPage() {
   const { fetchToken, isLoaded, isSignedIn } = useAuthToken();
@@ -50,7 +49,9 @@ export default function AdminDisputeDetailPage() {
       await escalateDispute(token, disputeId);
       await loadDispute();
     } catch (escalateError) {
-      setError(escalateError instanceof Error ? escalateError.message : 'Failed to escalate dispute.');
+      setError(
+        escalateError instanceof Error ? escalateError.message : 'Failed to escalate dispute.',
+      );
     } finally {
       setEscalating(false);
     }
@@ -61,7 +62,9 @@ export default function AdminDisputeDetailPage() {
       <header className="flex items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Booking complaint detail</h1>
-          <p className="text-sm text-muted-foreground">Review booking context, parties, and chat evidence.</p>
+          <p className="text-sm text-muted-foreground">
+            Review booking context, parties, and chat evidence.
+          </p>
         </div>
         <div className="flex gap-2">
           {dispute && !['resolved', 'rejected', 'escalated'].includes(dispute.status) && (
@@ -79,7 +82,10 @@ export default function AdminDisputeDetailPage() {
               ⚠ Escalated
             </span>
           )}
-          <Link href={`/${locale}/complaints`} className="rounded-md border px-3 py-2 text-sm hover:bg-muted">
+          <Link
+            href={`/${locale}/complaints`}
+            className="rounded-md border px-3 py-2 text-sm hover:bg-muted"
+          >
             Back to complaints
           </Link>
         </div>
@@ -99,7 +105,9 @@ export default function AdminDisputeDetailPage() {
       ) : null}
 
       {loading ? (
-        <div className="rounded-xl border p-4 text-sm text-muted-foreground">Loading dispute details...</div>
+        <div className="rounded-xl border p-4 text-sm text-muted-foreground">
+          Loading dispute details...
+        </div>
       ) : dispute ? (
         <>
           <section className="grid gap-4 md:grid-cols-2">
@@ -125,10 +133,12 @@ export default function AdminDisputeDetailPage() {
                 <span className="font-medium">Status:</span> {dispute.status}
               </p>
               <p>
-                <span className="font-medium">Description:</span> {dispute.description || 'No description provided'}
+                <span className="font-medium">Description:</span>{' '}
+                {dispute.description || 'No description provided'}
               </p>
               <p>
-                <span className="font-medium">Resolution note:</span> {dispute.resolutionNote || 'Not resolved yet'}
+                <span className="font-medium">Resolution note:</span>{' '}
+                {dispute.resolutionNote || 'Not resolved yet'}
               </p>
             </div>
           </section>
@@ -139,7 +149,9 @@ export default function AdminDisputeDetailPage() {
             </div>
             <div className="max-h-[460px] overflow-auto p-4">
               {dispute.chatLog.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No chat history linked to this dispute.</p>
+                <p className="text-sm text-muted-foreground">
+                  No chat history linked to this dispute.
+                </p>
               ) : (
                 <div className="space-y-3">
                   {dispute.chatLog.map((message) => (

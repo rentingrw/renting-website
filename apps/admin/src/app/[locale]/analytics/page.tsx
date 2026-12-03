@@ -44,18 +44,28 @@ export default function AdminAnalyticsPage() {
         description="Cars, drivers, taxis, and bookings for the live site and the last six months."
       />
       {loading ? (
-        <div className={`${adminPanel} ${adminPanelBody} text-center text-muted-foreground`}>Loading analytics…</div>
+        <div className={`${adminPanel} ${adminPanelBody} text-center text-muted-foreground`}>
+          Loading analytics…
+        </div>
       ) : error ? (
         <div className={adminError}>
           <span className="flex-1">{error}</span>
-          <button type="button" onClick={() => window.location.reload()} className="font-black underline">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="font-bold underline"
+          >
             Retry
           </button>
         </div>
       ) : !analytics ? (
         <div className={`${adminPanel} ${adminPanelBody} text-center text-muted-foreground`}>
           No analytics data available.{' '}
-          <button type="button" onClick={() => window.location.reload()} className="font-black underline text-ink">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="font-bold underline text-ink"
+          >
             Retry
           </button>
         </div>

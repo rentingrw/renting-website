@@ -17,7 +17,14 @@ export type DashboardNavKey =
   | 'taxi'
   | 'bookings'
   | 'driver-profile'
+  | 'favorites'
+  | 'settings'
   | 'off';
+
+/** Shared width so the header, nav, and page content share one left edge. */
+export const dashboardShellClass = 'mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 md:py-8';
+export const dashboardTitleClass = 'font-display text-2xl font-bold text-ink';
+export const dashboardLeadClass = 'mt-1 text-sm text-muted-foreground';
 
 type DashboardNavProps = {
   locale: SupportedLocale;
@@ -38,7 +45,9 @@ type NavItem = {
     | 'filterBooked'
     | 'myTaxi'
     | 'bookings'
-    | 'driverProfile';
+    | 'driverProfile'
+    | 'settings';
+  label?: 'favorites';
 };
 
 function buildNavItems(
@@ -66,28 +75,32 @@ function buildNavItems(
     items.push({ key: 'taxi', href: `/${locale}/app/taxi`, labelKey: 'myTaxi' });
   }
 
+  items.push(
+    { key: 'favorites', href: `/${locale}/app/favorites`, labelKey: 'overview', label: 'favorites' },
+    { key: 'settings', href: `/${locale}/app/settings`, labelKey: 'settings' },
+  );
+
   return items;
 }
 
 const linkClass = (active: boolean) =>
-  `shrink-0 rounded-md px-3 py-2 text-xs font-bold tracking-wide transition-colors ${
-    active
-      ? 'bg-brand text-white'
-      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+  `shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors ${
+    active ? 'bg-ink text-white' : 'text-foreground/70 hover:bg-muted hover:text-ink'
   }`;
 
 export function DashboardNav({ locale, roles, hasTaxiProfile, hasDriverProfile, active }: DashboardNavProps) {
   const t = useTranslations('web.app.nav');
+  const tNav = useTranslations('web.nav');
   const items = buildNavItems(locale, roles, hasTaxiProfile, hasDriverProfile);
 
   if (items.length === 0) return null;
 
   return (
-    <div className="border-b border-border bg-card">
-      <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 py-2 md:px-8" aria-label="Dashboard navigation">
+    <div className="border-b border-border bg-background">
+      <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 py-2.5 sm:px-6" aria-label="Dashboard navigation">
         {items.map((item) => (
-          <Link key={item.key} href={item.href} className={linkClass(active === item.key)}>
-            {t(item.labelKey)}
+          <Link key={item.key} href={item.href} className={linkClass(active === item.key || (item.key === 'cars' && active.startsWith('cars')))}>
+            {item.label === 'favorites' ? tNav('favorites') : t(item.labelKey)}
           </Link>
         ))}
       </nav>
@@ -106,7 +119,8 @@ export function resolveDashboardNavKey(
   filter: string | null,
   fallback: DashboardNavKey = 'bookings',
 ): DashboardNavKey {
-  if (pathname.includes('/app/settings')) return 'off';
+  if (pathname.includes('/app/settings')) return 'settings';
+  if (pathname.includes('/app/favorites')) return 'favorites';
   if (pathname.includes('/app/taxi')) return 'taxi';
   if (pathname.includes('/app/driver-profile')) return 'driver-profile';
   if (section === 'overview' || (!section && pathname.match(/\/app\/?$/))) return 'overview';

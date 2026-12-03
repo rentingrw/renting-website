@@ -37,6 +37,7 @@ export enum BookingStatus {
   completed = 'completed',
   auto_completed = 'auto_completed',
   disputed = 'disputed',
+  unavailable = 'unavailable',
 }
 
 export enum SubscriptionTier {

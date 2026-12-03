@@ -1,25 +1,17 @@
 'use client';
 
 import { useAuth } from '@clerk/nextjs';
-import { UserRound } from 'lucide-react';
+import { ChevronDown, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { AppHeader } from '@/components/web/app-header';
 import { AddressInput } from '@/components/web/address-input';
 import { DriverListingCard } from '@/components/web/driver-listing-card';
-import { ListingPageHeader } from '@/components/web/listing-page-header';
 import { useFavoriteIds } from '@/components/web/favorite-button';
-import {
-  compactRwf,
-  FilterButton,
-  FilterRange,
-  FilterSection,
-  FilterSlider,
-  ListingFilterRail,
-} from '@/components/web/listing-filter-rail';
+import { compactRwf, FilterRange, FilterSlider } from '@/components/web/listing-filter-rail';
 import { SiteFooter } from '@/components/web/site-footer';
 import { isSupportedLocale, routing, type SupportedLocale } from '@/i18n/routing';
 import { getMe, searchMarketplace, type DriverCategory, type SearchDriver } from '@/lib/api';
@@ -74,6 +66,7 @@ export default function DriversPage({ params }: { params: Promise<{ locale: stri
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [showBecomeDriver, setShowBecomeDriver] = useState(false);
   const driverFavorites = useFavoriteIds('driver');
 
@@ -170,10 +163,6 @@ export default function DriversPage({ params }: { params: Promise<{ locale: stri
     }
   }
 
-  function toggleSort(next: ListingSort) {
-    setSort((prev) => (prev === next ? '' : next));
-  }
-
   function applyPricePreset(key: keyof typeof DRIVER_PRICE_PRESETS) {
     const preset = DRIVER_PRICE_PRESETS[key];
     if (priceMin === preset.min && priceMax === preset.max) {
@@ -190,6 +179,10 @@ export default function DriversPage({ params }: { params: Promise<{ locale: stri
     return t(`filters.${category}` as 'filters.city');
   }
 
+  useEffect(() => {
+    setLocation(searchParams.get('location') ?? '');
+  }, [searchParams]);
+
   function clearFilters() {
     setLocation('');
     setLatitude(null);
@@ -204,129 +197,244 @@ export default function DriversPage({ params }: { params: Promise<{ locale: stri
     setSort('');
   }
 
+  const appliedFilters: Array<{ id: string; label: string; clear: () => void }> = [];
+  if (location.trim()) {
+    appliedFilters.push({
+      id: 'location',
+      label: location.trim(),
+      clear: () => { setLocation(''); setLatitude(null); setLongitude(null); },
+    });
+  }
+  if (availableNow) appliedFilters.push({ id: 'available', label: t('listing.available'), clear: () => setAvailableNow(false) });
+  if (driverCategory) appliedFilters.push({ id: 'category', label: categoryLabel(driverCategory), clear: () => setDriverCategory('') });
+  if (driverTransmission) {
+    appliedFilters.push({
+      id: 'transmission',
+      label: driverTransmission === 'Manual' ? t('listing.manual') : t('listing.automatic'),
+      clear: () => setDriverTransmission(null),
+    });
+  }
+  if (driverLicenseCategory) {
+    appliedFilters.push({
+      id: 'license',
+      label: `${t('listing.licenseCategory')} ${driverLicenseCategory}`,
+      clear: () => setDriverLicenseCategory(null),
+    });
+  }
+  if (experienceMin > 0) {
+    appliedFilters.push({
+      id: 'experience',
+      label: t('filters.experienceValue', { years: experienceMin }),
+      clear: () => setExperienceMin(0),
+    });
+  }
+  if (priceMin > DRIVER_PRICE.min || priceMax < DRIVER_PRICE.max) {
+    appliedFilters.push({
+      id: 'price',
+      label: `${compactRwf(priceMin)} – ${compactRwf(priceMax)}`,
+      clear: () => { setPriceMin(DRIVER_PRICE.min); setPriceMax(DRIVER_PRICE.max); },
+    });
+  }
+  if (sort) {
+    appliedFilters.push({
+      id: 'sort',
+      label: sort === 'price_asc' ? t('filters.sortLow') : t('filters.sortHigh'),
+      clear: () => setSort(''),
+    });
+  }
+
   return (
     <main className="min-h-screen bg-background">
       <AppHeader locale={locale} variant="default" />
 
       <div className="flex flex-col md:flex-row md:items-start">
-        <ListingFilterRail>
-          <AddressInput
-            value={location}
-            onChange={(v) => { setLocation(v); setLatitude(null); setLongitude(null); }}
-            onPlaceSelected={(p) => { setLocation(p.address); setLatitude(p.latitude); setLongitude(p.longitude); }}
-            placeholder={t('search.locationPlaceholder')}
-            className="mb-1 h-10 w-full rounded-xl border-0 bg-white px-3 text-sm font-bold text-foreground placeholder:font-medium placeholder:text-muted-foreground focus:outline-none"
-            showLocateMe
-          />
-          <FilterButton active={availableNow} onClick={() => setAvailableNow((prev) => !prev)}>
-            {t('listing.available')}
-          </FilterButton>
-          <FilterButton active={sort === 'price_asc'} onClick={() => toggleSort('price_asc')}>
-            {t('filters.sortLow')}
-          </FilterButton>
-          <FilterButton active={sort === 'price_desc'} onClick={() => toggleSort('price_desc')}>
-            {t('filters.sortHigh')}
-          </FilterButton>
+        <aside className="border-b border-border bg-card md:sticky md:top-[64px] md:h-[calc(100vh-64px)] md:w-72 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold text-ink md:hidden"
+            aria-expanded={filtersOpen}
+          >
+            <span>
+              {t('filters.title')}
+              {appliedFilters.length > 0 ? <span className="ml-2 text-muted-foreground">{appliedFilters.length}</span> : null}
+            </span>
+            <ChevronDown className={`h-4 w-4 transition ${filtersOpen ? 'rotate-180' : ''}`} />
+          </button>
+          <div className={`${filtersOpen ? 'block' : 'hidden'} md:block`}>
+            <FilterGroup title={t('filters.city')}>
+              <AddressInput
+                value={location}
+                onChange={(v) => { setLocation(v); setLatitude(null); setLongitude(null); }}
+                onPlaceSelected={(p) => { setLocation(p.address); setLatitude(p.latitude); setLongitude(p.longitude); }}
+                placeholder={t('search.locationPlaceholder')}
+                className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-ink placeholder:text-muted-foreground focus:border-ink focus:outline-none"
+                showLocateMe
+              />
+            </FilterGroup>
 
-          <FilterSection title={t('filters.price')}>
-            <div className="grid grid-cols-3 gap-1.5">
-              {(['low', 'mid', 'high'] as const).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => applyPricePreset(key)}
-                  className={`rounded-lg border px-2 py-1.5 text-xs font-bold ${
-                    priceMin === DRIVER_PRICE_PRESETS[key].min && priceMax === DRIVER_PRICE_PRESETS[key].max
-                      ? 'border-white bg-white text-ink'
-                      : 'border-white/20 bg-white/10 text-white hover:bg-white/15'
-                  }`}
-                >
-                  {key === 'low' ? t('filters.priceLow') : key === 'mid' ? t('filters.priceMid') : t('filters.priceHigh')}
+            <FilterGroup title={t('home.boardSort')}>
+              <select
+                value={sort}
+                aria-label={t('home.boardSort')}
+                onChange={(event) => setSort(event.target.value as ListingSort)}
+                className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm font-semibold text-ink"
+              >
+                <option value="">{t('home.sortRecommended')}</option>
+                <option value="price_asc">{t('filters.sortLow')}</option>
+                <option value="price_desc">{t('filters.sortHigh')}</option>
+              </select>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={availableNow}
+                onClick={() => setAvailableNow((current) => !current)}
+                className={`mt-2 flex h-10 w-full items-center justify-between rounded-xl border px-3 text-sm font-semibold ${
+                  availableNow ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-border bg-background text-foreground/80'
+                }`}
+              >
+                {t('listing.available')}
+                <span className={`relative h-4 w-7 rounded-full ${availableNow ? 'bg-emerald-500' : 'bg-foreground/20'}`}>
+                  <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white ${availableNow ? 'left-3.5' : 'left-0.5'}`} />
+                </span>
+              </button>
+            </FilterGroup>
+
+            <FilterGroup title={t('filters.price')}>
+              <div className="flex flex-wrap gap-1.5">
+                {(['low', 'mid', 'high'] as const).map((key) => {
+                  const preset = DRIVER_PRICE_PRESETS[key];
+                  const active = priceMin === preset.min && priceMax === preset.max;
+                  return (
+                    <FilterChoice key={key} active={active} onClick={() => applyPricePreset(key)}>
+                      {`${Math.round(preset.min / 1000)}–${Math.round(preset.max / 1000)}k`}
+                    </FilterChoice>
+                  );
+                })}
+              </div>
+              <div className="mt-2">
+                <FilterRange
+                  tone="light"
+                  label={t('listing.perDay')}
+                  min={DRIVER_PRICE.min}
+                  max={DRIVER_PRICE.max}
+                  step={DRIVER_PRICE.step}
+                  valueMin={priceMin}
+                  valueMax={priceMax}
+                  onChange={(nextMin, nextMax) => {
+                    setPriceMin(nextMin);
+                    setPriceMax(nextMax);
+                  }}
+                  format={compactRwf}
+                />
+              </div>
+            </FilterGroup>
+
+            <FilterGroup title={t('filters.driverCategory')}>
+              <div className="flex flex-wrap gap-1.5">
+                {DRIVER_CATEGORIES.map((category) => (
+                  <FilterChoice
+                    key={category}
+                    active={driverCategory === category}
+                    onClick={() => setDriverCategory((prev) => (prev === category ? '' : category))}
+                  >
+                    {categoryLabel(category)}
+                  </FilterChoice>
+                ))}
+              </div>
+            </FilterGroup>
+
+            <FilterGroup title={t('filters.transmission')}>
+              <div className="flex flex-wrap gap-1.5">
+                {(['Manual', 'Automatic'] as const).map((value) => (
+                  <FilterChoice
+                    key={value}
+                    active={driverTransmission === value}
+                    onClick={() => setDriverTransmission((prev) => (prev === value ? null : value))}
+                  >
+                    {value === 'Manual' ? t('listing.manual') : t('listing.automatic')}
+                  </FilterChoice>
+                ))}
+              </div>
+            </FilterGroup>
+
+            <FilterGroup title={t('listing.licenseCategory')}>
+              <div className="flex flex-wrap gap-1.5">
+                {LICENSE_CATEGORIES.map((cat) => (
+                  <FilterChoice
+                    key={cat}
+                    active={driverLicenseCategory === cat}
+                    onClick={() => setDriverLicenseCategory((prev) => (prev === cat ? null : cat))}
+                  >
+                    {cat}
+                  </FilterChoice>
+                ))}
+              </div>
+            </FilterGroup>
+
+            <FilterGroup title={t('filters.experience')}>
+              <FilterSlider
+                tone="light"
+                label={t('filters.experience')}
+                min={0}
+                max={20}
+                value={experienceMin}
+                onChange={setExperienceMin}
+                format={(value) => t('filters.experienceValue', { years: value })}
+              />
+            </FilterGroup>
+
+            {appliedFilters.length > 0 ? (
+              <div className="border-t border-border px-4 py-3">
+                <button type="button" onClick={clearFilters} className="text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4">
+                  {t('search.clearFilters')}
                 </button>
-              ))}
-            </div>
-            <FilterRange
-              label={t('listing.perDay')}
-              min={DRIVER_PRICE.min}
-              max={DRIVER_PRICE.max}
-              step={DRIVER_PRICE.step}
-              valueMin={priceMin}
-              valueMax={priceMax}
-              onChange={(nextMin, nextMax) => {
-                setPriceMin(nextMin);
-                setPriceMax(nextMax);
-              }}
-              format={compactRwf}
-            />
-          </FilterSection>
-
-          <FilterSection title={t('filters.experience')}>
-            <FilterSlider
-              label={t('filters.experience')}
-              min={0}
-              max={20}
-              value={experienceMin}
-              onChange={setExperienceMin}
-              format={(value) => t('filters.experienceValue', { years: value })}
-            />
-          </FilterSection>
-
-          <FilterSection title={t('filters.driverCategory')}>
-            {DRIVER_CATEGORIES.map((category) => (
-              <FilterButton
-                key={category}
-                active={driverCategory === category}
-                onClick={() => setDriverCategory((prev) => (prev === category ? '' : category))}
-              >
-                {categoryLabel(category)}
-              </FilterButton>
-            ))}
-          </FilterSection>
-
-          {(['Manual', 'Automatic'] as const).map((value) => (
-            <FilterButton
-              key={value}
-              active={driverTransmission === value}
-              onClick={() => setDriverTransmission((prev) => (prev === value ? null : value))}
-            >
-              {value === 'Manual' ? t('listing.manual') : t('listing.automatic')}
-            </FilterButton>
-          ))}
-
-          <FilterSection title={t('listing.licenseCategory')}>
-            {LICENSE_CATEGORIES.map((cat) => (
-              <FilterButton
-                key={cat}
-                active={driverLicenseCategory === cat}
-                onClick={() => setDriverLicenseCategory((prev) => (prev === cat ? null : cat))}
-              >
-                {cat}
-              </FilterButton>
-            ))}
-          </FilterSection>
-        </ListingFilterRail>
+              </div>
+            ) : null}
+          </div>
+        </aside>
 
         <div className="min-w-0 flex-1 px-4 py-6 sm:px-6">
-          <ListingPageHeader
-            icon={UserRound}
-            title={t('home.driversInRwanda')}
-            subtitle={loading ? t('search.loading') : t('search.resultsCount', { count: drivers.length })}
-            action={
-              showBecomeDriver ? (
-                <Link
-                  href={`/${locale}/onboard/driver`}
-                  className="inline-flex items-center rounded-full bg-gradient-to-br from-[#1f4a3f] via-brand to-brand-strong px-4 py-2 text-sm font-bold text-white shadow-card transition hover:brightness-110"
-                >
-                  {t('app.overview.addDriver')}
-                </Link>
-              ) : null
-            }
-          />
+          <header className="flex items-end justify-between gap-3">
+            <div>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{t('tabs.drivers')}</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {loading ? t('search.loading') : t('search.resultsCount', { count: drivers.length })}
+              </p>
+            </div>
+            {showBecomeDriver ? (
+              <Link
+                href={`/${locale}/onboard/driver`}
+                className="inline-flex shrink-0 items-center rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-bright"
+              >
+                {t('app.overview.addDriver')}
+              </Link>
+            ) : null}
+          </header>
           {error ? (
             <p className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>
           ) : null}
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {appliedFilters.length > 0 ? (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {appliedFilters.map((filter) => (
+                <button
+                  key={filter.id}
+                  type="button"
+                  onClick={filter.clear}
+                  aria-label={t('filters.removeFilter', { label: filter.label })}
+                  className="group inline-flex max-w-full items-center gap-1.5 rounded-full border border-ink/15 bg-card py-1.5 pl-3 pr-2 text-sm font-semibold text-ink transition hover:border-ink"
+                >
+                  <span className="truncate">{filter.label}</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground/60 transition group-hover:bg-ink group-hover:text-white">
+                    <X className="h-3 w-3" strokeWidth={3} />
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {loading ? (
               [...Array(8)].map((_, i) => <DriverCardSkeleton key={i} />)
             ) : (
@@ -374,5 +482,37 @@ export default function DriversPage({ params }: { params: Promise<{ locale: stri
 
       <SiteFooter locale={locale} />
     </main>
+  );
+}
+
+function FilterGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="border-t border-border px-4 py-4 first:border-t-0">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>
+      <div className="mt-2.5">{children}</div>
+    </div>
+  );
+}
+
+function FilterChoice({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+        active ? 'border-ink bg-ink text-white' : 'border-border bg-background text-foreground/75 hover:border-ink/40'
+      }`}
+    >
+      {children}
+    </button>
   );
 }

@@ -107,7 +107,7 @@ export default function AdminTaxisPage() {
 
       <div className="overflow-x-auto admin-panel">
         <table className="w-full min-w-[720px] text-left text-sm">
-          <thead className="border-b border-border bg-muted text-xs font-black uppercase tracking-wide">
+          <thead className="border-b border-border bg-muted text-xs font-bold uppercase tracking-wide">
             <tr>
               <th className="px-4 py-3">Driver</th>
               <th className="px-4 py-3">Contact</th>
@@ -118,20 +118,25 @@ export default function AdminTaxisPage() {
           </thead>
           <tbody>
             {loading
-              ? Array.from({ length: 6 }).map((_, i) => (
-                  <TableRowSkeleton key={i} cols={5} />
-                ))
+              ? Array.from({ length: 6 }).map((_, i) => <TableRowSkeleton key={i} cols={5} />)
               : items.map((taxi) => (
                   <tr key={taxi.id} className="border-b border-neutral-200 last:border-0">
                     <td className="px-4 py-3">
                       <p className="font-bold text-ink">{taxi.fullName}</p>
-                      {taxi.user?.email ? <p className="text-xs text-muted-foreground">{taxi.user.email}</p> : null}
+                      {taxi.user?.email ? (
+                        <p className="text-xs text-muted-foreground">{taxi.user.email}</p>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3 text-ink/80">
                       {taxi.phone}
-                      {taxi.whatsapp ? <span className="block text-xs">WA: {taxi.whatsapp}</span> : null}
+                      {taxi.whatsapp ? (
+                        <span className="block text-xs">WA: {taxi.whatsapp}</span>
+                      ) : null}
                     </td>
-                    <td className="max-w-[200px] truncate px-4 py-3 text-ink/80" title={taxi.workLocationText ?? taxi.city}>
+                    <td
+                      className="max-w-[200px] truncate px-4 py-3 text-ink/80"
+                      title={taxi.workLocationText ?? taxi.city}
+                    >
                       {taxi.workLocationText ?? taxi.city}
                     </td>
                     <td className="px-4 py-3 text-ink/80">
@@ -157,12 +162,15 @@ export default function AdminTaxisPage() {
           </tbody>
         </table>
         {!loading && items.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-muted-foreground">No taxi drivers found.</p>
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+            No taxi drivers found.
+          </p>
         ) : null}
       </div>
 
       <p className="mt-4 text-xs text-muted-foreground">
-        Active and booked taxis stay on the public site. Booked ones show as booked. Inactive taxis stay hidden.
+        Active and booked taxis stay on the public site. Booked ones show as booked. Inactive taxis
+        stay hidden.
       </p>
     </main>
   );

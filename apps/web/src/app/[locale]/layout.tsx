@@ -2,7 +2,7 @@ import { ClerkProvider } from '@clerk/nextjs';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Bricolage_Grotesque, Inter } from 'next/font/google';
 import { notFound } from 'next/navigation';
 
 import '@rentingi/ui/globals.css';
@@ -29,6 +29,8 @@ export const metadata: Metadata = {
 };
 
 const inter = Inter({ subsets: ['latin'] });
+/** Headline face for the home page (`font-display`); body copy stays on Inter. */
+const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display', display: 'swap' });
 
 export default async function LocaleLayout({
   children,
@@ -46,7 +48,7 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale}>
-      <body className={`${inter.className} bg-background text-foreground`}>
+      <body className={`${inter.className} ${display.variable} bg-background text-foreground`}>
         <ClerkProvider
           appearance={{
             layout: { unsafe_disableDevelopmentModeWarnings: true },

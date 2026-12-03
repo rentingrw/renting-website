@@ -14,11 +14,11 @@ import {
   YAxis,
 } from 'recharts';
 
-import { adminMetricCard, adminPanel, adminPanelBody } from '@/components/admin/admin-ui';
+import { adminPanel, adminPanelBody } from '@/components/admin/admin-ui';
 import type { AdminAnalytics } from '@/lib/api';
 
-const CAR = '#10b981';
-const DRIVER = '#3b82f6';
+const CAR = '#2f8f5b';
+const DRIVER = '#14221f';
 const TAXI = '#d4a017';
 const OUTCOME_COLORS: Record<string, string> = {
   Completed: '#10b981',
@@ -48,12 +48,32 @@ export function AdminAnalyticsPanels({ analytics }: { analytics: AdminAnalytics 
 
   return (
     <div className="space-y-4">
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric title="Cars on the site" value={String(summary.liveCars)} hint="Active and booked listings" />
-        <Metric title="Drivers on the site" value={String(summary.liveDrivers)} hint="Approved and visible" />
-        <Metric title="Taxis on the site" value={String(summary.liveTaxis)} hint="Published numbers" />
-        <Metric title="Bookings" value={String(summary.bookings)} hint="Cars and drivers, last 6 months" />
-        <Metric title="Completed" value={String(summary.completedBookings)} hint="Marked complete in that window" />
+      <section className="admin-panel grid grid-cols-2 gap-px bg-border lg:grid-cols-3">
+        <Metric
+          title="Cars on the site"
+          value={String(summary.liveCars)}
+          hint="Active and booked listings"
+        />
+        <Metric
+          title="Drivers on the site"
+          value={String(summary.liveDrivers)}
+          hint="Approved and visible"
+        />
+        <Metric
+          title="Taxis on the site"
+          value={String(summary.liveTaxis)}
+          hint="Published numbers"
+        />
+        <Metric
+          title="Bookings"
+          value={String(summary.bookings)}
+          hint="Cars and drivers, last 6 months"
+        />
+        <Metric
+          title="Completed"
+          value={String(summary.completedBookings)}
+          hint="Marked complete in that window"
+        />
         <Metric
           title="Cancellation rate"
           value={`${(summary.cancellationRate * 100).toFixed(1)}%`}
@@ -62,7 +82,10 @@ export function AdminAnalyticsPanels({ analytics }: { analytics: AdminAnalytics 
       </section>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Chart title="Bookings" hint="Car rentals and driver hires. Taxis are contacted directly, so they are not booked here.">
+        <Chart
+          title="Bookings"
+          hint="Car rentals and driver hires. Taxis are contacted directly, so they are not booked here."
+        >
           <BarChart data={bookings}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
             <XAxis dataKey="month" tick={{ fontSize: 11, fontWeight: 600 }} />
@@ -70,7 +93,13 @@ export function AdminAnalyticsPanels({ analytics }: { analytics: AdminAnalytics 
             <Tooltip />
             <Legend />
             <Bar dataKey="car" name="Cars" stackId="bookings" fill={CAR} />
-            <Bar dataKey="driver" name="Drivers" stackId="bookings" fill={DRIVER} radius={[4, 4, 0, 0]} />
+            <Bar
+              dataKey="driver"
+              name="Drivers"
+              stackId="bookings"
+              fill={DRIVER}
+              radius={[4, 4, 0, 0]}
+            />
           </BarChart>
         </Chart>
 
@@ -80,7 +109,14 @@ export function AdminAnalyticsPanels({ analytics }: { analytics: AdminAnalytics 
           empty={outcomes.length === 0 ? 'No bookings in the last 6 months.' : undefined}
         >
           <PieChart>
-            <Pie data={outcomes} dataKey="count" nameKey="label" innerRadius={48} outerRadius={78} paddingAngle={2}>
+            <Pie
+              data={outcomes}
+              dataKey="count"
+              nameKey="label"
+              innerRadius={48}
+              outerRadius={78}
+              paddingAngle={2}
+            >
               {outcomes.map((entry) => (
                 <Cell key={entry.label} fill={OUTCOME_COLORS[entry.label] ?? '#94a3b8'} />
               ))}
@@ -90,17 +126,28 @@ export function AdminAnalyticsPanels({ analytics }: { analytics: AdminAnalytics 
           </PieChart>
         </Chart>
 
-        <Chart title="What people book" hint="Car rental, a hired driver, an airport transfer, or a private driver.">
+        <Chart
+          title="What people book"
+          hint="Car rental, a hired driver, an airport transfer, or a private driver."
+        >
           <BarChart data={services} layout="vertical" margin={{ left: 24 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
             <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fontWeight: 600 }} />
-            <YAxis type="category" dataKey="label" width={120} tick={{ fontSize: 11, fontWeight: 600 }} />
+            <YAxis
+              type="category"
+              dataKey="label"
+              width={120}
+              tick={{ fontSize: 11, fontWeight: 600 }}
+            />
             <Tooltip />
             <Bar dataKey="count" name="Bookings" fill={CAR} radius={[0, 4, 4, 0]} />
           </BarChart>
         </Chart>
 
-        <Chart title="New supply" hint="Car listings, driver profiles, and taxi numbers added each month.">
+        <Chart
+          title="New supply"
+          hint="Car listings, driver profiles, and taxi numbers added each month."
+        >
           <BarChart data={supply}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
             <XAxis dataKey="month" tick={{ fontSize: 11, fontWeight: 600 }} />
@@ -136,9 +183,11 @@ export function AdminAnalyticsPanels({ analytics }: { analytics: AdminAnalytics 
 
 function Metric({ title, value, hint }: { title: string; value: string; hint: string }) {
   return (
-    <article className={adminMetricCard}>
-      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{title}</p>
-      <p className="mt-2 text-2xl font-black text-ink">{value}</p>
+    <article className="bg-card px-5 py-4">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {title}
+      </p>
+      <p className="mt-2 text-2xl font-bold text-ink">{value}</p>
       <p className="mt-1.5 text-xs font-medium text-muted-foreground">{hint}</p>
     </article>
   );
@@ -157,11 +206,13 @@ function Chart({
 }) {
   return (
     <section className={`${adminPanel} ${adminPanelBody}`}>
-      <h2 className="font-black text-ink">{title}</h2>
+      <h2 className="text-base font-bold text-ink">{title}</h2>
       <p className="mb-4 mt-1 text-xs font-medium text-muted-foreground">{hint}</p>
       <div className="h-64">
         {empty ? (
-          <div className="flex h-full items-center justify-center text-sm font-semibold text-muted-foreground">{empty}</div>
+          <div className="flex h-full items-center justify-center text-sm font-semibold text-muted-foreground">
+            {empty}
+          </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             {children as React.ReactElement}

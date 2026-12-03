@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Phone, Users } from 'lucide-react';
+import { ArrowRight, MapPin, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -40,16 +40,13 @@ export function TaxiListingCard({ taxi, locale, size = 'default', showContactCta
   const profilePhoto = taxi.profilePhotoUrl ?? null;
   const booked = taxi.status === 'booked';
   const medium = size === 'medium';
-  const avatarSize = medium ? 52 : 60;
-  const shellRadius = medium ? 'rounded-xl' : 'rounded-[1.35rem]';
+  const vehicle = taxi.carModel ?? (taxi.vehicleType ? taxi.vehicleType.replace(/_/g, ' ') : null);
 
   return (
     <article
-      className={`group/card relative flex flex-col overflow-hidden border border-border/80 bg-card transition duration-300 ${shellRadius} ${
-        medium ? 'shadow-soft-sm hover:shadow-card' : 'shadow-card hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(20,34,31,0.12)]'
-      }`}
+      className="group/card relative flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-soft-sm transition duration-300 hover:shadow-card"
     >
-      <div className="absolute right-2.5 top-2.5 z-20">
+      <div className="absolute right-2.5 top-3 z-20">
         <ShareMenu
           url={href}
           title={taxi.fullName}
@@ -59,70 +56,74 @@ export function TaxiListingCard({ taxi, locale, size = 'default', showContactCta
       </div>
 
       <Link href={href} className="flex flex-1 flex-col">
-        <div className={`relative w-full overflow-hidden bg-muted ${medium ? 'aspect-[5/3]' : 'aspect-[16/10]'}`}>
+        <div className={`relative w-full overflow-hidden ${medium ? 'aspect-[5/3]' : 'aspect-[3/2]'}`}>
           {carPhoto ? (
-            <MediaImage
-              src={carPhoto}
-              alt=""
-              fill
-              sizes="(max-width:640px) 100vw, 360px"
-              className="object-cover transition duration-500 group-hover/card:scale-[1.03]"
-            />
+            <>
+              <MediaImage
+                src={carPhoto}
+                alt=""
+                fill
+                sizes="(max-width:640px) 80vw, 360px"
+                className="object-cover transition duration-500 group-hover/card:scale-[1.03]"
+              />
+              <div className="absolute bottom-3 left-3 z-10 rounded-full shadow-md ring-2 ring-white">
+                <InitialsAvatar name={taxi.fullName} src={profilePhoto} size={medium ? 48 : 56} className="!border-0 !bg-white" />
+              </div>
+            </>
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-muted via-brand-soft to-muted" />
+            // No car photo yet: a taxi-yellow plate with the driver in the middle, so the card still reads as a taxi.
+            <div className="taxi-plate flex h-full items-center justify-center">
+              <div className="rounded-full shadow-[0_10px_24px_rgba(20,34,31,0.25)] ring-4 ring-white">
+                <InitialsAvatar
+                  name={taxi.fullName}
+                  src={profilePhoto}
+                  size={medium ? 76 : 88}
+                  className="!border-0 !bg-white"
+                />
+              </div>
+            </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/40 to-ink/10" />
 
           <span className="absolute left-3 top-3 z-10 flex flex-wrap gap-1.5">
-            <span className="rounded-full bg-sun px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-ink shadow-sm">
+            <span className="rounded-full bg-ink px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-sun shadow-sm">
               Taxi
             </span>
             <span
-              className={`rounded-full px-2.5 py-1 text-[10px] font-bold shadow-sm ${
-                booked ? 'bg-amber-400 text-amber-950' : 'bg-emerald-400 text-emerald-950'
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm ${
+                booked ? 'bg-sky-600 text-white' : 'bg-white/95 text-emerald-800'
               }`}
             >
+              <span className={`h-1.5 w-1.5 rounded-full ${booked ? 'bg-white' : 'bg-emerald-500'}`} />
               {booked ? t('booked') : t('available')}
             </span>
           </span>
+        </div>
 
-          <div className="absolute inset-x-0 bottom-0 z-10 flex items-end gap-3 p-3 sm:p-4">
-            <div className="shrink-0 rounded-full ring-2 ring-white/90 shadow-md">
-              <InitialsAvatar name={taxi.fullName} src={profilePhoto} size={avatarSize} className="!border-[2px] !border-white" />
-            </div>
-            <div className="min-w-0 pb-0.5 text-white">
-              <p className={`truncate font-extrabold tracking-tight ${medium ? 'text-sm' : 'text-base'}`}>{taxi.fullName}</p>
-              <p className="mt-0.5 truncate text-xs font-semibold text-white/85">
-                {taxi.city}
-                {taxi.carModel ? ` · ${taxi.carModel}` : taxi.vehicleType ? ` · ${taxi.vehicleType.replace(/_/g, ' ')}` : ''}
-              </p>
-            </div>
+        <div className={`flex flex-1 flex-col ${medium ? 'p-3.5' : 'px-4 pb-4 pt-3.5'}`}>
+          <h3 className="truncate text-[15px] font-bold tracking-tight text-ink">{taxi.fullName}</h3>
+          <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+            <MapPin className="h-3 w-3 shrink-0 text-hill" aria-hidden />
+            <span className="truncate">{taxi.city}</span>
+          </p>
+          <p className="mt-2 truncate text-xs text-foreground/60">
+            {[t('seatsCount', { count: taxi.seats }), vehicle].filter(Boolean).join(' · ')}
+          </p>
+
+          <div className="mt-auto flex items-center pt-4">
+            <span
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                showContactCta
+                  ? 'bg-sun text-ink group-hover/card:brightness-105'
+                  : 'bg-secondary text-ink group-hover/card:bg-ink group-hover/card:text-white'
+              }`}
+            >
+              <Phone className="h-3.5 w-3.5" strokeWidth={2.5} />
+              {t('contact')}
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover/card:translate-x-0.5" strokeWidth={2.5} />
+            </span>
           </div>
         </div>
-
-        <div className={`mt-auto flex items-center justify-between gap-2 ${medium ? 'px-3 py-2.5' : 'px-4 py-3'}`}>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-bold text-foreground">
-            <Users className="h-3.5 w-3.5 text-hill" aria-hidden />
-            {taxi.seats} seats
-          </span>
-          <span className={`inline-flex items-center gap-1.5 font-bold text-ink ${medium ? 'text-xs' : 'text-sm'}`}>
-            <Phone className="h-3.5 w-3.5" />
-            {t('contact')}
-          </span>
-        </div>
       </Link>
-
-      {showContactCta ? (
-        <div className={`mt-auto ${medium ? 'px-3 pb-3' : 'px-4 pb-4'}`}>
-          <Link
-            href={href}
-            className="group/btn flex w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-hover"
-          >
-            {t('contact')}
-            <ArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-0.5" strokeWidth={2.5} />
-          </Link>
-        </div>
-      ) : null}
     </article>
   );
 }

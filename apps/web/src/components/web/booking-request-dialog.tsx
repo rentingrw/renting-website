@@ -331,7 +331,7 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
             startDate: new Date(startDate).toISOString(),
             endDate: new Date(endDate).toISOString(),
             pickupAddress: pickupPlaceholder,
-            totalAmountRwf: target.exactDailyRate ?? 0,
+            totalAmountRwf: (target.exactDailyRate ?? 0) * billableDays,
             notes: bookingNotes,
             renterPhone: renterPhone.trim(),
           });
@@ -342,7 +342,7 @@ export function BookingRequestDialog({ open, onOpenChange, target }: BookingRequ
           startAt: new Date(startDate).toISOString(),
           endAt: new Date(endDate).toISOString(),
           pickupAddress: pickupPlaceholder,
-          totalAmountRwf: target.exactDailyRate ?? 0,
+          totalAmountRwf: (target.exactDailyRate ?? 0) * billableDays,
           notes: bookingNotes,
           renterPhone: renterPhone.trim(),
         });

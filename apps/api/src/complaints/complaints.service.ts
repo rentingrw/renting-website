@@ -85,7 +85,7 @@ export class ComplaintsService {
     const where: Prisma.SiteComplaintWhereInput = {};
     if (query.status) {
       where.status = query.status;
-    } else if (query.openOnly !== false) {
+    } else if (query.openOnly === true) {
       where.status = SiteComplaintStatus.open;
     }
 

@@ -9,7 +9,7 @@ import { BookingStatus, ListingStatus, Prisma, type User } from '@prisma/client'
 
 import { prisma } from '../database/prisma';
 import type { AuthenticatedUser } from '../auth/types/authenticated-request.interface';
-import { listingIsBookedNow } from '../bookings/booking-desk.util';
+import { listingIsBookedNow, hosterHasInstantBooking } from '../bookings/booking-desk.util';
 import { resolveListingCity } from '../common/listing-city.util';
 import { assertAndRecordProviderAgreement } from '../common/provider-agreement.util';
 import type { CreateCarDto } from './dto/create-car.dto';
@@ -37,7 +37,9 @@ export class CarsService {
   async create(authUser: AuthenticatedUser, payload: CreateCarDto) {
     const owner = await this.requireCarOwner(authUser.clerkUserId);
     this.validateCoordinatePair(payload.latitude, payload.longitude);
-    await assertAndRecordProviderAgreement(owner.id, payload);
+    if (payload.acceptedTerms === true && payload.acceptedPlatformFee === true) {
+      await assertAndRecordProviderAgreement(owner.id, payload);
+    }
 
     const listingCity = resolveListingCity(payload.locationText, payload.listingCity);
 
@@ -95,6 +97,9 @@ export class CarsService {
     const owner = await this.requireCarOwner(authUser.clerkUserId);
     const listing = await this.requireOwnerListing(listingId, owner.id);
     this.validateCoordinatePair(payload.latitude, payload.longitude);
+    if (payload.acceptedTerms === true && payload.acceptedPlatformFee === true) {
+      await assertAndRecordProviderAgreement(owner.id, payload);
+    }
 
     let listingCity: string | undefined;
     if (payload.locationText !== undefined || payload.listingCity !== undefined) {
@@ -187,6 +192,16 @@ export class CarsService {
       throw new BadRequestException('Only draft, inactive, or rejected listings can be submitted for approval.');
     }
 
+    const agreement = await prisma.user.findUnique({
+      where: { id: owner.id },
+      select: { providerPolicyAcceptedAt: true, providerFeeAcceptedAt: true },
+    });
+    if (!agreement?.providerPolicyAcceptedAt || !agreement.providerFeeAcceptedAt) {
+      throw new BadRequestException(
+        'Accept the terms and the 10% platform fee before submitting for review.',
+      );
+    }
+
     const updated = await prisma.carListing.update({
       where: { id: listing.id },
       data: { status: ListingStatus.pending_approval },
@@ -271,8 +286,9 @@ export class CarsService {
     return this.mapListing(listing, includeExactRates, {
       showContact: false,
       verified: Boolean(listing.owner.carOwnerProfile?.verifiedAt),
-      instantBooking: false,
+      instantBooking: await hosterHasInstantBooking(listing.ownerId),
       isBookedNow: listing.status === ListingStatus.booked || (await listingIsBookedNow(listing.id)),
+      isOwner,
     });
   }
 
@@ -418,7 +434,7 @@ export class CarsService {
   private mapListing(
     listing: CarListingWithOwner,
     includeExactRates: boolean,
-    extras?: { showContact?: boolean; verified?: boolean; instantBooking?: boolean; isBookedNow?: boolean },
+    extras?: { showContact?: boolean; verified?: boolean; instantBooking?: boolean; isBookedNow?: boolean; isOwner?: boolean },
   ) {
     const showContact = extras?.showContact ?? includeExactRates;
     const host = resolveCarHostDisplay({
@@ -438,6 +454,7 @@ export class CarsService {
       ownerDriverProfileId: (listing.owner as { driverProfile?: { id: string } | null }).driverProfile?.id ?? null,
       verified: extras?.verified ?? false,
       instantBooking: extras?.instantBooking ?? false,
+      isOwner: extras?.isOwner ?? false,
       isBookedNow: extras?.isBookedNow ?? false,
       title: listing.title,
       description: listing.description,

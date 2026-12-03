@@ -24,12 +24,16 @@ import { MediaImage } from '@/components/web/media-image';
 import { ShareMenu } from '@/components/web/share-menu';
 import { CarListingCard } from '@/components/web/car-listing-card';
 import { isSupportedLocale, routing, type SupportedLocale } from '@/i18n/routing';
-import { getCarAvailability, getCarById, getCarsByOwner, getFavorites, type CarDetail, type SearchCar } from '@/lib/api';
+import { getCarAvailability, getCarById, getCarsByOwner, getFavorites, setCarListingStatus, type CarDetail, type CarMarketplaceVisibility, type SearchCar } from '@/lib/api';
 import { inCityRateLabel, outsideCityRateLabel } from '@/lib/listing-city';
 import { pickInCityDailyApproxRange } from '@rentingi/types';
 import { formatCurrencyRwf, formatRange } from '@/lib/format';
 import { stockImages } from '@/lib/stock-images';
 import { listingActionChrome } from '@/components/web/listing-action-chrome';
+import {
+  MarketplaceVisibilityControl,
+  marketplaceVisibilityFromCarStatus,
+} from '@/components/web/marketplace-visibility-control';
 
 type CarPageProps = {
   params: Promise<{ locale: string; id: string }>;
@@ -159,14 +163,56 @@ export default function CarDetailPage({ params }: CarPageProps) {
     );
   }
 
-  const photoList = photos(detail);
+  const listing = detail;
+  const photoList = photos(listing);
   const mainPhoto = photoList[selectedPhotoIndex] ?? photoList[0];
-  const bookedNow = Boolean(detail.isBookedNow);
+  const bookedNow = Boolean(listing.isBookedNow);
+  const isOwner = Boolean(listing.isOwner);
+  const ownerVisibility = marketplaceVisibilityFromCarStatus(listing.status ?? '');
   const bookLabel = bookedNow
     ? t('detail.unavailable')
-    : detail.instantBooking
+    : listing.instantBooking
       ? t('detail.bookNow')
       : t('booking.requestButton');
+
+  async function changeOwnerVisibility(next: CarMarketplaceVisibility) {
+    const token = await getToken();
+    if (!token) return;
+    await setCarListingStatus(token, listing.id, next);
+    setDetail((current) =>
+      current
+        ? {
+            ...current,
+            status: next,
+            isBookedNow: next === 'booked',
+          }
+        : current,
+    );
+  }
+
+  function ownerPanel() {
+    return (
+      <div className="space-y-3 rounded border-2 border-border bg-muted/40 p-3">
+        <p className="text-sm font-bold text-foreground">This is your car. People can request it. You manage it here.</p>
+        <Link
+          href={`/${locale}/app?section=cars&editCar=${listing.id}`}
+          className="inline-flex rounded border-2 border-brand-strong bg-brand px-4 py-2 text-sm font-black text-white"
+        >
+          Edit listing
+        </Link>
+        {ownerVisibility ? (
+          <MarketplaceVisibilityControl
+            value={ownerVisibility}
+            onChange={(next) => void changeOwnerVisibility(next)}
+          />
+        ) : (
+          <p className="text-xs font-medium text-muted-foreground">
+            This car is not public yet. Save it as a draft or submit it for review from your dashboard.
+          </p>
+        )}
+      </div>
+    );
+  }
 
   function prevPhoto() {
     setSelectedPhotoIndex((i) => (i === 0 ? photoList.length - 1 : i - 1));
@@ -273,7 +319,7 @@ export default function CarDetailPage({ params }: CarPageProps) {
                 {detail.year} {detail.brand} {detail.model}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className={`rounded border-2 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${bookedNow ? 'border-amber-500 bg-amber-500 text-black' : 'border-emerald-500 bg-emerald-500 text-black'}`}>
+                <span className={`rounded border-2 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${bookedNow ? 'border-sky-700 bg-sky-600 text-white' : 'border-emerald-500 bg-emerald-500 text-black'}`}>
                   {bookedNow ? t('detail.bookedNow') : t('detail.available')}
                 </span>
               </div>
@@ -328,14 +374,18 @@ export default function CarDetailPage({ params }: CarPageProps) {
               </div>
               {/* Contact actions */}
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                <button
-                  type="button"
-                  disabled={bookedNow}
-                  onClick={() => setBookingOpen(true)}
-                  className="flex flex-1 items-center justify-center gap-2 rounded border-2 border-brand-strong bg-brand px-4 py-2.5 text-sm font-black text-white shadow-brutal-sky-sm transition-all hover:translate-x-px hover:translate-y-px hover:bg-brand-hover hover:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {bookLabel}
-                </button>
+                {isOwner ? (
+                  ownerPanel()
+                ) : (
+                  <button
+                    type="button"
+                    disabled={bookedNow}
+                    onClick={() => setBookingOpen(true)}
+                    className="flex flex-1 items-center justify-center gap-2 rounded border-2 border-brand-strong bg-brand px-4 py-2.5 text-sm font-black text-white shadow-brutal-sky-sm transition-all hover:translate-x-px hover:translate-y-px hover:bg-brand-hover hover:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {bookLabel}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -482,8 +532,12 @@ export default function CarDetailPage({ params }: CarPageProps) {
                   <p className="text-sm font-medium text-muted-foreground">{detail.locationText}</p>
                 </div>
 
+                {isOwner ? (
+                  ownerPanel()
+                ) : (
+                  <>
                 {bookedNow ? (
-                  <p className="rounded border-2 border-amber-500 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">
+                  <p className="rounded border-2 border-sky-700 bg-sky-50 px-3 py-2 text-sm font-bold text-sky-900">
                     {t('detail.bookedNow')}
                   </p>
                 ) : null}
@@ -495,6 +549,8 @@ export default function CarDetailPage({ params }: CarPageProps) {
                 >
                   {bookLabel}
                 </button>
+                  </>
+                )}
 
                 <div className="space-y-3 border-t-2 border-neutral-100 pt-4">
                   <div className="flex items-start gap-2">
@@ -537,6 +593,7 @@ export default function CarDetailPage({ params }: CarPageProps) {
 
       <SiteFooter locale={locale} />
 
+      {isOwner ? null : (
       <BookingRequestDialog
         open={bookingOpen}
         onOpenChange={setBookingOpen}
@@ -554,6 +611,7 @@ export default function CarDetailPage({ params }: CarPageProps) {
           instantBooking: detail.instantBooking,
         }}
       />
+      )}
     </main>
   );
 }

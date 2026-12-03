@@ -35,8 +35,12 @@ export async function maybeStoreRenterPhone(userId: string, phone: string) {
   });
 }
 
-export async function hosterHasInstantBooking(_ownerId: string): Promise<boolean> {
-  return false;
+export async function hosterHasInstantBooking(ownerId: string): Promise<boolean> {
+  const application = await prisma.companyPartnerApplication.findUnique({
+    where: { userId: ownerId },
+    select: { status: true },
+  });
+  return application?.status === 'approved';
 }
 
 export async function listingIsBookedNow(listingId: string, now = new Date()) {
@@ -44,7 +48,6 @@ export async function listingIsBookedNow(listingId: string, now = new Date()) {
     where: {
       listingId,
       status: { in: BLOCKING_BOOKING_STATUSES },
-      startDate: { lte: now },
       endDate: { gt: now },
     },
     select: { id: true },
@@ -57,7 +60,6 @@ export async function driverIsBookedNow(driverUserId: string, now = new Date()) 
     where: {
       driverId: driverUserId,
       status: { in: BLOCKING_BOOKING_STATUSES },
-      startAt: { lte: now },
       endAt: { gt: now },
     },
     select: { id: true },

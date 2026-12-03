@@ -32,7 +32,7 @@ export function DriverProfileHero({
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             {verified ? <VerifiedBadge label={tDetail('verified')} size="hero" /> : null}
             {bookedNow ? (
-              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900">
+              <span className="rounded-full bg-sky-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
                 {tListing('booked')}
               </span>
             ) : (

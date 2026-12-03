@@ -37,12 +37,33 @@ function formatRwf(value: number) {
 }
 
 function exportDriversCsv(items: AdminDriverItem[]) {
-  const headers = ['ID', 'Name', 'Email', 'Phone', 'Category', 'Experience (yrs)', 'Daily Rate (RWF)', 'City', 'Status', 'Joined'];
+  const headers = [
+    'ID',
+    'Name',
+    'Email',
+    'Phone',
+    'Category',
+    'Experience (yrs)',
+    'Daily Rate (RWF)',
+    'City',
+    'Status',
+    'Joined',
+  ];
   const rows = items.map((d) => [
-    d.id, d.user.fullName, d.user.email, d.user.phone ?? '', d.driverCategory,
-    String(d.yearsExperience), String(d.dailyRateRwf), d.primaryCity, d.status ?? 'draft', new Date(d.createdAt).toISOString(),
+    d.id,
+    d.user.fullName,
+    d.user.email,
+    d.user.phone ?? '',
+    d.driverCategory,
+    String(d.yearsExperience),
+    String(d.dailyRateRwf),
+    d.primaryCity,
+    d.status ?? 'draft',
+    new Date(d.createdAt).toISOString(),
   ]);
-  const csv = [headers, ...rows].map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(',')).join('\n');
+  const csv = [headers, ...rows]
+    .map((r) => r.map((v) => `"${v.replace(/"/g, '""')}"`).join(','))
+    .join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -79,7 +100,8 @@ function DriverReviewModal({
         const data = await getAdminDriverDetail(token, driverId);
         if (!cancelled) setDetail(data);
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load application.');
+        if (!cancelled)
+          setError(err instanceof Error ? err.message : 'Failed to load application.');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -127,7 +149,7 @@ function DriverReviewModal({
 
   const row = (label: string, value: React.ReactNode) => (
     <div className="grid grid-cols-3 gap-2 border-b border-neutral-200 py-2 text-sm">
-      <dt className="font-black uppercase text-xs text-muted-foreground">{label}</dt>
+      <dt className="font-bold uppercase text-xs text-muted-foreground">{label}</dt>
       <dd className="col-span-2 font-semibold text-ink">{value}</dd>
     </div>
   );
@@ -136,8 +158,12 @@ function DriverReviewModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div className="flex max-h-[90vh] w-full max-w-3xl flex-col admin-panel">
         <div className="flex items-center justify-between border-b border-border bg-brand px-6 py-4">
-          <h2 className="font-black text-white">Driver application</h2>
-          <button type="button" onClick={onClose} className="rounded-lg border border-white/20 p-1.5 text-muted-foreground hover:text-white">
+          <h2 className="font-bold text-white">Driver application</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-white/20 p-1.5 text-muted-foreground hover:text-white"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -157,8 +183,12 @@ function DriverReviewModal({
               {row(
                 'Rates',
                 [
-                  detail.dailyRateRwf ? `${formatRwf(Number(detail.dailyRateRwf))} RWF / day` : null,
-                  detail.monthlyRateRwf ? `${formatRwf(Number(detail.monthlyRateRwf))} RWF / month` : null,
+                  detail.dailyRateRwf
+                    ? `${formatRwf(Number(detail.dailyRateRwf))} RWF / day`
+                    : null,
+                  detail.monthlyRateRwf
+                    ? `${formatRwf(Number(detail.monthlyRateRwf))} RWF / month`
+                    : null,
                 ]
                   .filter(Boolean)
                   .join(' · ') || '—',
@@ -168,23 +198,41 @@ function DriverReviewModal({
               <div className="grid grid-cols-2 gap-4 pt-4">
                 {detail.idDocumentUrl ? (
                   <div>
-                    <p className="mb-1 text-xs font-black uppercase text-muted-foreground">National ID</p>
+                    <p className="mb-1 text-xs font-bold uppercase text-muted-foreground">
+                      National ID
+                    </p>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={detail.idDocumentUrl} alt="National ID" className="max-h-48 w-full rounded border border-border object-contain" />
+                    <img
+                      src={detail.idDocumentUrl}
+                      alt="National ID"
+                      className="max-h-48 w-full rounded border border-border object-contain"
+                    />
                   </div>
                 ) : null}
                 {detail.licenseDocumentUrl ? (
                   <div>
-                    <p className="mb-1 text-xs font-black uppercase text-muted-foreground">Driving license</p>
+                    <p className="mb-1 text-xs font-bold uppercase text-muted-foreground">
+                      Driving license
+                    </p>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={detail.licenseDocumentUrl} alt="License" className="max-h-48 w-full rounded border border-border object-contain" />
+                    <img
+                      src={detail.licenseDocumentUrl}
+                      alt="License"
+                      className="max-h-48 w-full rounded border border-border object-contain"
+                    />
                   </div>
                 ) : null}
                 {detail.user.avatarUrl ? (
                   <div>
-                    <p className="mb-1 text-xs font-black uppercase text-muted-foreground">Profile photo</p>
+                    <p className="mb-1 text-xs font-bold uppercase text-muted-foreground">
+                      Profile photo
+                    </p>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={detail.user.avatarUrl} alt="Profile" className="max-h-48 w-full rounded border border-border object-cover" />
+                    <img
+                      src={detail.user.avatarUrl}
+                      alt="Profile"
+                      className="max-h-48 w-full rounded border border-border object-cover"
+                    />
                   </div>
                 ) : null}
               </div>
@@ -204,7 +252,7 @@ function DriverReviewModal({
                 type="button"
                 disabled={acting}
                 onClick={() => void onReject()}
-                className="rounded border border-red-200 bg-card px-4 py-2 text-sm font-black text-red-700"
+                className="rounded border border-red-200 bg-card px-4 py-2 text-sm font-bold text-red-700"
               >
                 Reject
               </button>
@@ -212,7 +260,7 @@ function DriverReviewModal({
                 type="button"
                 disabled={acting}
                 onClick={() => void onApprove()}
-                className="rounded border border-border bg-emerald-400 px-4 py-2 text-sm font-black text-ink shadow-brutal-xs"
+                className="rounded border border-border bg-emerald-400 px-4 py-2 text-sm font-bold text-ink "
               >
                 Approve
               </button>
@@ -227,7 +275,11 @@ function DriverReviewModal({
 export default function AdminDriversPage() {
   const searchParams = useSearchParams();
   const { fetchToken, isLoaded, isSignedIn } = useAuthToken();
-  const [data, setData] = useState<{ items: AdminDriverItem[]; total: number; page: number }>({ items: [], total: 0, page: 1 });
+  const [data, setData] = useState<{ items: AdminDriverItem[]; total: number; page: number }>({
+    items: [],
+    total: 0,
+    page: 1,
+  });
   const [filters, setFilters] = useState<ListDriversFilters>(() => {
     const search = searchParams.get('search')?.trim() ?? '';
     return {
@@ -266,7 +318,9 @@ export default function AdminDriversPage() {
     }
   }, [fetchToken, isLoaded, isSignedIn, filters.search, filters.status, filters.page]);
 
-  useEffect(() => { void loadDrivers(); }, [loadDrivers]);
+  useEffect(() => {
+    void loadDrivers();
+  }, [loadDrivers]);
 
   const onDriverVerified = async (driverProfileId: string, verified: boolean) => {
     setActingId(driverProfileId);
@@ -282,7 +336,10 @@ export default function AdminDriversPage() {
     }
   };
 
-  const onDriverVisibility = async (driverProfileId: string, status: AdminListingMarketplaceStatus) => {
+  const onDriverVisibility = async (
+    driverProfileId: string,
+    status: AdminListingMarketplaceStatus,
+  ) => {
     setActingId(driverProfileId);
     try {
       const token = await fetchToken();
@@ -356,11 +413,17 @@ export default function AdminDriversPage() {
       />
 
       {reviewId ? (
-        <DriverReviewModal driverId={reviewId} onClose={() => setReviewId(null)} onUpdated={() => void loadDrivers()} />
+        <DriverReviewModal
+          driverId={reviewId}
+          onClose={() => setReviewId(null)}
+          onUpdated={() => void loadDrivers()}
+        />
       ) : null}
 
       {error && (
-        <div className="rounded border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700 shadow-brutal-red">{error}</div>
+        <div className="rounded border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700 ">
+          {error}
+        </div>
       )}
 
       <div className="admin-panel">
@@ -368,16 +431,36 @@ export default function AdminDriversPage() {
           <table className="min-w-full text-left text-sm">
             <thead>
               <tr className="bg-brand text-white">
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Driver</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Category</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Experience</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Daily Rate</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Status</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Verified</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Visibility</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">City</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Joined</th>
-                <th className="px-5 py-3 text-xs font-black uppercase tracking-wider text-right">Actions</th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Driver
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Category
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Experience
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Daily Rate
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Status
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Verified
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Visibility
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  City
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Joined
+                </th>
+                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-right">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -385,19 +468,29 @@ export default function AdminDriversPage() {
                 Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={10} />)
               ) : data.items.length === 0 ? (
                 <tr>
-                  <td className="px-5 py-10 text-center font-semibold text-muted-foreground" colSpan={10}>
-                    {filters.status === 'pending_approval' ? 'No pending driver applications.' : 'No driver profiles found.'}
+                  <td
+                    className="px-5 py-10 text-center font-semibold text-muted-foreground"
+                    colSpan={10}
+                  >
+                    {filters.status === 'pending_approval'
+                      ? 'No pending driver applications.'
+                      : 'No driver profiles found.'}
                   </td>
                 </tr>
               ) : (
                 data.items.map((driver) => (
-                  <tr key={driver.id} className="border-t border-border hover:bg-brand-soft transition-colors">
+                  <tr
+                    key={driver.id}
+                    className="border-t border-border hover:bg-brand-soft transition-colors"
+                  >
                     <td className="px-5 py-3">
                       <div className="font-bold text-ink">{driver.user.fullName}</div>
-                      <div className="text-xs font-medium text-muted-foreground">{driver.user.email}</div>
+                      <div className="text-xs font-medium text-muted-foreground">
+                        {driver.user.email}
+                      </div>
                     </td>
                     <td className="px-5 py-3">
-                      <span className="rounded border border-border px-2 py-0.5 text-xs font-black capitalize bg-white">
+                      <span className="rounded border border-border px-2 py-0.5 text-xs font-bold capitalize bg-white">
                         {driver.driverCategory.replace('_', ' ')}
                       </span>
                     </td>
@@ -410,7 +503,7 @@ export default function AdminDriversPage() {
                     </td>
                     <td className="px-5 py-3">
                       <span
-                        className={`rounded border px-2 py-0.5 text-xs font-black capitalize ${STATUS_BADGE[driver.status ?? 'draft'] ?? STATUS_BADGE.draft}`}
+                        className={`rounded border px-2 py-0.5 text-xs font-bold capitalize ${STATUS_BADGE[driver.status ?? 'draft'] ?? STATUS_BADGE.draft}`}
                       >
                         {(driver.status ?? 'draft').replace('_', ' ')}
                       </span>
@@ -419,7 +512,7 @@ export default function AdminDriversPage() {
                       {driver.status === 'approved' ? (
                         driver.adminVerifiedAt ? (
                           <div className="flex flex-col gap-1">
-                            <span className="text-xs font-black text-emerald-800">Yes</span>
+                            <span className="text-xs font-bold text-emerald-800">Yes</span>
                             <button
                               type="button"
                               disabled={actingId === driver.id}
@@ -434,7 +527,7 @@ export default function AdminDriversPage() {
                             type="button"
                             disabled={actingId === driver.id}
                             onClick={() => void onDriverVerified(driver.id, true)}
-                            className="rounded border border-brand bg-brand-soft px-2 py-1 text-[10px] font-black uppercase text-brand shadow-brutal-xs"
+                            className="rounded border border-brand bg-brand-soft px-2 py-1 text-[10px] font-bold uppercase text-brand "
                           >
                             Mark verified
                           </button>
@@ -446,11 +539,17 @@ export default function AdminDriversPage() {
                     <td className="px-5 py-3">
                       {driver.status === 'approved' ? (
                         <select
-                          className="h-8 max-w-[6.5rem] rounded-xl border border-border bg-card px-1 text-[10px] font-black uppercase"
-                          value={(driver.marketplaceVisibility as AdminListingMarketplaceStatus) ?? 'active'}
+                          className="h-8 max-w-[6.5rem] rounded-xl border border-border bg-card px-1 text-[10px] font-bold uppercase"
+                          value={
+                            (driver.marketplaceVisibility as AdminListingMarketplaceStatus) ??
+                            'active'
+                          }
                           disabled={actingId === driver.id}
                           onChange={(e) =>
-                            void onDriverVisibility(driver.id, e.target.value as AdminListingMarketplaceStatus)
+                            void onDriverVisibility(
+                              driver.id,
+                              e.target.value as AdminListingMarketplaceStatus,
+                            )
                           }
                           title="Visibility in driver search"
                         >
@@ -464,14 +563,18 @@ export default function AdminDriversPage() {
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-5 py-3 text-sm font-semibold text-ink/80">{driver.primaryCity}</td>
-                    <td className="px-5 py-3 text-xs font-medium text-muted-foreground">{new Date(driver.createdAt).toLocaleDateString()}</td>
+                    <td className="px-5 py-3 text-sm font-semibold text-ink/80">
+                      {driver.primaryCity}
+                    </td>
+                    <td className="px-5 py-3 text-xs font-medium text-muted-foreground">
+                      {new Date(driver.createdAt).toLocaleDateString()}
+                    </td>
                     <td className="px-5 py-3">
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setReviewId(driver.id)}
-                          className="rounded border border-border bg-sun px-2 py-1 text-xs font-black shadow-brutal-xs"
+                          className="rounded border border-border bg-sun px-2 py-1 text-xs font-bold "
                         >
                           Review
                         </button>
@@ -494,11 +597,13 @@ export default function AdminDriversPage() {
         </div>
         {totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-border px-4 py-3 bg-muted">
-            <p className="text-sm font-semibold text-muted-foreground">Page {data.page} of {totalPages} · {data.total} total</p>
+            <p className="text-sm font-semibold text-muted-foreground">
+              Page {data.page} of {totalPages} · {data.total} total
+            </p>
             <div className="flex gap-2">
               <button
                 type="button"
-                className="rounded border border-border px-3 py-1.5 text-sm font-bold shadow-brutal-xs transition disabled:opacity-40"
+                className="rounded border border-border px-3 py-1.5 text-sm font-bold transition disabled:opacity-40"
                 disabled={data.page <= 1}
                 onClick={() => setFilters((f) => ({ ...f, page: Math.max(1, (f.page ?? 1) - 1) }))}
               >
@@ -506,9 +611,11 @@ export default function AdminDriversPage() {
               </button>
               <button
                 type="button"
-                className="rounded border border-border px-3 py-1.5 text-sm font-bold shadow-brutal-xs transition disabled:opacity-40"
+                className="rounded border border-border px-3 py-1.5 text-sm font-bold transition disabled:opacity-40"
                 disabled={data.page >= totalPages}
-                onClick={() => setFilters((f) => ({ ...f, page: Math.min(totalPages, (f.page ?? 1) + 1) }))}
+                onClick={() =>
+                  setFilters((f) => ({ ...f, page: Math.min(totalPages, (f.page ?? 1) + 1) }))
+                }
               >
                 Next →
               </button>

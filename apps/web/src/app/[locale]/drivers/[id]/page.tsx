@@ -158,7 +158,7 @@ export default function DriverDetailPage({ params }: DriverPageProps) {
               </ul>
 
               {bookedNow ? (
-                <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-950">
+                <p className="mt-4 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sm font-bold text-sky-950">
                   {t('detail.bookedNow')}
                 </p>
               ) : null}

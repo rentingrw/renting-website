@@ -114,7 +114,7 @@
       "locationPlaceholder": "City",
       "loading": "Loading…",
       "error": "Search failed.",
-      "resultsCount": "{count} results",
+      "resultsCount": "{count, plural, one {# result} other {# results}}",
       "mapHint": "Pins match the list",
       "mapEmpty": "No pins",
       "loadMore": "More",
@@ -146,6 +146,12 @@
       "howEyebrow": "How it works",
       "earnTitle": "Turn your car or your driving into income.",
       "earnSubtitle": "Join Rwanda's mobility network in minutes.",
+      "earnCarTitle": "List a car",
+      "earnCarHint": "Your rate, your pickup.",
+      "earnDriverTitle": "Drive",
+      "earnDriverHint": "One profile, booked by the day.",
+      "earnTaxiTitle": "Taxi",
+      "earnTaxiHint": "Your number, your city.",
       "showcaseDrivers": "Drivers ready to go",
       "showcaseInstant": "Book in a minute",
       "popularPlaces": "Cities",
@@ -155,13 +161,6 @@
       "browseDriversDesc": "City, airport, outstation",
       "browseTaxiDesc": "Call directly",
       "browseStaysDesc": "Places to stay",
-      "howTitle": "",
-      "howSearchTitle": "Search",
-      "howSearchDesc": "City and dates.",
-      "howChooseTitle": "Choose",
-      "howChooseDesc": "Price, photos, and listing details.",
-      "howBookTitle": "Book",
-      "howBookDesc": "We confirm, then you get the contact.",
       "supplyTitle": "",
       "supplyHostDesc": "List a car.",
       "supplyDriveDesc": "Get booked.",
@@ -244,7 +243,98 @@
         "validation": "Enter your name, a valid phone number, and at least 10 characters about the issue.",
         "submitFailed": "Could not send. Please try again.",
         "success": "Thank you. We received your complaint and will contact you if we need more information."
-      }
+      },
+      "sentenceLead": "I need",
+      "sentenceKindAll": "a ride",
+      "sentenceKindCar": "a car",
+      "sentenceKindDriver": "a driver",
+      "sentenceKindTaxi": "a taxi",
+      "sentenceInCity": "in {city}",
+      "sentenceAnywhere": "anywhere in Rwanda",
+      "sentenceNear": "near {place}",
+      "sentenceWhenAny": "any day",
+      "sentenceWhenToday": "today",
+      "sentenceWhenWeekend": "this weekend",
+      "sentenceWhenWeek": "for 7 days",
+      "sentenceWhenFrom": "from {date}",
+      "sentenceSlot": {
+        "kind": "What do you need?",
+        "place": "Where?",
+        "when": "When?"
+      },
+      "whenOption": {
+        "any": "Any day",
+        "today": "Today",
+        "weekend": "This weekend",
+        "week": "7 days"
+      },
+      "sentenceAddressPlaceholder": "Type an address or a place",
+      "allRwanda": "All Rwanda",
+      "sentenceCta": "{count, plural, =0 {Search} one {See # match} other {See # matches}}",
+      "browseBelow": "or browse the board",
+      "sentenceBreakdown": "Listed now: {list}",
+      "sentenceNothingHere": "Nothing listed here yet. Try another city.",
+      "countCars": "{count, plural, one {# car} other {# cars}}",
+      "countDrivers": "{count, plural, one {# driver} other {# drivers}}",
+      "countTaxis": "{count, plural, one {# taxi} other {# taxis}}",
+      "plansTitle": "Start from a plan",
+      "plansSubtitle": "Tap a stop.",
+      "plans": {
+        "airport": {
+          "title": "Airport pickup",
+          "hint": "To and from KGL"
+        },
+        "upcountry": {
+          "title": "Upcountry trip",
+          "hint": "SUVs for the hills"
+        },
+        "group": {
+          "title": "Family or group",
+          "hint": "7 seats and more"
+        },
+        "automatic": {
+          "title": "Automatic only",
+          "hint": "Easy city driving"
+        },
+        "driver": {
+          "title": "Driver for the day",
+          "hint": "Sit back, they drive"
+        },
+        "taxi": {
+          "title": "Taxi right now",
+          "hint": "Call a driver directly"
+        }
+      },
+      "boardTitle": "Everything on the road",
+      "boardSubtitle": "Cars, drivers and taxis in one place. Filter it, group it your way.",
+      "boardMapView": "Map view",
+      "boardShow": "Show",
+      "boardAvailableOnly": "Available now",
+      "boardSort": "Sort",
+      "sortRecommended": "Recommended",
+      "boardGroupBy": "Group by",
+      "groupOption": {
+        "kind": "Type",
+        "city": "City",
+        "budget": "Budget"
+      },
+      "boardShowing": "{count, plural, one {# listing} other {# listings}}",
+      "boardReset": "Reset",
+      "boardOtherCity": "Elsewhere",
+      "boardEmpty": "Nothing matches these filters",
+      "boardEmptyCity": "Nothing in {city} yet",
+      "boardEmptyHint": "Try all of Rwanda, or be the first to list here.",
+      "boardShowAll": "Show everything",
+      "budgetLow": "Under {amount} a day",
+      "budgetMid": "{min} to {max} a day",
+      "budgetHigh": "Over {amount} a day",
+      "budgetCall": "Call for the price",
+      "mapEyebrow": "Route map",
+      "mapTitle": "Where are you headed?",
+      "mapSubtitle": "Every dot is a town we cover. Gold dots have listings today.",
+      "mapNoListings": "No listings here yet.",
+      "mapSearchCity": "Search {city}",
+      "boardShowGroup": "Show all {count}"
     },
     "careers": {
       "posted": "Posted {when}",
@@ -284,7 +374,9 @@
       "airport": "Airport",
       "chauffeur": "Chauffeur",
       "tourGuide": "Tour",
-      "delivery": "Delivery"
+      "delivery": "Delivery",
+      "removeFilter": "Remove filter: {label}",
+      "transmission": "Transmission"
     },
     "detail": {
       "loading": "Loading…",
@@ -651,7 +743,12 @@
       "licenseCategory": "License",
       "loadingEllipsis": "Loading…",
       "negotiable": "Negotiable",
-      "setDatesHint": "Add dates when you book."
+      "setDatesHint": "Add dates when you book.",
+      "seatsCount": "{count} seats",
+      "previousPhoto": "Previous photo",
+      "nextPhoto": "Next photo",
+      "rateIn": "in {city}",
+      "callDirect": "Call the driver directly"
     },
     "howItWorks": {
       "kicker": "Simple & transparent",

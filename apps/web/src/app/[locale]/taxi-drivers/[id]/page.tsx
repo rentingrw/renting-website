@@ -111,7 +111,7 @@ export default function TaxiDriverDetailPage({ params }: TaxiDriverPageProps) {
             <div className="space-y-5 p-5">
               <p
                 className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
-                  taxi.status === 'booked' ? 'bg-amber-400 text-amber-950' : 'bg-emerald-400 text-emerald-950'
+                  taxi.status === 'booked' ? 'bg-sky-600 text-white' : 'bg-emerald-400 text-emerald-950'
                 }`}
               >
                 {taxi.status === 'booked' ? tListing('booked') : tListing('available')}

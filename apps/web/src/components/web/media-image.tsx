@@ -21,17 +21,21 @@ export function MediaImage({
   alt,
   src,
   fill,
+  onError,
   ...props
 }: MediaImageProps) {
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     setLoaded(false);
+    setFailed(false);
   }, [src]);
 
   return (
     <>
-      {showShimmer && !loaded ? (
+      {/* A photo that cannot load stops shimmering, so whatever sits behind it shows instead. */}
+      {showShimmer && !loaded && !failed ? (
         <span
           className={`media-shimmer pointer-events-none absolute inset-0 z-[1] ${shimmerClassName}`}
           aria-hidden
@@ -43,6 +47,10 @@ export function MediaImage({
         alt={alt}
         fill={fill}
         onLoad={() => setLoaded(true)}
+        onError={(event) => {
+          setFailed(true);
+          onError?.(event);
+        }}
         className={`transition-opacity duration-300 ease-out ${loaded ? 'opacity-100' : 'opacity-0'} ${className}`}
       />
     </>

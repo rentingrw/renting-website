@@ -205,6 +205,8 @@ export type CarDetail = {
   verified?: boolean;
   instantBooking?: boolean;
   isBookedNow?: boolean;
+  isOwner?: boolean;
+  status?: string;
   title: string;
   description: string | null;
   vehicleType: VehicleType;

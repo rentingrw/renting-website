@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   CarHostType,
   CompanyPartnerApplicationStatus,
@@ -40,6 +40,8 @@ function mapApplication(record: {
 
 @Injectable()
 export class CompanyPartnersService {
+  private readonly logger = new Logger(CompanyPartnersService.name);
+
   constructor(private readonly notificationsService: NotificationsService) {}
 
   private async resolveUser(clerkUserId: string) {
@@ -170,6 +172,7 @@ export class CompanyPartnersService {
           workAddress: application.workAddress,
           contactPhone: application.contactPhone,
           tinNumber: application.tinNumber,
+          verifiedAt: now,
         },
         update: {
           hostType: CarHostType.company,
@@ -177,6 +180,7 @@ export class CompanyPartnersService {
           workAddress: application.workAddress ?? undefined,
           contactPhone: application.contactPhone ?? undefined,
           tinNumber: application.tinNumber ?? undefined,
+          verifiedAt: now,
         },
       });
 
@@ -247,6 +251,48 @@ export class CompanyPartnersService {
     const page = Math.max(1, params.page ?? 1);
     const pageSize = Math.min(50, Math.max(1, params.pageSize ?? 20));
     const skip = (page - 1) * pageSize;
+
+    const orphans = await prisma.carOwnerProfile.findMany({
+      where: {
+        hostType: CarHostType.company,
+        user: { companyPartnerApplication: null },
+      },
+      select: {
+        userId: true,
+        companyName: true,
+        contactPhone: true,
+        workAddress: true,
+        tinNumber: true,
+      },
+    });
+    if (orphans.length > 0) {
+      const seen = new Set<string>();
+      const data = orphans.flatMap((row) => {
+        if (seen.has(row.userId)) return [];
+        seen.add(row.userId);
+        return [
+          {
+            userId: row.userId,
+            companyName: row.companyName?.trim() || 'Rental company',
+            contactPhone: row.contactPhone,
+            workAddress: row.workAddress,
+            tinNumber: row.tinNumber,
+            status: CompanyPartnerApplicationStatus.pending_approval,
+            message:
+              'This company was saved on a car profile before the partner application. Approve it to turn on the verified badge and direct bookings.',
+          },
+        ];
+      });
+      try {
+        // Opening the desk can fire this twice. skipDuplicates keeps the second
+        // insert from failing the whole list on the user_id unique key.
+        await prisma.companyPartnerApplication.createMany({ data, skipDuplicates: true });
+      } catch (err) {
+        this.logger.warn(
+          `Partner backfill skipped: ${err instanceof Error ? err.message : 'unknown error'}`,
+        );
+      }
+    }
 
     const where: Prisma.CompanyPartnerApplicationWhereInput = {};
     if (params.status) where.status = params.status;

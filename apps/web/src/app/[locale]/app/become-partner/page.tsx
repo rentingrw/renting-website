@@ -3,10 +3,12 @@
 import { useAuth } from '@clerk/nextjs';
 import { Button } from '@rentingi/ui';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 
 import { DashboardHeader } from '@/components/web/dashboard-header';
+import { DashboardNav, dashboardLeadClass, dashboardShellClass, dashboardTitleClass, resolveDashboardNavKey } from '@/components/web/dashboard-nav';
 import { AppLoadingSkeleton } from '@/components/web/loading-states';
 import { PartnerBookingInstructions } from '@/components/web/partner-booking-instructions';
 import { RegistrationAgreement, registrationAgreementError } from '@/components/web/registration-agreement';
@@ -17,6 +19,7 @@ import {
   getMe,
   submitCompanyPartnerApplication,
   type CompanyPartnerApplication,
+  type MeResponse,
 } from '@/lib/api';
 
 type BecomePartnerPageProps = {
@@ -25,7 +28,9 @@ type BecomePartnerPageProps = {
 
 export default function BecomePartnerPage({ params }: BecomePartnerPageProps) {
   const t = useTranslations('web.app.partner');
+  const pathname = usePathname();
   const { isLoaded, getToken } = useAuth();
+  const [profile, setProfile] = useState<MeResponse | null>(null);
   const [locale, setLocale] = useState<SupportedLocale>(routing.defaultLocale);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -45,6 +50,7 @@ export default function BecomePartnerPage({ params }: BecomePartnerPageProps) {
     const token = await getToken();
     if (!token) return;
     const [me, app] = await Promise.all([getMe(token), getCompanyPartnerApplication(token)]);
+    setProfile(me);
     if (me?.phone) setContactPhone((prev) => prev || me.phone || '');
     setApplication(app);
     if (app?.companyName) setCompanyName((prev) => prev || app.companyName);
@@ -117,12 +123,21 @@ export default function BecomePartnerPage({ params }: BecomePartnerPageProps) {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader locale={locale} />
-      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
-        <Link href={`/${locale}/app`} className="text-sm font-semibold text-brand hover:underline">
+      {profile ? (
+        <DashboardNav
+          locale={locale}
+          roles={profile.roles}
+          hasTaxiProfile={profile.hasTaxiProfile}
+          hasDriverProfile={profile.hasDriverProfile}
+          active={resolveDashboardNavKey(pathname, null, null, 'off')}
+        />
+      ) : null}
+      <main className={dashboardShellClass}>
+        <Link href={`/${locale}/app`} className="text-sm font-semibold text-ink underline-offset-2 hover:underline">
           ← {t('backDashboard')}
         </Link>
-        <h1 className="mt-4 text-2xl font-black text-foreground">{t('title')}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t('subtitle')}</p>
+        <h1 className={`mt-4 ${dashboardTitleClass}`}>{t('title')}</h1>
+        <p className={dashboardLeadClass}>{t('subtitle')}</p>
 
         <section className="mt-8">
           <h2 className="text-sm font-bold uppercase tracking-wide text-foreground">{t('beforeYouApply')}</h2>

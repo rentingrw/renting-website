@@ -45,7 +45,7 @@ export function ProfileHeader({
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
               <h1 className="text-2xl font-black md:text-3xl">{name}</h1>
               {bookedNow ? (
-                <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-950">
+                <span className="rounded-full bg-sky-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
                   {t('booked')}
                 </span>
               ) : (

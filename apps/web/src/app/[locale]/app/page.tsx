@@ -43,6 +43,9 @@ import { useStore } from '@/lib/store';
 import { DashboardHeader } from '@/components/web/dashboard-header';
 import {
   DashboardNav,
+  dashboardLeadClass,
+  dashboardShellClass,
+  dashboardTitleClass,
   filterOwnerCars,
   parseCarListingFilter,
   resolveDashboardNavKey,
@@ -191,6 +194,7 @@ export default function AppPage({ params }: AppPageProps) {
   const [notifications, setNotifications] = useState<string[]>([]);
   const [listingWizardOpen, setListingWizardOpen] = useState(false);
   const [editingCar, setEditingCar] = useState<OwnerCar | null>(null);
+  const listingSaveIdRef = useRef<string | null>(null);
   const storeLocale = useStore((state) => state.locale);
   const storeSetLocale = useStore((state) => state.setLocale);
   const tokenRef = useRef<string | null>(null); // socket only; API calls always use fresh getToken()
@@ -392,6 +396,19 @@ export default function AppPage({ params }: AppPageProps) {
     setActiveSection('overview');
   }, [profile, sectionFromQuery]);
 
+  const openedEditCarRef = useRef<string | null>(null);
+  useEffect(() => {
+    const editCar = searchParams.get('editCar');
+    if (!editCar || openedEditCarRef.current === editCar) return;
+    const car = cars.find((item) => item.id === editCar);
+    if (!car) return;
+    openedEditCarRef.current = editCar;
+    setEditingCar(car);
+    listingSaveIdRef.current = car.id;
+    setActiveSection('cars');
+    setListingWizardOpen(true);
+  }, [cars, searchParams]);
+
   function goToDashboardSection(section: DashboardSection) {
     const next = new URLSearchParams(searchParams.toString());
     next.set('section', section);
@@ -552,17 +569,19 @@ export default function AppPage({ params }: AppPageProps) {
   }
 
   async function handleListingSubmit(payload: CarListingPayload, publishNow: boolean) {
-    await withToken(async (token) => {
-      const listing = editingCar
-        ? await updateCarListing(token, editingCar.id, payload)
-        : await createCarListing(token, payload);
-      if (publishNow) {
-        await publishCar(token, listing.id);
-      }
-      setListingWizardOpen(false);
-      setEditingCar(null);
-      await loadDashboardData(token);
-    });
+    const token = await getToken();
+    if (!token) {
+      throw new Error('Please sign in again.');
+    }
+    const existingId = listingSaveIdRef.current;
+    const listing = existingId
+      ? await updateCarListing(token, existingId, payload)
+      : await createCarListing(token, payload);
+    listingSaveIdRef.current = listing.id;
+    if (publishNow) {
+      await publishCar(token, listing.id);
+    }
+    await loadDashboardData(token);
   }
 
   if (loading) {
@@ -571,9 +590,9 @@ export default function AppPage({ params }: AppPageProps) {
 
   if (needsOnboarding) {
     return (
-      <main className="mx-auto max-w-3xl p-8">
-        <h1 className="text-3xl font-bold text-foreground">Complete onboarding</h1>
-        <p className="mt-3 text-muted-foreground">
+      <main className={dashboardShellClass}>
+        <h1 className={dashboardTitleClass}>Complete onboarding</h1>
+        <p className="mt-2 max-w-lg text-sm text-muted-foreground">
           Finish account setup to enter the app. You can become a hoster, driver, or taxi driver later from the menu.
         </p>
         {error ? <p className="mt-4 text-sm text-red-600">{error}</p> : null}
@@ -581,7 +600,7 @@ export default function AppPage({ params }: AppPageProps) {
           type="button"
           onClick={handleCompleteOnboarding}
           disabled={syncingProfile}
-          className="mt-6 rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-60"
+          className="mt-6 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-brand-bright disabled:opacity-60"
         >
           {syncingProfile ? 'Completing...' : 'Continue'}
         </button>
@@ -618,13 +637,13 @@ export default function AppPage({ params }: AppPageProps) {
         />
       ) : null}
 
-      <main className="mx-auto w-full max-w-5xl space-y-5 p-4 md:p-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <main className={`${dashboardShellClass} space-y-6`}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground md:text-2xl">
+            <h1 className={dashboardTitleClass}>
               {t('app.welcome')}, {profile?.fullName?.split(' ')[0] ?? 'there'}
             </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <p className={dashboardLeadClass}>
               {activeSection === 'overview'
                 ? t('app.overview.subtitle')
                 : activeSection === 'cars' && isCarOwner
@@ -641,6 +660,7 @@ export default function AppPage({ params }: AppPageProps) {
               className="shrink-0"
               onClick={() => {
                 setEditingCar(null);
+                listingSaveIdRef.current = null;
                 setListingWizardOpen(true);
               }}
             >
@@ -669,6 +689,7 @@ export default function AppPage({ params }: AppPageProps) {
             isCarOwner
               ? () => {
                   setEditingCar(null);
+                  listingSaveIdRef.current = null;
                   setListingWizardOpen(true);
                 }
               : undefined
@@ -700,8 +721,8 @@ export default function AppPage({ params }: AppPageProps) {
                 <Link
                   key={filter}
                   href={href}
-                  className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
-                    active ? 'bg-brand text-white' : 'bg-muted text-muted-foreground hover:text-foreground'
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                    active ? 'border-ink bg-ink text-white' : 'border-border bg-white text-foreground/80 hover:border-foreground/30'
                   }`}
                 >
                   {label}
@@ -720,6 +741,7 @@ export default function AppPage({ params }: AppPageProps) {
                   size="sm"
                   onClick={() => {
                     setEditingCar(null);
+                    listingSaveIdRef.current = null;
                     setListingWizardOpen(true);
                   }}
                 >
@@ -744,6 +766,7 @@ export default function AppPage({ params }: AppPageProps) {
               canPickMarketplaceStatus={canPickMarketplaceStatus}
               onEdit={(car) => {
                 setEditingCar(car);
+                listingSaveIdRef.current = car.id;
                 setListingWizardOpen(true);
               }}
               onStatusChange={(car, next) => void changeCarMarketplaceStatus(car, next)}
@@ -755,10 +778,9 @@ export default function AppPage({ params }: AppPageProps) {
 
       {activeSection === 'bookings' ? (
         <section className="space-y-3">
-          <h2 className="text-lg font-black text-foreground">{t('app.bookings.title')}</h2>
           {bookings.length === 0 ? (
-            <div className="rounded-md border-2 border-border bg-card py-16 text-center">
-              <p className="text-sm font-medium text-muted-foreground">{t('app.bookings.empty')}</p>
+            <div className="rounded-2xl border border-dashed border-border bg-white px-4 py-14 text-center">
+              <p className="text-sm text-muted-foreground">{t('app.bookings.empty')}</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -767,14 +789,12 @@ export default function AppPage({ params }: AppPageProps) {
                 const isExpanded = selectedBookingKey === booking.key;
                 const statusColors =
                   isClosedBookingStatus(booking.status)
-                    ? 'border-border bg-muted text-muted-foreground'
-                    : booking.status === 'active'
-                      ? 'border-brand/25 bg-brand-soft text-brand'
-                      : booking.status === 'confirmed'
-                        ? 'border-brand/20 bg-brand-soft text-brand-strong'
-                        : booking.status === 'pending'
-                          ? 'border-amber-200 bg-amber-50 text-amber-700'
-                          : 'border-border bg-neutral-50 text-muted-foreground';
+                    ? 'bg-muted text-muted-foreground'
+                    : booking.status === 'active' || booking.status === 'confirmed'
+                      ? 'bg-sky-600 text-white'
+                      : booking.status === 'pending'
+                        ? 'bg-amber-50 text-amber-800'
+                        : 'bg-muted text-muted-foreground';
                 const counterpartyLabel = booking.youAre === 'renter'
                   ? (booking.bookingType === 'driver' ? t('app.bookings.driver') : t('app.bookings.owner'))
                   : t('app.bookings.renter');
@@ -782,8 +802,8 @@ export default function AppPage({ params }: AppPageProps) {
                 return (
                   <div
                     key={booking.key}
-                    className={`overflow-hidden rounded-md border-2 bg-card transition-all ${
-                      isExpanded ? 'border-brand shadow-brutal-xs' : 'border-border hover:border-neutral-400'
+                    className={`overflow-hidden rounded-2xl border bg-white transition ${
+                      isExpanded ? 'border-ink shadow-soft-sm' : 'border-border/70 hover:border-foreground/20'
                     }`}
                   >
                     {/* Compact row */}
@@ -792,13 +812,13 @@ export default function AppPage({ params }: AppPageProps) {
                       onClick={() => setSelectedBookingKey(isExpanded ? null : booking.key)}
                       className="flex w-full items-center gap-4 p-4 text-left"
                     >
-                      <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded border-2 border-border bg-muted">
+                      <div className="relative h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-muted">
                         <MediaImage src={imgSrc} alt="" fill sizes="96px" className="object-cover" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <p className="truncate font-black text-foreground">{booking.title}</p>
-                          <span className={`shrink-0 rounded border px-2 py-0.5 text-xs font-bold capitalize ${statusColors}`}>
+                          <p className="truncate text-sm font-bold text-ink">{booking.title}</p>
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${statusColors}`}>
                             {statusLabel}
                           </span>
                         </div>
@@ -808,7 +828,7 @@ export default function AppPage({ params }: AppPageProps) {
                         <p className="mt-0.5 text-xs font-semibold text-muted-foreground">
                           {counterpartyLabel}: <span className="text-foreground">{booking.counterpartyName}</span>
                           <span className="mx-2 text-neutral-300">·</span>
-                          <span className="font-black text-brand">{formatCurrencyRwf(booking.amountRwf)}</span>
+                          <span className="font-semibold text-ink">{formatCurrencyRwf(booking.amountRwf)}</span>
                         </p>
                       </div>
                       <div className={`shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}`}>
@@ -820,22 +840,22 @@ export default function AppPage({ params }: AppPageProps) {
 
                     {/* Expanded detail panel */}
                     {isExpanded && (
-                      <div className="border-t-2 border-neutral-100 bg-neutral-50 px-4 py-4">
+                      <div className="border-t border-border bg-[#f6f4ef] px-4 py-4">
                         <div className="grid gap-4 sm:grid-cols-2">
                           <div className="space-y-2">
-                            <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Booking Details</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Booking details</p>
                             <div className="space-y-1 text-sm">
                               <p className="font-medium text-muted-foreground">
-                                <span className="font-black text-foreground">Start:</span>{' '}
+                                <span className="font-semibold text-ink">Start:</span>{' '}
                                 {new Date(booking.startAt).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
                               </p>
                               <p className="font-medium text-muted-foreground">
-                                <span className="font-black text-foreground">End:</span>{' '}
+                                <span className="font-semibold text-ink">End:</span>{' '}
                                 {new Date(booking.endAt).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
                               </p>
                               <p className="font-medium text-muted-foreground">
-                                <span className="font-black text-foreground">Amount:</span>{' '}
-                                <span className="text-brand">{formatCurrencyRwf(booking.amountRwf)}</span>
+                                <span className="font-semibold text-ink">Amount:</span>{' '}
+                                <span className="font-semibold text-ink">{formatCurrencyRwf(booking.amountRwf)}</span>
                               </p>
                               {booking.status === 'pending' && (
                                 <p className="font-medium text-amber-700">
@@ -844,7 +864,7 @@ export default function AppPage({ params }: AppPageProps) {
                               )}
                               {booking.youAre === 'renter' && booking.counterpartyPhone && (booking.status === 'confirmed' || booking.status === 'active') && (
                                 <p className="font-medium text-muted-foreground">
-                                  <span className="font-black text-foreground">{t('app.booking.providerContact')}:</span>{' '}
+                                  <span className="font-semibold text-ink">{t('app.booking.providerContact')}:</span>{' '}
                                   <a href={`tel:${booking.counterpartyPhone.replace(/\s/g, '')}`} className="text-brand">
                                     {booking.counterpartyName} · {booking.counterpartyPhone}
                                   </a>
@@ -866,15 +886,15 @@ export default function AppPage({ params }: AppPageProps) {
                             </div>
                           </div>
                           <div className="space-y-2">
-                            <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Actions</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Actions</p>
                             <div className="flex flex-wrap gap-2">
                               {booking.canMarkComplete && (
-                                <button type="button" onClick={() => runBookingAction('complete')} className="rounded border-2 border-border bg-card px-3 py-1.5 text-xs font-black text-foreground hover:bg-muted">
+                                <button type="button" onClick={() => runBookingAction('complete')} className="rounded-full border border-border bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-muted">
                                   {t('app.actions.markComplete')}
                                 </button>
                               )}
                               {booking.canFlagIssue && (
-                                <button type="button" onClick={() => runBookingAction('flag')} className="rounded border-2 border-border bg-card px-3 py-1.5 text-xs font-black text-foreground hover:bg-muted">
+                                <button type="button" onClick={() => runBookingAction('flag')} className="rounded-full border border-border bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-muted">
                                   {t('app.actions.flagIssue')}
                                 </button>
                               )}
@@ -904,10 +924,11 @@ export default function AppPage({ params }: AppPageProps) {
           setListingWizardOpen(open);
           if (!open) {
             setEditingCar(null);
+            listingSaveIdRef.current = null;
           }
         }}
         initialCar={editingCar}
-        
+        existingListings={cars}
         onSubmit={handleListingSubmit}
         getToken={async () => (await getToken()) ?? null}
       />

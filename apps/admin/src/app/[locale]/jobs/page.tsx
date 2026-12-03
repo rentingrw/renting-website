@@ -234,7 +234,7 @@ export default function AdminJobsPage() {
           >
             {label}
             {id === 'applications' && applicationsTotal > 0 ? (
-              <span className="ml-1.5 rounded-full bg-sun px-1.5 py-0.5 text-[10px] font-black text-ink">
+              <span className="ml-1.5 rounded-full bg-sun px-1.5 py-0.5 text-[10px] font-bold text-ink">
                 {applicationsTotal}
               </span>
             ) : null}
@@ -248,11 +248,13 @@ export default function AdminJobsPage() {
         <>
           <div className={adminPanel}>
             <div className={adminPanelHeader}>
-              <h2 className="font-black text-ink">{editingId ? 'Edit job' : 'Add a job'}</h2>
+              <h2 className="font-bold text-ink">{editingId ? 'Edit job' : 'Add a job'}</h2>
             </div>
             <div className={`${adminPanelBody} space-y-4`}>
               <div>
-                <label className="mb-1 block text-xs font-black uppercase tracking-widest text-muted-foreground">Title</label>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                  Title
+                </label>
                 <input
                   className={adminInput}
                   value={form.title}
@@ -262,43 +264,57 @@ export default function AdminJobsPage() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-black uppercase tracking-widest text-muted-foreground">Type</label>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                    Type
+                  </label>
                   <input
                     className={adminInput}
                     value={form.employmentType}
-                    onChange={(event) => setForm((prev) => ({ ...prev, employmentType: event.target.value }))}
+                    onChange={(event) =>
+                      setForm((prev) => ({ ...prev, employmentType: event.target.value }))
+                    }
                     placeholder="Full-time"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-black uppercase tracking-widest text-muted-foreground">Location</label>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                    Location
+                  </label>
                   <input
                     className={adminInput}
                     value={form.location}
-                    onChange={(event) => setForm((prev) => ({ ...prev, location: event.target.value }))}
+                    onChange={(event) =>
+                      setForm((prev) => ({ ...prev, location: event.target.value }))
+                    }
                     placeholder="Kigali, Rwanda"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-black uppercase tracking-widest text-muted-foreground">Description</label>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                  Description
+                </label>
                 <textarea
                   rows={4}
                   className={`${adminInput} resize-y`}
                   value={form.description}
-                  onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
+                  onChange={(event) =>
+                    setForm((prev) => ({ ...prev, description: event.target.value }))
+                  }
                   placeholder="What the person will do, and what you are looking for."
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-black uppercase tracking-widest text-muted-foreground">
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">
                   External apply link (optional)
                 </label>
                 <input
                   type="url"
                   className={adminInput}
                   value={form.externalApplyUrl}
-                  onChange={(event) => setForm((prev) => ({ ...prev, externalApplyUrl: event.target.value }))}
+                  onChange={(event) =>
+                    setForm((prev) => ({ ...prev, externalApplyUrl: event.target.value }))
+                  }
                   placeholder="https://forms.google.com/… or LinkedIn, etc."
                 />
                 <p className="mt-1 text-xs font-medium text-muted-foreground">
@@ -306,30 +322,40 @@ export default function AdminJobsPage() {
                 </p>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-black uppercase tracking-widest text-muted-foreground">
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">
                   Application deadline (optional)
                 </label>
                 <input
                   type="datetime-local"
                   className={adminInput}
                   value={form.applicationDeadline}
-                  onChange={(event) => setForm((prev) => ({ ...prev, applicationDeadline: event.target.value }))}
+                  onChange={(event) =>
+                    setForm((prev) => ({ ...prev, applicationDeadline: event.target.value }))
+                  }
                 />
                 <p className="mt-1 text-xs font-medium text-muted-foreground">
-                  After this time the role is hidden on the site and applications close. Leave empty for no deadline.
+                  After this time the role is hidden on the site and applications close. Leave empty
+                  for no deadline.
                 </p>
               </div>
               <label className="flex items-center gap-2 text-sm font-bold text-ink/80">
                 <input
                   type="checkbox"
                   checked={form.isActive}
-                  onChange={(event) => setForm((prev) => ({ ...prev, isActive: event.target.checked }))}
+                  onChange={(event) =>
+                    setForm((prev) => ({ ...prev, isActive: event.target.checked }))
+                  }
                   className="h-4 w-4 rounded border-border"
                 />
                 Visible on the website
               </label>
               <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={() => void onSave()} disabled={saving || !canSave} className={adminBtnPrimary}>
+                <button
+                  type="button"
+                  onClick={() => void onSave()}
+                  disabled={saving || !canSave}
+                  className={adminBtnPrimary}
+                >
                   {saving ? 'Saving…' : editingId ? 'Update job' : 'Publish job'}
                 </button>
                 {editingId ? (
@@ -343,22 +369,29 @@ export default function AdminJobsPage() {
 
           <div className={adminPanel}>
             <div className={adminPanelHeader}>
-              <h2 className="font-black text-ink">Published roles</h2>
+              <h2 className="font-bold text-ink">Published roles</h2>
             </div>
             {loading ? (
-              <p className="px-5 py-10 text-center text-sm font-semibold text-muted-foreground">Loading…</p>
+              <p className="px-5 py-10 text-center text-sm font-semibold text-muted-foreground">
+                Loading…
+              </p>
             ) : items.length === 0 ? (
-              <p className="px-5 py-10 text-center text-sm font-semibold text-muted-foreground">No jobs yet. Add one above.</p>
+              <p className="px-5 py-10 text-center text-sm font-semibold text-muted-foreground">
+                No jobs yet. Add one above.
+              </p>
             ) : (
               <div className="divide-y divide-border">
                 {items.map((item) => (
-                  <div key={item.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
+                  <div
+                    key={item.id}
+                    className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5"
+                  >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className={item.isActive ? adminBadgeLive : adminBadgeMuted}>
                           {item.isActive ? 'Live' : 'Hidden'}
                         </span>
-                        <p className="font-black text-ink">{item.title}</p>
+                        <p className="font-bold text-ink">{item.title}</p>
                       </div>
                       <p className="mt-1 text-xs font-bold text-muted-foreground">
                         {item.employmentType} · {item.location}
@@ -369,7 +402,9 @@ export default function AdminJobsPage() {
                           ? ` · Apply by ${formatWhen(item.applicationDeadline)}`
                           : ' · No deadline'}
                       </p>
-                      <p className="mt-2 line-clamp-2 text-sm font-medium text-muted-foreground">{item.description}</p>
+                      <p className="mt-2 line-clamp-2 text-sm font-medium text-muted-foreground">
+                        {item.description}
+                      </p>
                       {item.externalApplyUrl ? (
                         <a
                           href={item.externalApplyUrl}
@@ -382,10 +417,18 @@ export default function AdminJobsPage() {
                       ) : null}
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-2">
-                      <button type="button" onClick={() => void onToggle(item)} className={adminBtnGhost}>
+                      <button
+                        type="button"
+                        onClick={() => void onToggle(item)}
+                        className={adminBtnGhost}
+                      >
                         {item.isActive ? 'Hide' : 'Show'}
                       </button>
-                      <button type="button" onClick={() => startEdit(item)} className={adminBtnGhost}>
+                      <button
+                        type="button"
+                        onClick={() => startEdit(item)}
+                        className={adminBtnGhost}
+                      >
                         Edit
                       </button>
                       <button
@@ -399,7 +442,11 @@ export default function AdminJobsPage() {
                       >
                         Applications
                       </button>
-                      <button type="button" onClick={() => void onDelete(item.id)} className={adminBtnDanger}>
+                      <button
+                        type="button"
+                        onClick={() => void onDelete(item.id)}
+                        className={adminBtnDanger}
+                      >
                         Delete
                       </button>
                     </div>
@@ -412,7 +459,7 @@ export default function AdminJobsPage() {
       ) : (
         <section className="admin-panel">
           <div className={`${adminPanelHeader} flex flex-wrap items-center justify-between gap-3`}>
-            <h2 className="font-black text-ink">Applications</h2>
+            <h2 className="font-bold text-ink">Applications</h2>
             <div className="flex flex-wrap items-center gap-2">
               <select
                 className={adminSelect}
@@ -429,7 +476,11 @@ export default function AdminJobsPage() {
                   </option>
                 ))}
               </select>
-              <button type="button" className={adminBtnGhost} onClick={() => void loadApplications()}>
+              <button
+                type="button"
+                className={adminBtnGhost}
+                onClick={() => void loadApplications()}
+              >
                 Refresh
               </button>
             </div>
@@ -438,11 +489,21 @@ export default function AdminJobsPage() {
             <table className="min-w-full text-left text-sm">
               <thead>
                 <tr className={adminTableHead}>
-                  <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">When</th>
-                  <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">Role</th>
-                  <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">Applicant</th>
-                  <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">Contact</th>
-                  <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">Message</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                    When
+                  </th>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                    Role
+                  </th>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                    Applicant
+                  </th>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                    Contact
+                  </th>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                    Message
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -450,13 +511,19 @@ export default function AdminJobsPage() {
                   Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={5} />)
                 ) : applications.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center font-semibold text-muted-foreground">
+                    <td
+                      colSpan={5}
+                      className="px-4 py-10 text-center font-semibold text-muted-foreground"
+                    >
                       No applications yet.
                     </td>
                   </tr>
                 ) : (
                   applications.map((row) => (
-                    <tr key={row.id} className="border-t border-border align-top hover:bg-brand-soft/50">
+                    <tr
+                      key={row.id}
+                      className="border-t border-border align-top hover:bg-brand-soft/50"
+                    >
                       <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-muted-foreground">
                         {formatWhen(row.createdAt)}
                       </td>
@@ -468,15 +535,23 @@ export default function AdminJobsPage() {
                       </td>
                       <td className="px-4 py-3 font-bold text-ink">{row.fullName}</td>
                       <td className="px-4 py-3 text-xs font-semibold">
-                        <a href={`mailto:${row.email}`} className="block text-brand hover:underline">
+                        <a
+                          href={`mailto:${row.email}`}
+                          className="block text-brand hover:underline"
+                        >
                           {row.email}
                         </a>
-                        <a href={`tel:${row.phone.replace(/\s/g, '')}`} className="mt-1 block text-muted-foreground hover:text-ink">
+                        <a
+                          href={`tel:${row.phone.replace(/\s/g, '')}`}
+                          className="mt-1 block text-muted-foreground hover:text-ink"
+                        >
                           {row.phone}
                         </a>
                       </td>
                       <td className="max-w-md px-4 py-3">
-                        <p className="whitespace-pre-wrap text-sm font-medium text-muted-foreground">{row.message}</p>
+                        <p className="whitespace-pre-wrap text-sm font-medium text-muted-foreground">
+                          {row.message}
+                        </p>
                       </td>
                     </tr>
                   ))

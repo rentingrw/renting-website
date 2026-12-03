@@ -22,7 +22,7 @@ import {
 import { DRIVER_PROFILE_API_DEFAULTS, defaultPrimaryCity } from '@/lib/driver-profile-defaults';
 import { useTranslations } from 'next-intl';
 import { CheckCircle2 } from 'lucide-react';
-import { DashboardNav, resolveDashboardNavKey } from '@/components/web/dashboard-nav';
+import { DashboardNav, dashboardLeadClass, dashboardShellClass, dashboardTitleClass, resolveDashboardNavKey } from '@/components/web/dashboard-nav';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -214,7 +214,7 @@ export default function DriverProfilePage({ params }: DriverProfilePageProps) {
   }
 
   const inputClass = 'w-full rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none';
-  const labelClass = 'mb-1.5 block text-xs font-black uppercase tracking-widest text-muted-foreground';
+  const labelClass = 'mb-1.5 block text-xs font-medium text-muted-foreground';
 
   return (
     <div className="min-h-screen bg-background">
@@ -234,12 +234,12 @@ export default function DriverProfilePage({ params }: DriverProfilePageProps) {
         />
       ) : null}
 
-      <main className="mx-auto max-w-3xl px-4 py-8 md:px-8">
-        <div className="mb-6">
-          <h1 className="text-2xl font-black text-foreground">
-            {existing ? 'Update Driver Profile' : 'Create Driver Profile'}
+      <main className={dashboardShellClass}>
+        <div className="mb-6 max-w-3xl">
+          <h1 className={dashboardTitleClass}>
+            {existing ? 'Driver profile' : 'Create driver profile'}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className={dashboardLeadClass}>
             {existing
               ? 'Your profile is live. Update any details below.'
               : 'Set up your profile so customers can find and book you.'}
@@ -247,7 +247,7 @@ export default function DriverProfilePage({ params }: DriverProfilePageProps) {
         </div>
 
         {existing && existing.status === 'approved' ? (
-          <div className="mb-6 rounded-xl border border-border bg-card p-4">
+          <div className="mb-6 max-w-3xl rounded-2xl border border-border/70 bg-white p-4">
             <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{tVis('sectionTitle')}</p>
             <p className="mt-1 text-xs text-muted-foreground">{tVis('hint')}</p>
             <div className="mt-3">
@@ -266,7 +266,7 @@ export default function DriverProfilePage({ params }: DriverProfilePageProps) {
             ))}
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-card">
+          <form onSubmit={handleSubmit} className="max-w-3xl space-y-6 rounded-2xl border border-border/70 bg-white p-5 sm:p-6">
             {saved && (
               <div className="flex items-center gap-2 rounded border-2 border-brand bg-brand-soft px-4 py-3">
                 <CheckCircle2 className="h-4 w-4 text-brand" />
@@ -355,10 +355,10 @@ export default function DriverProfilePage({ params }: DriverProfilePageProps) {
                     key={mode}
                     type="button"
                     onClick={() => toggleArrayItem(availabilityModes, mode, setAvailabilityModes)}
-                    className={`rounded border-2 px-3 py-1.5 text-sm font-bold transition-all ${
+                    className={`rounded-full border px-3 py-1 text-sm font-medium transition ${
                       availabilityModes.includes(mode)
-                        ? 'border-brand bg-brand text-white'
-                        : 'border-neutral-300 bg-card text-muted-foreground hover:border-border'
+                        ? 'border-ink bg-ink text-white'
+                        : 'border-border bg-white text-foreground/80 hover:border-foreground/30'
                     }`}
                   >
                     {mode}
@@ -376,10 +376,10 @@ export default function DriverProfilePage({ params }: DriverProfilePageProps) {
                     key={cap}
                     type="button"
                     onClick={() => setDrivingCapability(cap)}
-                    className={`rounded border-2 px-3 py-1.5 text-sm font-bold transition-all ${
+                    className={`rounded-full border px-3 py-1 text-sm font-medium transition ${
                       drivingCapability === cap
-                        ? 'border-brand bg-brand text-white'
-                        : 'border-neutral-300 bg-card text-muted-foreground hover:border-border'
+                        ? 'border-ink bg-ink text-white'
+                        : 'border-border bg-white text-foreground/80 hover:border-foreground/30'
                     }`}
                   >
                     {cap}
@@ -397,10 +397,10 @@ export default function DriverProfilePage({ params }: DriverProfilePageProps) {
                     key={lc}
                     type="button"
                     onClick={() => toggleArrayItem(licenseCategories, lc, setLicenseCategories)}
-                    className={`h-10 w-10 rounded border-2 text-sm font-black transition-all ${
+                    className={`h-9 w-9 rounded-full border text-sm font-semibold transition ${
                       licenseCategories.includes(lc)
-                        ? 'border-brand bg-brand text-white'
-                        : 'border-neutral-300 bg-card text-muted-foreground hover:border-border'
+                        ? 'border-ink bg-ink text-white'
+                        : 'border-border bg-white text-foreground/80 hover:border-foreground/30'
                     }`}
                   >
                     {lc}
@@ -425,10 +425,10 @@ export default function DriverProfilePage({ params }: DriverProfilePageProps) {
                         setLanguages([...languages, value]);
                       }
                     }}
-                    className={`rounded border-2 px-3 py-1.5 text-sm font-bold transition-all ${
+                    className={`rounded-full border px-3 py-1 text-sm font-medium transition ${
                       languages.includes(value)
-                        ? 'border-brand bg-brand text-white'
-                        : 'border-neutral-300 bg-card text-muted-foreground hover:border-border'
+                        ? 'border-ink bg-ink text-white'
+                        : 'border-border bg-white text-foreground/80 hover:border-foreground/30'
                     }`}
                   >
                     {label}
@@ -454,7 +454,7 @@ export default function DriverProfilePage({ params }: DriverProfilePageProps) {
             <button
               type="submit"
               disabled={saving}
-              className="w-full rounded border-2 border-brand-strong bg-brand py-3.5 text-sm font-black uppercase tracking-wide text-white shadow-brutal-sky-sm transition-all hover:translate-x-px hover:translate-y-px hover:bg-brand-hover hover:shadow-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-full bg-ink py-2.5 text-sm font-semibold text-white hover:bg-brand-bright disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? 'Saving...' : existing ? 'Update Driver Profile' : 'Create Driver Profile'}
             </button>

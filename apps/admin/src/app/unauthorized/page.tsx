@@ -14,19 +14,15 @@ export default function UnauthorizedPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background bg-hills p-6">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background p-6">
       <div className="admin-panel w-full max-w-md p-8 text-center">
         <img src="/logo.png" alt="renting.rw" className="mx-auto h-14 w-14" />
-        <h1 className="mt-2 text-3xl font-black tracking-tight text-ink">Access denied</h1>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Access denied</h1>
         <p className="mt-3 text-sm font-medium text-muted-foreground">
           This account does not have admin permissions for the marketplace console.
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            className={adminBtnSecondary}
-          >
+          <button type="button" onClick={() => void handleSignOut()} className={adminBtnSecondary}>
             Sign out
           </button>
           <Link

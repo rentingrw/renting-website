@@ -1,17 +1,17 @@
 'use client';
 
+import { Car, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { AppHeader } from '@/components/web/app-header';
 import { AddressInput } from '@/components/web/address-input';
 import { FavoriteButton, useFavoriteIds } from '@/components/web/favorite-button';
 import { InitialsAvatar } from '@/components/web/initials-avatar';
 import { MediaImage } from '@/components/web/media-image';
-import { DriverListingCard } from '@/components/web/driver-listing-card';
 import { ShareMenu } from '@/components/web/share-menu';
 import { isSupportedLocale, routing, type SupportedLocale } from '@/i18n/routing';
 import {
@@ -23,8 +23,7 @@ import {
   type SearchType,
   type VehicleType,
 } from '@/lib/api';
-import { carListingSubtitleParts } from '@/lib/car-service-type';
-import { SearchFilterBar } from '@/components/web/search-filter-bar';
+import { formatCarListingServiceLabel } from '@/lib/car-service-type';
 import { formatSearchCarDailyPrice } from '@/lib/car-listing-price';
 import { formatCurrencyRwf, formatRange } from '@/lib/format';
 
@@ -33,8 +32,8 @@ const SearchResultsMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full min-h-[400px] items-center justify-center border-l-2 border-border bg-muted">
-        <span className="text-sm font-semibold text-muted-foreground">Loading map…</span>
+      <div className="absolute inset-0 flex items-center justify-center bg-muted text-sm text-muted-foreground">
+        Loading map…
       </div>
     ),
   },
@@ -44,10 +43,13 @@ type SearchPageProps = {
   params: Promise<{ locale: string }>;
 };
 
+type ListingSort = 'price_asc' | 'price_desc' | '';
+
 const VEHICLE_TYPES: VehicleType[] = ['suv', 'sedan', 'hatchback', 'pickup', 'van', 'truck'];
-const VEHICLE_TYPE_LABELS: Record<string, string> = { suv: 'SUV', sedan: 'Sedan', hatchback: 'Hatchback', pickup: 'Pickup', van: 'Van', truck: 'Truck' };
+const VEHICLE_TYPE_LABELS: Record<string, string> = {
+  suv: 'SUV', sedan: 'Sedan', hatchback: 'Hatchback', pickup: 'Pickup', van: 'Van', truck: 'Truck',
+};
 const DRIVER_CATEGORIES: DriverCategory[] = ['city', 'outstation', 'airport', 'chauffeur', 'tour_guide', 'delivery'];
-const CATEGORY_LABELS: Record<string, string> = { city: 'City', outstation: 'Outstation', airport: 'Airport', chauffeur: 'Chauffeur', tour_guide: 'Tour Guide', delivery: 'Delivery' };
 const PAGE_SIZE = 20;
 
 function parseCoordinate(value: string | null): number | null {
@@ -56,41 +58,36 @@ function parseCoordinate(value: string | null): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function isSearchType(value: string | null): value is SearchType {
+  return value === 'all' || value === 'cars' || value === 'drivers' || value === 'taxis';
+}
+
 function ResultSkeleton() {
   return (
-    <div className="flex animate-pulse gap-3 rounded-xl border border-white/10 bg-white/10 p-3">
-      <div className="h-16 w-24 shrink-0 rounded bg-white/10" />
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="h-4 w-3/4 rounded bg-white/10" />
-        <div className="h-3 w-1/2 rounded bg-white/10" />
-        <div className="h-4 w-24 rounded bg-white/10" />
+    <div className="flex animate-pulse gap-3 rounded-2xl border border-border bg-white p-2.5">
+      <div className="h-14 w-[4.5rem] shrink-0 rounded-xl bg-muted" />
+      <div className="min-w-0 flex-1 space-y-2 py-1">
+        <div className="h-3.5 w-3/4 rounded bg-muted" />
+        <div className="h-3 w-1/2 rounded bg-muted" />
+        <div className="h-3.5 w-24 rounded bg-muted" />
       </div>
     </div>
   );
 }
 
-function panelChip(active: boolean) {
-  return `rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-    active
-      ? 'border-white bg-white text-ink'
-      : 'border-white/20 bg-white/10 text-white/85 hover:bg-white/15'
-  }`;
-}
-
 export default function SearchPage({ params }: SearchPageProps) {
   const t = useTranslations('web');
   const searchParams = useSearchParams();
-  const initialLatitude = parseCoordinate(searchParams.get('latitude'));
-  const initialLongitude = parseCoordinate(searchParams.get('longitude'));
   const [locale, setLocale] = useState<SupportedLocale>(routing.defaultLocale);
-  const [type, setType] = useState<SearchType>((searchParams.get('type') as SearchType) ?? 'all');
+  const [type, setType] = useState<SearchType>(isSearchType(searchParams.get('type')) ? searchParams.get('type') as SearchType : 'all');
   const [location, setLocation] = useState(searchParams.get('location') ?? '');
-  const [latitude, setLatitude] = useState<number | null>(initialLatitude);
-  const [longitude, setLongitude] = useState<number | null>(initialLongitude);
+  const [latitude, setLatitude] = useState<number | null>(parseCoordinate(searchParams.get('latitude')));
+  const [longitude, setLongitude] = useState<number | null>(parseCoordinate(searchParams.get('longitude')));
   const [from, setFrom] = useState(searchParams.get('from') ?? '');
   const [to, setTo] = useState(searchParams.get('to') ?? '');
   const [vehicleType, setVehicleType] = useState<VehicleType | ''>('');
   const [driverCategory, setDriverCategory] = useState<DriverCategory | ''>('');
+  const [sort, setSort] = useState<ListingSort>('');
   const [cars, setCars] = useState<SearchCar[]>([]);
   const [drivers, setDrivers] = useState<SearchDriver[]>([]);
   const [taxis, setTaxis] = useState<SearchTaxi[]>([]);
@@ -107,6 +104,10 @@ export default function SearchPage({ params }: SearchPageProps) {
   const carFavorites = useFavoriteIds('car');
   const driverFavorites = useFavoriteIds('driver');
 
+  const showCars = type === 'all' || type === 'cars';
+  const showDrivers = type === 'all' || type === 'drivers';
+  const showTaxis = type === 'all' || type === 'taxis';
+
   useEffect(() => {
     let cancelled = false;
     async function resolveParams() {
@@ -118,23 +119,40 @@ export default function SearchPage({ params }: SearchPageProps) {
   }, [params]);
 
   useEffect(() => {
+    const nextType = searchParams.get('type');
+    if (isSearchType(nextType)) setType(nextType);
+    setLocation(searchParams.get('location') ?? '');
+    setLatitude(parseCoordinate(searchParams.get('latitude')));
+    setLongitude(parseCoordinate(searchParams.get('longitude')));
+    setFrom(searchParams.get('from') ?? '');
+    setTo(searchParams.get('to') ?? '');
+  }, [searchParams]);
+
+  function searchArgs(nextOffset: number) {
+    return {
+      type,
+      location: location.trim() || undefined,
+      latitude: latitude ?? undefined,
+      longitude: longitude ?? undefined,
+      from: from || undefined,
+      to: to || undefined,
+      vehicleType: showCars ? vehicleType || undefined : undefined,
+      driverCategory: showDrivers ? driverCategory || undefined : undefined,
+      availableNow: availableNow || undefined,
+      sort: sort || undefined,
+      limit: PAGE_SIZE,
+      offset: nextOffset,
+    };
+  }
+
+  useEffect(() => {
     let cancelled = false;
     async function runSearch() {
       setLoading(true);
       setError(null);
       setOffset(0);
       try {
-        const data = await searchMarketplace({
-          type, location: location.trim() || undefined,
-          latitude: latitude ?? undefined,
-          longitude: longitude ?? undefined,
-          from: from || undefined,
-          to: to || undefined,
-          vehicleType: vehicleType || undefined,
-          driverCategory: driverCategory || undefined,
-          availableNow: availableNow || undefined,
-          limit: PAGE_SIZE, offset: 0,
-        });
+        const data = await searchMarketplace(searchArgs(0));
         if (!cancelled) {
           setCars(data.cars);
           setDrivers(data.drivers);
@@ -152,24 +170,16 @@ export default function SearchPage({ params }: SearchPageProps) {
     }
     runSearch();
     return () => { cancelled = true; };
-  }, [availableNow, driverCategory, from, latitude, location, longitude, t, to, type, vehicleType]);
+    // searchArgs closes over the same fields listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availableNow, driverCategory, from, latitude, location, longitude, showCars, showDrivers, sort, t, to, type, vehicleType]);
 
   async function handleLoadMore() {
     const nextOffset = offset + PAGE_SIZE;
     setLoadingMore(true);
     setError(null);
     try {
-      const data = await searchMarketplace({
-        type, location: location.trim() || undefined,
-        latitude: latitude ?? undefined,
-        longitude: longitude ?? undefined,
-        from: from || undefined,
-        to: to || undefined,
-        vehicleType: vehicleType || undefined,
-          driverCategory: driverCategory || undefined,
-          availableNow: availableNow || undefined,
-          limit: PAGE_SIZE, offset: nextOffset,
-      });
+      const data = await searchMarketplace(searchArgs(nextOffset));
       setCars((prev) => [...prev, ...data.cars]);
       setDrivers((prev) => [...prev, ...data.drivers]);
       setTaxis((prev) => [...prev, ...(data.taxis ?? [])]);
@@ -184,22 +194,24 @@ export default function SearchPage({ params }: SearchPageProps) {
     }
   }
 
+  function categoryLabel(category: DriverCategory) {
+    if (category === 'tour_guide') return t('filters.tourGuide');
+    return t(`filters.${category}` as 'filters.city');
+  }
+
   const mergedResults = useMemo(() => {
-    const includeCars = type === 'all' || type === 'cars';
-    const includeDrivers = type === 'all' || type === 'drivers';
-    const includeTaxis = type === 'all' || type === 'taxis';
     return [
-      ...(includeCars ? cars.map((car) => {
+      ...(showCars ? cars.map((car) => {
         const dailyPrice = formatSearchCarDailyPrice(car);
         const priceLabel = dailyPrice ? `${dailyPrice}/day` : null;
         return {
           id: car.id, label: car.title, address: car.locationText, photo: car.photos?.[0] ?? null,
           priceLabel, href: `/${locale}/cars/${car.id}`, kind: 'car' as const,
-          description: carListingSubtitleParts(car.vehicleType, car.serviceType).join(' • '),
+          description: [VEHICLE_TYPE_LABELS[car.vehicleType] ?? car.vehicleType, formatCarListingServiceLabel(car.serviceType)].filter(Boolean).join(' · '),
           latitude: car.pickupLatitude, longitude: car.pickupLongitude,
         };
       }) : []),
-      ...(includeDrivers ? drivers.map((driver) => {
+      ...(showDrivers ? drivers.map((driver) => {
         const priceLabel = driver.dailyRateRwf
           ? formatCurrencyRwf(driver.dailyRateRwf) + '/day'
           : driver.approximateRateRangeRwf
@@ -208,11 +220,11 @@ export default function SearchPage({ params }: SearchPageProps) {
         return {
           id: driver.id, label: driver.fullName, address: driver.primaryCity, photo: driver.profilePhotoUrl ?? null,
           priceLabel, href: `/${locale}/drivers/${driver.id}`, kind: 'driver' as const,
-          description: driver.categories.slice(0, 2).join(' • '),
+          description: driver.categories.slice(0, 2).map((category) => categoryLabel(category as DriverCategory)).join(' · '),
           latitude: driver.primaryCityLatitude, longitude: driver.primaryCityLongitude,
         };
       }) : []),
-      ...(includeTaxis ? taxis.map((taxi) => {
+      ...(showTaxis ? taxis.map((taxi) => {
         const bits = [
           taxi.vehicleType,
           taxi.carModel,
@@ -232,7 +244,12 @@ export default function SearchPage({ params }: SearchPageProps) {
         };
       }) : []),
     ];
-  }, [cars, drivers, locale, taxis, type]);
+  }, [cars, drivers, locale, showCars, showDrivers, showTaxis, t, taxis]);
+
+  useEffect(() => {
+    if (!activePin) return;
+    document.getElementById(`search-result-${activePin}`)?.scrollIntoView({ block: 'nearest' });
+  }, [activePin]);
 
   const tabs: { value: SearchType; label: string }[] = [
     { value: 'all', label: t('tabs.all') },
@@ -250,297 +267,367 @@ export default function SearchPage({ params }: SearchPageProps) {
           ? hasMoreDrivers
           : hasMoreTaxis;
 
+  const appliedFilters: { id: string; label: string; clear: () => void }[] = [];
+  if (availableNow) {
+    appliedFilters.push({ id: 'available', label: t('listing.available'), clear: () => setAvailableNow(false) });
+  }
+  if (showCars && vehicleType) {
+    appliedFilters.push({
+      id: 'vehicle',
+      label: VEHICLE_TYPE_LABELS[vehicleType] ?? vehicleType,
+      clear: () => setVehicleType(''),
+    });
+  }
+  if (showDrivers && driverCategory) {
+    appliedFilters.push({
+      id: 'category',
+      label: categoryLabel(driverCategory),
+      clear: () => setDriverCategory(''),
+    });
+  }
+  if (sort) {
+    appliedFilters.push({
+      id: 'sort',
+      label: sort === 'price_asc' ? t('filters.sortLow') : t('filters.sortHigh'),
+      clear: () => setSort(''),
+    });
+  }
+
+  function clearFilters() {
+    setAvailableNow(false);
+    setVehicleType('');
+    setDriverCategory('');
+    setSort('');
+  }
+
+  function renderCar(car: SearchCar) {
+    const daily = formatSearchCarDailyPrice(car);
+    const booked = Boolean(car.isBookedNow) || car.status === 'booked';
+    return (
+      <ResultRow
+        key={car.id}
+        id={car.id}
+        href={`/${locale}/cars/${car.id}`}
+        title={car.title}
+        meta={[
+          [VEHICLE_TYPE_LABELS[car.vehicleType] ?? car.vehicleType, formatCarListingServiceLabel(car.serviceType)].filter(Boolean).join(' · '),
+          car.locationText,
+        ].filter(Boolean).join(' · ')}
+        price={daily}
+        priceSuffix={daily ? t('listing.perDay') : null}
+        distance={car.distanceMeters != null ? t('search.kmAway', { km: (car.distanceMeters / 1000).toFixed(1) }) : null}
+        booked={booked}
+        bookedLabel={t('listing.booked')}
+        active={activePin === car.id}
+        onActivate={() => setActivePin(car.id)}
+        media={
+          car.photos?.[0] ? (
+            <MediaImage src={car.photos[0]} alt="" fill sizes="72px" className="object-cover" />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center text-muted-foreground">
+              <Car className="h-5 w-5" />
+            </span>
+          )
+        }
+        actions={
+          <>
+            <FavoriteButton
+              kind="car"
+              id={car.id}
+              favorited={carFavorites.ids.has(car.id)}
+              onChanged={(next) => carFavorites.setFavorited(car.id, next)}
+            />
+            <ShareMenu url={`/${locale}/cars/${car.id}`} title={car.title} />
+          </>
+        }
+      />
+    );
+  }
+
+  function renderDriver(driver: SearchDriver) {
+    const price = driver.dailyRateRwf
+      ? formatCurrencyRwf(driver.dailyRateRwf)
+      : driver.approximateRateRangeRwf
+        ? formatRange(driver.approximateRateRangeRwf.daily.min, driver.approximateRateRangeRwf.daily.max)
+        : null;
+    return (
+      <ResultRow
+        key={driver.id}
+        id={driver.id}
+        href={`/${locale}/drivers/${driver.id}`}
+        title={driver.fullName}
+        meta={[
+          driver.categories.slice(0, 2).map((category) => categoryLabel(category as DriverCategory)).join(' · '),
+          driver.primaryCity,
+        ].filter(Boolean).join(' · ')}
+        price={price}
+        priceSuffix={price ? t('listing.perDay') : null}
+        distance={driver.distanceMeters != null ? t('search.kmAway', { km: (driver.distanceMeters / 1000).toFixed(1) }) : null}
+        booked={Boolean(driver.isBookedNow)}
+        bookedLabel={t('listing.booked')}
+        active={activePin === driver.id}
+        onActivate={() => setActivePin(driver.id)}
+        media={
+          <InitialsAvatar name={driver.fullName} src={driver.profilePhotoUrl} size={56} shape="portrait" className="!h-full !w-full !rounded-xl !border-0" />
+        }
+        actions={
+          <>
+            <FavoriteButton
+              kind="driver"
+              id={driver.id}
+              favorited={driverFavorites.ids.has(driver.id)}
+              onChanged={(next) => driverFavorites.setFavorited(driver.id, next)}
+            />
+            <ShareMenu url={`/${locale}/drivers/${driver.id}`} title={driver.fullName} />
+          </>
+        }
+      />
+    );
+  }
+
+  function renderTaxi(taxi: SearchTaxi) {
+    const meta = [taxi.city, taxi.carModel, taxi.seats ? t('listing.seatsCount', { count: taxi.seats }) : null].filter(Boolean).join(' · ');
+    return (
+      <ResultRow
+        key={taxi.id}
+        id={taxi.id}
+        href={`/${locale}/taxi-drivers/${taxi.id}`}
+        title={taxi.fullName}
+        meta={meta}
+        price={taxi.phone}
+        priceSuffix={null}
+        distance={taxi.distanceMeters != null ? t('search.kmAway', { km: (taxi.distanceMeters / 1000).toFixed(1) }) : null}
+        booked={taxi.status === 'booked'}
+        bookedLabel={t('listing.booked')}
+        active={activePin === taxi.id}
+        onActivate={() => setActivePin(taxi.id)}
+        media={
+          <InitialsAvatar
+            name={taxi.fullName}
+            src={taxi.profilePhotoUrl ?? taxi.photoUrl ?? taxi.photos?.[0] ?? null}
+            size={56}
+            className="!h-full !w-full !border-0"
+          />
+        }
+        actions={<ShareMenu url={`/${locale}/taxi-drivers/${taxi.id}`} title={taxi.fullName} />}
+      />
+    );
+  }
+
+  const groups: { id: string; label: string; nodes: ReactNode[] }[] = [];
+  if (showCars && cars.length) groups.push({ id: 'cars', label: t('tabs.cars'), nodes: cars.map(renderCar) });
+  if (showDrivers && drivers.length) groups.push({ id: 'drivers', label: t('tabs.drivers'), nodes: drivers.map(renderDriver) });
+  if (showTaxis && taxis.length) groups.push({ id: 'taxis', label: t('tabs.taxi'), nodes: taxis.map(renderTaxi) });
+
   return (
-    <main className="flex min-h-screen flex-col bg-background">
+    <main className="flex h-[100dvh] flex-col overflow-hidden bg-background">
       <AppHeader locale={locale} variant="default" />
 
-      {/* Filter bar */}
-      <div className="sticky top-[57px] z-40 border-b border-white/10 bg-ink/95 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
+      <div className="shrink-0 border-b border-border bg-background px-4 py-3">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-2 lg:flex-row lg:items-center">
           <AddressInput
             value={location}
             onChange={(v) => { setLocation(v); setLatitude(null); setLongitude(null); }}
             onPlaceSelected={(p) => { setLocation(p.address); setLatitude(p.latitude); setLongitude(p.longitude); }}
-            className="date-field h-10 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-4 text-sm font-semibold text-white placeholder:font-medium placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-sun/40"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-white px-3 text-sm text-ink placeholder:text-muted-foreground focus:border-ink focus:outline-none"
             placeholder={t('search.locationPlaceholder')}
             showLocateMe
           />
           <div className="flex gap-2">
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className="date-field h-10 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-3 text-sm font-semibold text-white sm:flex-initial focus:outline-none focus:ring-2 focus:ring-sun/40 [color-scheme:dark]"
-            />
-            <input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className="date-field h-10 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-3 text-sm font-semibold text-white sm:flex-initial focus:outline-none focus:ring-2 focus:ring-sun/40 [color-scheme:dark]"
-            />
+            <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-white px-3 text-xs font-medium text-muted-foreground lg:flex-initial">
+              <span>{t('home.from')}</span>
+              <input
+                type="date"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+                aria-label={t('home.from')}
+                className="min-w-0 bg-transparent text-sm font-semibold text-ink focus:outline-none"
+              />
+            </label>
+            <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-white px-3 text-xs font-medium text-muted-foreground lg:flex-initial">
+              <span>{t('home.to')}</span>
+              <input
+                type="date"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+                aria-label={t('home.to')}
+                className="min-w-0 bg-transparent text-sm font-semibold text-ink focus:outline-none"
+              />
+            </label>
+            <div className="flex h-10 shrink-0 rounded-xl border border-border bg-white p-0.5 md:hidden">
+              {(['list', 'map'] as const).map((view) => (
+                <button
+                  key={view}
+                  type="button"
+                  onClick={() => setMobileView(view)}
+                  className={`rounded-[0.6rem] px-3 text-xs font-semibold ${
+                    mobileView === view ? 'bg-ink text-white' : 'text-muted-foreground'
+                  }`}
+                >
+                  {view === 'list' ? t('search.showList') : t('search.showMap')}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="flex border-b border-white/10 bg-ink md:hidden">
-        {(['list', 'map'] as const).map((view) => (
-          <button
-            key={view}
-            type="button"
-            onClick={() => setMobileView(view)}
-            className={`flex-1 py-2.5 text-sm font-semibold ${
-              mobileView === view ? 'bg-white text-ink' : 'text-white/70'
-            }`}
-          >
-            {view === 'list' ? t('search.showList') : t('search.showMap')}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid flex-1 grid-cols-1 md:grid-cols-[440px_1fr] md:h-[calc(100vh-113px)]">
-        {/* Results panel */}
-        <section className={`${mobileView === 'map' ? 'hidden' : 'block'} overflow-y-auto bg-ink p-4 text-white md:block`}>
-          {/* Type tabs */}
-          <div className="flex flex-wrap gap-1.5">
-            {tabs.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                onClick={() => setType(tab.value)}
-                className={panelChip(type === tab.value)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <SearchFilterBar
-            variant="dark"
-            availableNow={availableNow}
-            onAvailableNowChange={setAvailableNow}
-            resultCount={mergedResults.length}
-            loading={loading}
-            moreFilters={
-              <div className="grid grid-cols-1 gap-3">
-                <select
-                  value={vehicleType}
-                  onChange={(e) => setVehicleType(e.target.value as VehicleType | '')}
-                  className="h-10 rounded border-2 border-border bg-card px-3 text-sm font-semibold text-foreground"
-                >
-                  <option value="">{t('filters.carType')}</option>
-                  {VEHICLE_TYPES.map((item) => (
-                    <option key={item} value={item}>{VEHICLE_TYPE_LABELS[item] ?? item}</option>
-                  ))}
-                </select>
-                <select
-                  value={driverCategory}
-                  onChange={(e) => setDriverCategory(e.target.value as DriverCategory | '')}
-                  className="h-10 rounded border-2 border-border bg-card px-3 text-sm font-semibold text-foreground"
-                >
-                  <option value="">{t('filters.driverCategory')}</option>
-                  {DRIVER_CATEGORIES.map((item) => (
-                    <option key={item} value={item}>{CATEGORY_LABELS[item] ?? item}</option>
-                  ))}
-                </select>
-              </div>
-            }
-          />
-          {error ? (
-            <p className="mt-2 rounded border-2 border-red-600 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{error}</p>
-          ) : null}
-
-          <div className="mt-3 space-y-2">
-            {loading ? (
-              [1, 2, 3, 4, 5].map((i) => <ResultSkeleton key={i} />)
-            ) : mergedResults.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-white/20 bg-white/5 px-4 py-10 text-center">
-                <p className="text-sm font-semibold text-white">{t('search.noResults')}</p>
+      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[400px_1fr]">
+        <section className={`${mobileView === 'map' ? 'hidden' : 'flex'} min-h-0 flex-col border-border bg-[#f6f4ef] md:flex md:border-r`}>
+          <div className="shrink-0 space-y-3 border-b border-border px-4 py-3">
+            <div className="grid grid-cols-4 rounded-xl border border-border bg-white p-1">
+              {tabs.map((tab) => (
                 <button
+                  key={tab.value}
                   type="button"
-                  onClick={() => {
-                    setAvailableNow(false);
-                    setVehicleType('');
-                    setDriverCategory('');
-                  }}
-                  className="mt-4 rounded-full border border-white/25 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10"
+                  onClick={() => setType(tab.value)}
+                  className={`rounded-lg py-1.5 text-[13px] font-semibold ${
+                    type === tab.value ? 'bg-ink text-white' : 'text-foreground/70 hover:text-ink'
+                  }`}
                 >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex gap-2">
+              <select
+                value={sort}
+                aria-label={t('home.boardSort')}
+                onChange={(event) => setSort(event.target.value as ListingSort)}
+                className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-white px-3 text-sm font-semibold text-ink"
+              >
+                <option value="">{t('home.sortRecommended')}</option>
+                <option value="price_asc">{t('filters.sortLow')}</option>
+                <option value="price_desc">{t('filters.sortHigh')}</option>
+              </select>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={availableNow}
+                onClick={() => setAvailableNow((current) => !current)}
+                className={`flex h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${
+                  availableNow ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-border bg-white text-foreground/80'
+                }`}
+              >
+                {t('listing.available')}
+                <span className={`relative h-4 w-7 rounded-full ${availableNow ? 'bg-emerald-500' : 'bg-foreground/20'}`}>
+                  <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white ${availableNow ? 'left-3.5' : 'left-0.5'}`} />
+                </span>
+              </button>
+            </div>
+
+            {showCars ? (
+              <div>
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t('filters.carType')}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {VEHICLE_TYPES.map((item) => (
+                    <FilterChoice
+                      key={item}
+                      active={vehicleType === item}
+                      onClick={() => setVehicleType((current) => (current === item ? '' : item))}
+                    >
+                      {VEHICLE_TYPE_LABELS[item] ?? item}
+                    </FilterChoice>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {showDrivers ? (
+              <div>
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t('filters.driverCategory')}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {DRIVER_CATEGORIES.map((item) => (
+                    <FilterChoice
+                      key={item}
+                      active={driverCategory === item}
+                      onClick={() => setDriverCategory((current) => (current === item ? '' : item))}
+                    >
+                      {categoryLabel(item)}
+                    </FilterChoice>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[13px] text-muted-foreground">
+                {loading ? t('listing.loadingEllipsis') : t('search.resultsCount', { count: mergedResults.length })}
+              </p>
+              {appliedFilters.length > 0 ? (
+                <button type="button" onClick={clearFilters} className="text-xs font-semibold text-ink underline-offset-2 hover:underline">
                   {t('search.clearFilters')}
                 </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
+            {appliedFilters.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {appliedFilters.map((filter) => (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    onClick={filter.clear}
+                    aria-label={t('filters.removeFilter', { label: filter.label })}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-white py-1 pl-2.5 pr-1.5 text-xs font-medium text-ink"
+                  >
+                    {filter.label}
+                    <X className="h-3 w-3 text-muted-foreground" />
+                  </button>
+                ))}
               </div>
-            ) : type === 'drivers' ? (
-              <div className="mt-3 grid gap-3">
-                {drivers.map((driver) => (
-                  <DriverListingCard
-                    key={driver.id}
-                    driver={driver}
-                    locale={locale}
-                    size="medium"
-                    favorited={driverFavorites.ids.has(driver.id)}
-                    onFavoriteChange={(next) => driverFavorites.setFavorited(driver.id, next)}
-                  />
-                ))}
+            ) : null}
+
+            {error ? (
+              <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{error}</p>
+            ) : null}
+
+            {loading ? (
+              <div className="space-y-2">
+                {[1, 2, 3, 4, 5].map((i) => <ResultSkeleton key={i} />)}
               </div>
-            ) : (
-              <>
-                {(type === 'all' || type === 'cars') && cars.map((car) => (
-                  <div key={car.id} className="relative">
-                    <Link href={`/${locale}/cars/${car.id}`}>
-                    <div
-                      onMouseEnter={() => setActivePin(car.id)}
-                      className={`flex cursor-pointer gap-3 rounded-xl border bg-card p-3 pr-16 transition hover:shadow-soft ${
-                        activePin === car.id
-                          ? 'border-hill shadow-soft-sm'
-                          : 'border-border'
-                      }`}
-                    >
-                      <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded border border-neutral-300 bg-muted">
-                        {car.photos?.[0] ? (
-                          <MediaImage
-                            src={car.photos[0]}
-                            alt={car.title}
-                            fill
-                            sizes="96px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-muted">
-                            <span className="text-2xl">🚗</span>
-                          </div>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-foreground">{car.title}</p>
-                        <p className="text-xs font-medium text-muted-foreground">
-                          {carListingSubtitleParts(car.vehicleType, car.serviceType).join(' · ') || car.vehicleType}
-                          {car.isBookedNow ? ` · ${t('listing.booked')}` : ` · ${t('listing.available')}`}
-                        </p>
-                        {car.distanceMeters != null && (
-                          <p className="text-xs text-muted-foreground">
-                            {t('search.kmAway', { km: (car.distanceMeters / 1000).toFixed(1) })}
-                          </p>
-                        )}
-                        <p className="mt-1 text-sm font-semibold text-brand">
-                          {formatSearchCarDailyPrice(car) ?? t('home.priceUnavailable')}
-                          <span className="text-xs font-medium text-muted-foreground"> /day</span>
-                        </p>
-                      </div>
-                    </div>
-                    </Link>
-                    <div className="absolute right-2 top-2 z-10 flex gap-1">
-                      <FavoriteButton
-                        kind="car"
-                        id={car.id}
-                        favorited={carFavorites.ids.has(car.id)}
-                        onChanged={(next) => carFavorites.setFavorited(car.id, next)}
-                      />
-                      <ShareMenu url={`/${locale}/cars/${car.id}`} title={car.title} />
-                    </div>
-                  </div>
-                ))}
-
-                {(type === 'all' || type === 'drivers') && drivers.map((driver) => (
-                  <div key={driver.id} className="relative">
-                    <Link href={`/${locale}/drivers/${driver.id}`}>
-                    <div
-                      onMouseEnter={() => setActivePin(driver.id)}
-                      className={`flex cursor-pointer gap-3 rounded-xl border bg-card p-3 pr-16 transition hover:shadow-soft ${
-                        activePin === driver.id
-                          ? 'border-sky-500 shadow-soft-sm'
-                          : 'border-border'
-                      }`}
-                    >
-                      <InitialsAvatar
-                        name={driver.fullName}
-                        src={driver.profilePhotoUrl}
-                        size={56}
-                        shape="portrait"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-black text-foreground">{driver.fullName}</p>
-                        <p className="text-xs font-medium text-muted-foreground">{driver.categories.slice(0, 2).join(' · ')}</p>
-                        {driver.distanceMeters != null && (
-                          <p className="text-xs text-muted-foreground">
-                            {t('search.kmAway', { km: (driver.distanceMeters / 1000).toFixed(1) })}
-                          </p>
-                        )}
-                        <p className="mt-1 text-xs font-black text-brand">
-                          {driver.dailyRateRwf
-                            ? formatCurrencyRwf(driver.dailyRateRwf)
-                            : driver.approximateRateRangeRwf
-                              ? formatRange(driver.approximateRateRangeRwf.daily.min, driver.approximateRateRangeRwf.daily.max)
-                              : t('home.priceUnavailable')}
-                          <span className="font-medium text-muted-foreground"> /day</span>
-                        </p>
-                      </div>
-                    </div>
-                    </Link>
-                    <div className="absolute right-2 top-2 z-10 flex gap-1">
-                      <FavoriteButton
-                        kind="driver"
-                        id={driver.id}
-                        favorited={driverFavorites.ids.has(driver.id)}
-                        onChanged={(next) => driverFavorites.setFavorited(driver.id, next)}
-                      />
-                      <ShareMenu url={`/${locale}/drivers/${driver.id}`} title={driver.fullName} />
-                    </div>
-                  </div>
-                ))}
-
-                {(type === 'all' || type === 'taxis') && taxis.map((taxi) => (
-                  <div key={taxi.id} className="relative">
-                    <Link href={`/${locale}/taxi-drivers/${taxi.id}`}>
-                    <div
-                      onMouseEnter={() => setActivePin(taxi.id)}
-                      className={`flex cursor-pointer gap-3 rounded-xl border bg-card p-3 pr-16 transition hover:shadow-soft ${
-                        activePin === taxi.id
-                          ? 'border-red-500 shadow-soft-sm'
-                          : 'border-border'
-                      }`}
-                    >
-                      <InitialsAvatar
-                        name={taxi.fullName}
-                        src={taxi.profilePhotoUrl ?? taxi.photoUrl ?? taxi.photos?.[0] ?? null}
-                        size={56}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-black text-foreground">{taxi.fullName}</p>
-                        <p className="text-xs font-medium text-muted-foreground">
-                          {taxi.city}
-                          {taxi.carModel ? ` · ${taxi.carModel}` : ''}
-                          {taxi.seats ? ` · ${taxi.seats} seats` : ''}
-                        </p>
-                        {taxi.distanceMeters != null && (
-                          <p className="text-xs text-muted-foreground">
-                            {t('search.kmAway', { km: (taxi.distanceMeters / 1000).toFixed(1) })}
-                          </p>
-                        )}
-                        <p className="mt-1 text-sm font-semibold text-red-700">{taxi.phone}</p>
-                      </div>
-                    </div>
-                    </Link>
-                    <div className="absolute right-2 top-2 z-10 flex gap-1">
-                      <ShareMenu url={`/${locale}/taxi-drivers/${taxi.id}`} title={taxi.fullName} />
-                    </div>
-                  </div>
-                ))}
-
-                {hasMore && (
+            ) : mergedResults.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-white px-4 py-10 text-center">
+                <p className="text-sm font-semibold text-ink">{t('search.noResults')}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{t('search.noResultsHint')}</p>
+                {appliedFilters.length > 0 ? (
                   <button
                     type="button"
-                    onClick={handleLoadMore}
-                    disabled={loadingMore}
-                    className="w-full rounded-xl bg-white py-2.5 text-sm font-semibold text-ink hover:bg-white/90 disabled:opacity-50"
+                    onClick={clearFilters}
+                    className="mt-4 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-ink hover:bg-muted"
                   >
-                    {loadingMore ? t('search.loadingMore') : t('search.loadMore')}
+                    {t('search.clearFilters')}
                   </button>
-                )}
-              </>
+                ) : null}
+              </div>
+            ) : (
+              groups.map((group) => (
+                <div key={group.id}>
+                  {type === 'all' ? (
+                    <h2 className="mb-2 text-sm font-semibold text-ink">{group.label}</h2>
+                  ) : null}
+                  <div className="space-y-2">{group.nodes}</div>
+                </div>
+              ))
             )}
+
+            {!loading && hasMore && mergedResults.length > 0 ? (
+              <button
+                type="button"
+                onClick={handleLoadMore}
+                disabled={loadingMore}
+                className="w-full rounded-xl border border-border bg-white py-2.5 text-sm font-semibold text-ink hover:bg-muted disabled:opacity-50"
+              >
+                {loadingMore ? t('search.loadingMore') : t('search.loadMore')}
+              </button>
+            ) : null}
           </div>
         </section>
 
-        {/* Map panel */}
-        <section className={`${mobileView === 'list' ? 'hidden' : 'block'} relative min-h-[60vh] bg-muted md:block`}>
+        <section className={`${mobileView === 'list' ? 'hidden' : 'block'} relative min-h-0 md:block`}>
           <SearchResultsMap
             centerHint={location.trim() || undefined}
             centerLatitude={latitude ?? undefined}
@@ -565,5 +652,93 @@ export default function SearchPage({ params }: SearchPageProps) {
         </section>
       </div>
     </main>
+  );
+}
+
+function FilterChoice({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+        active ? 'border-ink bg-ink text-white' : 'border-border bg-white text-foreground/80 hover:border-foreground/30'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ResultRow({
+  id,
+  href,
+  title,
+  meta,
+  price,
+  priceSuffix,
+  distance,
+  booked,
+  bookedLabel,
+  active,
+  onActivate,
+  media,
+  actions,
+}: {
+  id: string;
+  href: string;
+  title: string;
+  meta: string;
+  price: string | null;
+  priceSuffix: string | null;
+  distance: string | null;
+  booked: boolean;
+  bookedLabel: string;
+  active: boolean;
+  onActivate: () => void;
+  media: ReactNode;
+  actions: ReactNode;
+}) {
+  return (
+    <div id={`search-result-${id}`} className="relative">
+      <Link href={href} onMouseEnter={onActivate} onFocus={onActivate}>
+        <div
+          className={`flex gap-3 rounded-2xl border bg-white p-2.5 pr-16 transition ${
+            active ? 'border-ink shadow-soft-sm' : 'border-border/80 hover:border-foreground/20'
+          }`}
+        >
+          <div className="relative h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-muted">
+            {media}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold text-ink">{title}</p>
+            <p className="truncate text-xs text-muted-foreground">{meta}</p>
+            {distance ? <p className="text-xs text-muted-foreground">{distance}</p> : null}
+            <p className="mt-1 flex items-baseline gap-1.5">
+              {price ? (
+                <span className="text-sm font-bold text-ink">
+                  {price}
+                  {priceSuffix ? <span className="text-xs font-medium text-muted-foreground"> {priceSuffix}</span> : null}
+                </span>
+              ) : (
+                <span className="text-xs text-muted-foreground">—</span>
+              )}
+              {booked ? (
+                <span className="rounded-full bg-sky-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{bookedLabel}</span>
+              ) : null}
+            </p>
+          </div>
+        </div>
+      </Link>
+      <div className="absolute right-2 top-2 z-10 flex gap-1">{actions}</div>
+    </div>
   );
 }

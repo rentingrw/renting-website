@@ -2,15 +2,18 @@
 
 import { useAuth } from '@clerk/nextjs';
 import { DashboardHeader } from '@/components/web/dashboard-header';
+import { DashboardNav, dashboardLeadClass, dashboardShellClass, dashboardTitleClass, resolveDashboardNavKey } from '@/components/web/dashboard-nav';
 import { InitialsAvatar } from '@/components/web/initials-avatar';
 import { isSupportedLocale, routing, type SupportedLocale } from '@/i18n/routing';
 import {
   getFavorites, removeFavorite,
   getDriverFavorites, removeDriverFavorite,
-  type FavoriteItem, type DriverFavoriteItem,
+  getMe,
+  type FavoriteItem, type DriverFavoriteItem, type MeResponse,
 } from '@/lib/api';
 import { Car, Heart, MapPin, Trash2, User } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { MediaImage } from '@/components/web/media-image';
@@ -22,7 +25,9 @@ type FavoritesPageProps = {
 type Tab = 'cars' | 'drivers';
 
 export default function FavoritesPage({ params }: FavoritesPageProps) {
+  const pathname = usePathname();
   const [locale, setLocale] = useState<SupportedLocale>(routing.defaultLocale);
+  const [profile, setProfile] = useState<MeResponse | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('cars');
   const [carFavorites, setCarFavorites] = useState<FavoriteItem[]>([]);
   const [driverFavorites, setDriverFavorites] = useState<DriverFavoriteItem[]>([]);
@@ -48,13 +53,15 @@ export default function FavoritesPage({ params }: FavoritesPageProps) {
       try {
         const token = await getToken();
         if (token && !cancelled) {
-          const [cars, drivers] = await Promise.all([
+          const [cars, drivers, me] = await Promise.all([
             getFavorites(token).catch(() => []),
             getDriverFavorites(token).catch(() => []),
+            getMe(token).catch(() => null),
           ]);
           if (!cancelled) {
             setCarFavorites(cars);
             setDriverFavorites(drivers);
+            setProfile(me);
           }
         }
       } catch {
@@ -109,84 +116,81 @@ export default function FavoritesPage({ params }: FavoritesPageProps) {
         notifications={[]}
         onClearNotifications={() => {}}
       />
+      {profile ? (
+        <DashboardNav
+          locale={locale}
+          roles={profile.roles}
+          hasTaxiProfile={profile.hasTaxiProfile}
+          hasDriverProfile={profile.hasDriverProfile}
+          active={resolveDashboardNavKey(pathname, null, null, 'favorites')}
+        />
+      ) : null}
 
-      <main className="mx-auto max-w-7xl px-4 py-8 md:px-8">
-        <h1 className="text-2xl font-black tracking-tight text-foreground">My Favorites</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Cars and drivers you've saved for quick access.</p>
+      <main className={dashboardShellClass}>
+        <h1 className={dashboardTitleClass}>Favorites</h1>
+        <p className={dashboardLeadClass}>Cars and drivers you've saved.</p>
 
         {/* Tabs */}
         {!loading && !isEmpty && (
-          <div className="mt-6 flex gap-2 border-b-2 border-border">
+          <div className="mt-5 inline-flex rounded-xl border border-border bg-white p-1">
             <button
               type="button"
               onClick={() => setActiveTab('cars')}
-              className={`-mb-0.5 flex items-center gap-1.5 border-b-4 px-4 py-2 text-sm font-black transition-colors ${
-                activeTab === 'cars'
-                  ? 'border-brand text-brand'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold ${
+                activeTab === 'cars' ? 'bg-ink text-white' : 'text-foreground/70'
               }`}
             >
-              <Car className="h-4 w-4" />
+              <Car className="h-3.5 w-3.5" />
               Cars
-              {activeCars.length > 0 && (
-                <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-black text-muted-foreground">
-                  {activeCars.length}
-                </span>
-              )}
+              {activeCars.length > 0 ? <span className="text-xs opacity-70">{activeCars.length}</span> : null}
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('drivers')}
-              className={`-mb-0.5 flex items-center gap-1.5 border-b-4 px-4 py-2 text-sm font-black transition-colors ${
-                activeTab === 'drivers'
-                  ? 'border-brand text-brand'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold ${
+                activeTab === 'drivers' ? 'bg-ink text-white' : 'text-foreground/70'
               }`}
             >
-              <User className="h-4 w-4" />
+              <User className="h-3.5 w-3.5" />
               Drivers
-              {driverFavorites.length > 0 && (
-                <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-black text-muted-foreground">
-                  {driverFavorites.length}
-                </span>
-              )}
+              {driverFavorites.length > 0 ? <span className="text-xs opacity-70">{driverFavorites.length}</span> : null}
             </button>
           </div>
         )}
 
         {loading ? (
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-56 animate-pulse rounded-md border-2 border-border bg-muted" />
+              <div key={i} className="h-56 animate-pulse rounded-2xl border border-border bg-muted" />
             ))}
           </div>
         ) : isEmpty ? (
           <div className="mt-16 flex flex-col items-center justify-center text-center">
-            <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-border bg-muted">
-              <Heart className="h-12 w-12 text-neutral-300" />
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+              <Heart className="h-6 w-6 text-muted-foreground" />
             </div>
-            <h2 className="mt-6 text-xl font-black text-foreground">No favorites yet</h2>
+            <h2 className="mt-4 text-lg font-bold text-ink">No favorites yet</h2>
             <p className="mt-2 max-w-sm text-sm font-medium text-muted-foreground">
               Browse cars and drivers then tap the heart icon to save them here for later.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
                 href={`/${locale}/cars`}
-                className="rounded border-2 border-border bg-card px-5 py-2.5 text-sm font-black text-foreground shadow-brutal-xs transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none"
+                className="rounded-full border border-border bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-muted"
               >
-                Browse Cars
+                Browse cars
               </Link>
               <Link
                 href={`/${locale}/drivers`}
-                className="rounded border-2 border-border bg-card px-5 py-2.5 text-sm font-black text-foreground shadow-brutal-xs transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none"
+                className="rounded-full border border-border bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-muted"
               >
-                Find Drivers
+                Find drivers
               </Link>
               <Link
                 href={`/${locale}/taxi-drivers`}
-                className="rounded border-2 border-brand-strong bg-brand px-5 py-2.5 text-sm font-black text-white shadow-brutal-sky-sm transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none"
+                className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-brand-bright"
               >
-                Taxi Drivers
+                Taxis
               </Link>
             </div>
           </div>
@@ -195,22 +199,22 @@ export default function FavoritesPage({ params }: FavoritesPageProps) {
             <div className="mt-12 flex flex-col items-center justify-center text-center">
               <Car className="h-12 w-12 text-neutral-300" />
               <p className="mt-4 text-sm font-medium text-muted-foreground">No car favorites yet.</p>
-              <Link href={`/${locale}/cars`} className="mt-4 rounded border-2 border-border bg-card px-4 py-2 text-sm font-black text-foreground shadow-brutal-xs transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none">
+              <Link href={`/${locale}/cars`} className="mt-4 rounded-full border border-border bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-muted">
                 Browse Cars
               </Link>
             </div>
           ) : (
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {activeCars.map((fav) => {
                 const car = fav.carListing;
                 const photo = car.photos?.[0];
                 return (
                   <article
                     key={fav.id}
-                    className="overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+                    className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-soft-sm"
                   >
                     <Link href={`/${locale}/cars/${car.id}`} className="block">
-                      <div className="relative aspect-[16/10] overflow-hidden border-b-2 border-border bg-muted">
+                      <div className="relative aspect-[3/2] overflow-hidden bg-muted">
                         {photo ? (
                           <MediaImage src={photo} alt={car.title} fill sizes="(max-width: 640px) 100vw, 50vw" className="object-cover" />
                         ) : (
@@ -220,7 +224,7 @@ export default function FavoritesPage({ params }: FavoritesPageProps) {
                         )}
                       </div>
                       <div className="p-4">
-                        <h3 className="font-black text-foreground leading-tight">{car.title}</h3>
+                        <h3 className="text-[15px] font-bold leading-tight text-ink">{car.title}</h3>
                         <p className="mt-0.5 text-xs font-semibold text-muted-foreground">
                           {car.year} {car.brand} {car.model}
                         </p>
@@ -230,7 +234,7 @@ export default function FavoritesPage({ params }: FavoritesPageProps) {
                         </div>
                       </div>
                     </Link>
-                    <div className="border-t-2 border-border px-4 py-3 flex items-center justify-between">
+                    <div className="flex items-center justify-between border-t border-border px-4 py-3">
                       <span className="text-xs font-semibold text-muted-foreground">by {car.owner.fullName}</span>
                       <button
                         type="button"
@@ -252,21 +256,21 @@ export default function FavoritesPage({ params }: FavoritesPageProps) {
             <div className="mt-12 flex flex-col items-center justify-center text-center">
               <User className="h-12 w-12 text-neutral-300" />
               <p className="mt-4 text-sm font-medium text-muted-foreground">No driver favorites yet.</p>
-              <Link href={`/${locale}/drivers`} className="mt-4 rounded border-2 border-border bg-card px-4 py-2 text-sm font-black text-foreground shadow-brutal-xs transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none">
+              <Link href={`/${locale}/drivers`} className="mt-4 rounded-full border border-border bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-muted">
                 Find Drivers
               </Link>
             </div>
           ) : (
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {driverFavorites.map((fav) => {
                 const dp = fav.driverProfile;
                 return (
                   <article
                     key={fav.id}
-                    className="overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+                    className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-soft-sm"
                   >
                     <Link href={`/${locale}/drivers/${dp.id}`} className="block">
-                      <div className="flex items-center gap-3 border-b-2 border-border bg-neutral-50 p-4">
+                      <div className="flex items-center gap-3 border-b border-border bg-[#f6f4ef] p-4">
                         <InitialsAvatar
                           name={dp.user.fullName}
                           src={dp.user.avatarUrl}
@@ -274,7 +278,7 @@ export default function FavoritesPage({ params }: FavoritesPageProps) {
                           shape="portrait"
                         />
                         <div className="min-w-0">
-                          <h3 className="truncate font-black text-foreground">{dp.user.fullName}</h3>
+                          <h3 className="truncate text-[15px] font-bold text-ink">{dp.user.fullName}</h3>
                           <p className="text-xs font-semibold capitalize text-muted-foreground">
                             {dp.driverCategory.replace(/_/g, ' ')}
                           </p>
@@ -285,7 +289,7 @@ export default function FavoritesPage({ params }: FavoritesPageProps) {
                           <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" />
                           {dp.primaryCity}
                         </div>
-                        <p className="text-sm font-black text-brand">
+                        <p className="text-sm font-bold text-ink">
                           {Number(dp.dailyRateRwf).toLocaleString()} RWF/day
                         </p>
                         {dp.completedTrips > 0 ? (
@@ -295,7 +299,7 @@ export default function FavoritesPage({ params }: FavoritesPageProps) {
                         ) : null}
                       </div>
                     </Link>
-                    <div className="border-t-2 border-border px-4 py-3 flex justify-end">
+                    <div className="flex justify-end border-t border-border px-4 py-3">
                       <button
                         type="button"
                         onClick={() => handleRemoveDriver(dp.id)}

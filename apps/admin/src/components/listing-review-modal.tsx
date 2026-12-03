@@ -5,14 +5,23 @@ import { Download, Loader2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { downloadAllListingPhotos, downloadListingPhoto } from '@/lib/download-listing-photos';
-import { getAdminListingDetail, type AdminListingItem, type AdminListingMarketplaceStatus } from '@/lib/api';
+import {
+  getAdminListingDetail,
+  type AdminListingItem,
+  type AdminListingMarketplaceStatus,
+} from '@/lib/api';
 
-import { formatCarListingServiceLabel, formatRwfPlain } from '@rentingi/types';
+import {
+  formatCarListingServiceLabel,
+  formatRwfPlain,
+  inCityRateLabel,
+  outsideCityRateLabel,
+} from '@rentingi/types';
 
 function row(label: string, value: string) {
   return (
     <div className="grid grid-cols-[9rem_1fr] gap-2 border-b border-neutral-200 py-2 text-sm last:border-0">
-      <dt className="font-black uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dt className="font-bold uppercase tracking-wide text-muted-foreground">{label}</dt>
       <dd className="font-semibold text-ink">{value}</dd>
     </div>
   );
@@ -68,15 +77,17 @@ export function ListingReviewModal({
   const hostLabel =
     detail?.owner.hostType === 'company'
       ? detail.owner.companyName || detail.owner.fullName
-      : detail?.owner.fullName ?? '—';
+      : (detail?.owner.fullName ?? '—');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div className="flex max-h-[92vh] w-full max-w-4xl flex-col admin-panel">
         <div className="flex items-center justify-between border-b border-border bg-brand px-5 py-3">
           <div>
-            <h2 className="font-black text-white">Listing review</h2>
-            <p className="text-xs font-medium text-muted-foreground">{detail?.title ?? listingId}</p>
+            <h2 className="font-bold text-white">Listing review</h2>
+            <p className="text-xs font-medium text-muted-foreground">
+              {detail?.title ?? listingId}
+            </p>
           </div>
           <button
             type="button"
@@ -96,7 +107,9 @@ export function ListingReviewModal({
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
               <div>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-black uppercase tracking-wider text-muted-foreground">Photos</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Photos
+                  </p>
                   {detail.photos.length > 0 ? (
                     <button
                       type="button"
@@ -106,13 +119,19 @@ export function ListingReviewModal({
                         setDownloadingAll(true);
                         void downloadAllListingPhotos(token, detail)
                           .catch((err) =>
-                            setDownloadError(err instanceof Error ? err.message : 'Download failed.'),
+                            setDownloadError(
+                              err instanceof Error ? err.message : 'Download failed.',
+                            ),
                           )
                           .finally(() => setDownloadingAll(false));
                       }}
-                      className="inline-flex items-center gap-1.5 rounded border border-border bg-card px-2.5 py-1 text-xs font-black text-ink hover:bg-brand-soft disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded border border-border bg-card px-2.5 py-1 text-xs font-bold text-ink hover:bg-brand-soft disabled:opacity-50"
                     >
-                      {downloadingAll ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                      {downloadingAll ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Download className="h-3.5 w-3.5" />
+                      )}
                       Download all ({detail.photos.length})
                     </button>
                   ) : null}
@@ -123,10 +142,19 @@ export function ListingReviewModal({
                 {detail.photos.length ? (
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {detail.photos.map((url, index) => (
-                      <div key={url} className="relative aspect-[4/3] overflow-hidden rounded border border-border">
-                        <Image src={url} alt={`Car photo ${index + 1}`} fill className="object-cover" sizes="200px" />
+                      <div
+                        key={url}
+                        className="relative aspect-[4/3] overflow-hidden rounded border border-border"
+                      >
+                        <Image
+                          src={url}
+                          alt={`Car photo ${index + 1}`}
+                          fill
+                          className="object-cover"
+                          sizes="200px"
+                        />
                         {index === 0 ? (
-                          <span className="absolute left-1 top-1 rounded bg-brand px-1.5 py-0.5 text-[10px] font-black text-white">
+                          <span className="absolute left-1 top-1 rounded bg-brand px-1.5 py-0.5 text-[10px] font-bold text-white">
                             Cover
                           </span>
                         ) : null}
@@ -139,11 +167,13 @@ export function ListingReviewModal({
                             setDownloadingIndex(index);
                             void downloadListingPhoto(token, detail, index, url)
                               .catch((err) =>
-                                setDownloadError(err instanceof Error ? err.message : 'Download failed.'),
+                                setDownloadError(
+                                  err instanceof Error ? err.message : 'Download failed.',
+                                ),
                               )
                               .finally(() => setDownloadingIndex(null));
                           }}
-                          className="absolute bottom-1 right-1 inline-flex items-center gap-1 rounded border border-white/30 bg-black/65 px-1.5 py-1 text-[10px] font-black text-white backdrop-blur-sm hover:bg-black/80 disabled:opacity-50"
+                          className="absolute bottom-1 right-1 inline-flex items-center gap-1 rounded border border-white/30 bg-black/65 px-1.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm hover:bg-black/80 disabled:opacity-50"
                         >
                           {downloadingIndex === index ? (
                             <Loader2 className="h-3 w-3 animate-spin" />
@@ -164,7 +194,7 @@ export function ListingReviewModal({
               <div className="space-y-4">
                 <div className="rounded border border-border bg-[#fbf4e0] p-3">
                   <span
-                    className={`inline-block rounded border px-2 py-0.5 text-xs font-black capitalize ${
+                    className={`inline-block rounded border px-2 py-0.5 text-xs font-bold capitalize ${
                       detail.status === 'pending_approval'
                         ? 'border-amber-600 bg-sun text-ink'
                         : 'border-neutral-600 bg-white text-ink'
@@ -172,7 +202,7 @@ export function ListingReviewModal({
                   >
                     {detail.status.replace(/_/g, ' ')}
                   </span>
-                  <p className="mt-2 text-lg font-black text-ink">{detail.title}</p>
+                  <p className="mt-2 text-lg font-bold text-ink">{detail.title}</p>
                   <p className="text-sm font-medium text-muted-foreground">
                     {detail.year} {detail.brand} {detail.model}
                     {detail.color ? ` · ${detail.color}` : ''}
@@ -181,7 +211,10 @@ export function ListingReviewModal({
 
                 <dl className="rounded-xl border border-border bg-card px-3">
                   {row('Plate', detail.plateNumber ?? '—')}
-                  {row('Vehicle', `${detail.vehicleType.replace(/_/g, ' ')} · ${detail.seats} seats`)}
+                  {row(
+                    'Vehicle',
+                    `${detail.vehicleType.replace(/_/g, ' ')} · ${detail.seats} seats`,
+                  )}
                   {row('Service', formatCarListingServiceLabel(detail.serviceType) ?? 'Car rental')}
                   {row('Transmission', detail.transmission ?? '—')}
                   {row('Fuel', detail.fuelType ?? '—')}
@@ -190,7 +223,9 @@ export function ListingReviewModal({
                 </dl>
 
                 <div className="rounded border border-border p-3">
-                  <p className="mb-2 text-xs font-black uppercase tracking-wider text-muted-foreground">Host</p>
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Host
+                  </p>
                   <div className="flex items-start gap-3">
                     {detail.owner.avatarUrl ? (
                       <Image
@@ -206,7 +241,7 @@ export function ListingReviewModal({
                       </div>
                     )}
                     <div className="min-w-0 text-sm">
-                      <p className="font-black text-ink">{hostLabel}</p>
+                      <p className="font-bold text-ink">{hostLabel}</p>
                       <p className="text-muted-foreground">
                         {detail.owner.hostType === 'company' ? 'Company' : 'Individual'}
                         {detail.owner.hostType === 'company' && detail.owner.fullName
@@ -226,7 +261,9 @@ export function ListingReviewModal({
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="rounded border border-border p-3">
-                    <p className="text-xs font-black uppercase text-muted-foreground">In {city}</p>
+                    <p className="text-xs font-bold uppercase text-muted-foreground">
+                      {inCityRateLabel(city)}
+                    </p>
                     <ul className="mt-2 space-y-1 text-sm font-semibold">
                       <li>Daily · RWF {formatRwfPlain(detail.dailyRateInCityRwf)}</li>
                       <li>Weekly · RWF {formatRwfPlain(detail.weeklyRateInCityRwf)}</li>
@@ -234,7 +271,9 @@ export function ListingReviewModal({
                     </ul>
                   </div>
                   <div className="rounded border border-border p-3">
-                    <p className="text-xs font-black uppercase text-muted-foreground">Outside {city}</p>
+                    <p className="text-xs font-bold uppercase text-muted-foreground">
+                      {outsideCityRateLabel(city)}
+                    </p>
                     <ul className="mt-2 space-y-1 text-sm font-semibold">
                       <li>Daily · RWF {formatRwfPlain(detail.dailyRateOutsideCityRwf)}</li>
                       <li>Weekly · RWF {formatRwfPlain(detail.weeklyRateOutsideCityRwf)}</li>
@@ -245,7 +284,9 @@ export function ListingReviewModal({
 
                 {detail.description ? (
                   <div>
-                    <p className="mb-1 text-xs font-black uppercase text-muted-foreground">Description</p>
+                    <p className="mb-1 text-xs font-bold uppercase text-muted-foreground">
+                      Description
+                    </p>
                     <p className="rounded-xl border border-border bg-muted p-3 text-sm text-ink">
                       {detail.description}
                     </p>
@@ -254,14 +295,21 @@ export function ListingReviewModal({
 
                 {detail.features.length ? (
                   <div>
-                    <p className="mb-1 text-xs font-black uppercase text-muted-foreground">Features</p>
+                    <p className="mb-1 text-xs font-bold uppercase text-muted-foreground">
+                      Features
+                    </p>
                     <p className="text-sm font-medium text-ink/80">{detail.features.join(' · ')}</p>
                   </div>
                 ) : null}
 
-                {detail && onStatusChange && detail.status !== 'deleted' && detail.status !== 'archived' ? (
+                {detail &&
+                onStatusChange &&
+                detail.status !== 'deleted' &&
+                detail.status !== 'archived' ? (
                   <div className="rounded border border-border bg-muted p-3">
-                    <p className="mb-2 text-xs font-black uppercase tracking-wider text-muted-foreground">Website visibility</p>
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Website visibility
+                    </p>
                     <select
                       className="h-9 w-full rounded-xl border border-border bg-card px-2 text-sm font-bold"
                       value={
@@ -271,7 +319,10 @@ export function ListingReviewModal({
                       }
                       disabled={acting}
                       onChange={(event) => {
-                        void onStatusChange(detail.id, event.target.value as AdminListingMarketplaceStatus).then(() => {
+                        void onStatusChange(
+                          detail.id,
+                          event.target.value as AdminListingMarketplaceStatus,
+                        ).then(() => {
                           void getAdminListingDetail(token, listingId).then(setDetail);
                         });
                       }}
@@ -281,7 +332,8 @@ export function ListingReviewModal({
                       <option value="booked">Booked — hidden</option>
                     </select>
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Only <strong>active</strong> listings appear in public search. Inactive and booked are hidden.
+                      Only <strong>active</strong> listings appear in public search. Inactive and
+                      booked are hidden.
                     </p>
                   </div>
                 ) : null}
@@ -303,7 +355,7 @@ export function ListingReviewModal({
                 type="button"
                 disabled={acting || !rejectReason.trim()}
                 onClick={() => void onReject(detail.id, rejectReason.trim())}
-                className="rounded border border-red-200 bg-card px-4 py-2 text-sm font-black text-red-700 disabled:opacity-40"
+                className="rounded border border-red-200 bg-card px-4 py-2 text-sm font-bold text-red-700 disabled:opacity-40"
               >
                 Reject
               </button>
@@ -311,7 +363,7 @@ export function ListingReviewModal({
                 type="button"
                 disabled={acting}
                 onClick={() => void onApprove(detail.id)}
-                className="rounded border border-border bg-emerald-400 px-4 py-2 text-sm font-black text-ink shadow-brutal-xs disabled:opacity-40"
+                className="rounded border border-border bg-emerald-400 px-4 py-2 text-sm font-bold text-ink disabled:opacity-40"
               >
                 Approve
               </button>

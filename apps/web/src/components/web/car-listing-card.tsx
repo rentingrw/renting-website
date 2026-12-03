@@ -1,16 +1,17 @@
 'use client';
 
-import { ArrowRight, MapPin } from 'lucide-react';
+import { ArrowRight, Building2, MapPin, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 
 import { useTranslations } from 'next-intl';
 
 import { FavoriteButton } from '@/components/web/favorite-button';
-import { MediaImage } from '@/components/web/media-image';
+import { PhotoScrubber } from '@/components/web/photo-scrubber';
 import { ShareMenu } from '@/components/web/share-menu';
 import { listingActionChrome } from '@/components/web/listing-action-chrome';
 import type { SearchCar } from '@/lib/api';
 import { formatSearchCarDailyPrice } from '@/lib/car-listing-price';
+import { rateCityLabel } from '@/lib/listing-city';
 import type { SupportedLocale } from '@/i18n/routing';
 import { stockImages } from '@/lib/stock-images';
 
@@ -22,6 +23,13 @@ const VEHICLE_TYPE_LABELS: Record<string, string> = {
   van: 'Van',
   truck: 'Truck',
 };
+
+const KNOWN_FUELS = ['petrol', 'diesel', 'hybrid', 'electric'] as const;
+
+function fuelLabel(fuelType: string, tFilters: (key: (typeof KNOWN_FUELS)[number]) => string): string {
+  const key = KNOWN_FUELS.find((fuel) => fuel === fuelType.trim().toLowerCase());
+  return key ? tFilters(key) : fuelType;
+}
 
 export type ListingCardSize = 'default' | 'medium';
 
@@ -45,124 +53,137 @@ export function CarListingCard({
   showBookCta = false,
 }: CarListingCardProps) {
   const t = useTranslations('web.listing');
+  const tFilters = useTranslations('web.filters');
   const href = `/${locale}/cars/${car.id}`;
   const price = formatSearchCarDailyPrice(car);
-  const photoSrc =
-    car.photos?.[0] ??
-    stockImages.cars[car.vehicleType as keyof typeof stockImages.cars] ??
-    stockImages.carPlaceholder;
-  const booked = Boolean(car.isBookedNow);
-  const listingStatus = car.status && car.status !== 'active' ? car.status.replace(/_/g, ' ') : null;
+  const photos =
+    car.photos?.length > 0
+      ? car.photos
+      : [stockImages.cars[car.vehicleType as keyof typeof stockImages.cars] ?? stockImages.carPlaceholder];
+  const booked = Boolean(car.isBookedNow) || car.status === 'booked';
+  // Draft, pending and hidden listings only reach a card on the owner's own views.
+  const listingStatus =
+    car.status && car.status !== 'active' && car.status !== 'booked' ? car.status.replace(/_/g, ' ') : null;
   const availabilityLabel = listingStatus ?? (booked ? t('booked') : t('available'));
-  const available = !listingStatus && !booked;
   const hostLabel = car.isCompanyHost && car.hostDisplayName ? car.hostDisplayName : null;
   const medium = size === 'medium';
-  const shellRadius = medium ? 'rounded-xl' : 'rounded-[1.35rem]';
+  const title = `${car.brand} ${car.model}`.trim() || car.title;
+  const rateCity = car.listingCity ? rateCityLabel(car.listingCity) : null;
+  const chipTop = photos.length > 1 ? 'top-5' : 'top-3';
+
+  const facts = [
+    VEHICLE_TYPE_LABELS[car.vehicleType] ?? car.vehicleType,
+    String(car.year),
+    t('seatsCount', { count: car.seats }),
+    car.transmission === 'Manual'
+      ? t('manual')
+      : car.transmission === 'Automatic'
+        ? t('automatic')
+        : car.transmission,
+    car.fuelType ? fuelLabel(car.fuelType, tFilters) : null,
+  ].filter((fact): fact is string => Boolean(fact));
 
   return (
     <article
-      className={`group/card relative flex flex-col overflow-hidden border border-border/80 bg-card transition duration-300 ${shellRadius} ${
-        medium ? 'shadow-soft-sm hover:shadow-card' : 'shadow-card hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(20,34,31,0.12)]'
-      }`}
+      className="group/card relative flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-soft-sm transition duration-300 hover:shadow-card"
     >
-      <div className="absolute right-2.5 top-2.5 z-20 flex gap-1.5">
-        <FavoriteButton
-          kind="car"
-          id={car.id}
-          favorited={favorited}
-          onChanged={onFavoriteChange}
-          className={listingActionChrome}
+      <div className="relative">
+        <PhotoScrubber
+          photos={photos}
+          alt={car.title}
+          href={href}
+          previousLabel={t('previousPhoto')}
+          nextLabel={t('nextPhoto')}
+          sizes={
+            medium
+              ? '(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw'
+              : '(max-width: 640px) 80vw, (max-width: 1024px) 50vw, 25vw'
+          }
+          className={medium ? 'aspect-[5/3]' : 'aspect-[3/2]'}
+          imageClassName="transition duration-500 group-hover/card:scale-[1.03]"
         />
-        <ShareMenu url={href} title={car.title} className={listingActionChrome} />
-      </div>
 
-      <Link href={href} className="block flex-1">
-        <div className={`relative overflow-hidden bg-muted ${medium ? 'aspect-[5/3]' : 'aspect-[4/3]'}`}>
-          <MediaImage
-            src={photoSrc}
-            alt={car.title}
-            fill
-            sizes={
-              medium
-                ? '(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw'
-                : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw'
-            }
-            className="object-cover transition duration-500 group-hover/card:scale-[1.06]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/5" />
-
-          <div className="absolute left-3 top-3 flex max-w-[calc(100%-5.5rem)] flex-wrap gap-1.5">
-            <span className="rounded-full bg-ink/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-sm sm:text-[11px]">
-              {VEHICLE_TYPE_LABELS[car.vehicleType] ?? car.vehicleType}
-            </span>
-            {hostLabel ? (
-              <span className="max-w-[10rem] truncate rounded-full bg-brand/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-white backdrop-blur-sm sm:max-w-[12rem] sm:text-[11px]">
-                {hostLabel}
-              </span>
-            ) : null}
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold backdrop-blur-md sm:text-[11px] ${
+        <div className={`pointer-events-none absolute left-3 z-10 flex max-w-[calc(100%-6.5rem)] flex-wrap gap-1.5 ${chipTop}`}>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm ${
               listingStatus
                 ? 'bg-neutral-900/90 text-white'
                 : booked
-                  ? 'bg-amber-400/95 text-amber-950'
-                  : 'bg-emerald-400/95 text-emerald-950'
+                  ? 'bg-sky-600 text-white'
+                  : 'bg-white/95 text-emerald-800'
             }`}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                listingStatus ? 'bg-white' : booked ? 'bg-amber-900' : 'bg-emerald-800'
+                listingStatus ? 'bg-white' : booked ? 'bg-white' : 'bg-emerald-500'
               }`}
             />
             {availabilityLabel}
           </span>
-          </div>
-
-          <div className={`absolute inset-x-0 bottom-0 ${medium ? 'p-3' : 'p-4'}`}>
-            <p className={`font-extrabold tracking-tight text-white ${medium ? 'text-sm' : 'text-base'}`}>
-              {car.brand} {car.model}
-            </p>
-            <p className="mt-1 flex items-center gap-1 text-xs font-medium text-white/75">
-              <span className="tabular-nums">{car.year}</span>
-              <span className="text-white/40">·</span>
-              <MapPin className="h-3 w-3 shrink-0 text-sun" aria-hidden />
-              <span className="line-clamp-1">{car.locationText}</span>
-            </p>
-          </div>
         </div>
 
-        <div className={`flex items-end justify-between gap-3 border-t border-border/60 ${medium ? 'px-3 py-2.5' : 'px-4 py-3'}`}>
+        <div className={`absolute right-2.5 z-20 flex gap-1.5 ${chipTop}`}>
+          <FavoriteButton
+            kind="car"
+            id={car.id}
+            favorited={favorited}
+            onChanged={onFavoriteChange}
+            className={listingActionChrome}
+          />
+          <ShareMenu url={href} title={car.title} className={listingActionChrome} />
+        </div>
+      </div>
+
+      <Link href={href} className={`flex flex-1 flex-col ${medium ? 'p-3.5' : 'px-4 pb-4 pt-3.5'}`}>
+        <h3 className="truncate text-[15px] font-bold tracking-tight text-ink">{title}</h3>
+
+        <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+          <MapPin className="h-3 w-3 shrink-0 text-hill" aria-hidden />
+          <span className="truncate">{car.locationText}</span>
+        </p>
+
+        <p className="mt-2 truncate text-xs text-foreground/60">{facts.join(' · ')}</p>
+
+        {hostLabel ? (
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-foreground/70">
+            {car.verified ? (
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" strokeWidth={2.5} aria-label={t('verified')} />
+            ) : (
+              <Building2 className="h-3.5 w-3.5 shrink-0 text-foreground/45" strokeWidth={2.25} aria-hidden />
+            )}
+            <span className="truncate">{hostLabel}</span>
+          </p>
+        ) : null}
+
+        <div className={`mt-auto flex items-end justify-between gap-3 ${showBookCta ? 'pt-3' : 'pt-4'}`}>
           <div className="min-w-0">
-            <p className={`font-black tabular-nums text-ink ${medium ? 'text-base' : 'text-lg'}`}>
+            <p className="truncate text-base font-bold tabular-nums leading-tight text-ink">
               {price ? (
                 <>
                   {price}
-                  <span className="ml-1 text-sm font-semibold text-muted-foreground">/ {t('perDay')}</span>
+                  <span className="ml-0.5 text-xs font-medium text-muted-foreground">{t('perDay')}</span>
                 </>
               ) : (
                 t('priceOnRequest')
               )}
             </p>
+            {price && rateCity ? (
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{t('rateIn', { city: rateCity })}</p>
+            ) : null}
           </div>
-          {available ? (
-            <span className="hidden shrink-0 rounded-full bg-brand-soft px-2 py-1 text-[10px] font-bold text-brand sm:inline">
-              {t('available')}
+          {showBookCta ? null : (
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-ink transition group-hover/card:bg-ink group-hover/card:text-white">
+              <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
             </span>
-          ) : null}
+          )}
         </div>
-      </Link>
-
-      {showBookCta ? (
-        <div className={`mt-auto ${medium ? 'px-3 pb-3' : 'px-4 pb-4'}`}>
-          <Link
-            href={href}
-            className="group/btn flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-br from-[#1f4a3f] via-brand to-brand-strong px-4 py-2.5 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:brightness-110"
-          >
+        {showBookCta ? (
+          <span className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-ink py-2 text-xs font-bold text-white transition group-hover/card:bg-brand-bright">
             {t('bookNow')}
-            <ArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-0.5" strokeWidth={2.5} />
-          </Link>
-        </div>
-      ) : null}
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover/card:translate-x-0.5" strokeWidth={2.5} />
+          </span>
+        ) : null}
+      </Link>
     </article>
   );
 }

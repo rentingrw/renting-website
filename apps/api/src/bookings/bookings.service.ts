@@ -21,6 +21,7 @@ import {
   normalizeBookingPhone,
   formatContactLine,
 } from './booking-desk.util';
+import { billableRentalDays, rentalTotalRwf, syncCarBookedStatus } from './booking-occupancy.util';
 import {
   bookingSubmittedEmailHtml,
   bookingConfirmedEmailHtml,
@@ -75,6 +76,8 @@ export class BookingsService {
         id: true,
         ownerId: true,
         status: true,
+        title: true,
+        dailyRateInCityRwf: true,
       },
     });
 
@@ -91,6 +94,7 @@ export class BookingsService {
     const renterPhone = normalizeBookingPhone(payload.renterPhone);
     await maybeStoreRenterPhone(renter.id, renterPhone);
     const isInstant = await hosterHasInstantBooking(listing.ownerId);
+    const totalAmountRwf = rentalTotalRwf(Number(listing.dailyRateInCityRwf), payload.startDate, payload.endDate);
 
     const booking = await prisma.carBooking.create({
       data: {
@@ -100,7 +104,7 @@ export class BookingsService {
         startDate: payload.startDate,
         endDate: payload.endDate,
         pickupAddress: payload.pickupAddress,
-        totalAmountRwf: payload.totalAmountRwf,
+        totalAmountRwf,
         paymentMethod: payload.paymentMethod,
         notes: payload.notes,
         renterPhone,
@@ -111,8 +115,22 @@ export class BookingsService {
     });
 
     if (isInstant) {
+      await syncCarBookedStatus(booking.listingId);
       await this.notifyCarConfirmed(booking);
       const providerName = this.ownerProviderLabel(booking.owner);
+      this.notificationsService.queueEmailToUsers(
+        [booking.ownerId],
+        `Direct booking — ${booking.listing.title}`,
+        `${booking.renter.fullName} booked ${booking.listing.title}. Call ${renterPhone}. Total ${totalAmountRwf} RWF.`,
+        `<p><strong>${booking.renter.fullName}</strong> booked <strong>${booking.listing.title}</strong>.</p>
+         <p>Phone: ${renterPhone}</p>
+         <p>Total: ${totalAmountRwf.toLocaleString('en-RW')} RWF.</p>
+         <p>This booking is confirmed with your company. renting.rw can see it on the booking desk.</p>`,
+      );
+      this.notificationsService.queueSmsToUsers(
+        [booking.ownerId],
+        `Direct booking: ${booking.renter.fullName} ${renterPhone} — ${booking.listing.title}.`,
+      );
       const instantWa = formatAdminDeskWhatsAppMessage({
         kind: 'car',
         title: `${booking.listing.title} (instant)`,
@@ -236,6 +254,7 @@ export class BookingsService {
     });
 
     await this.notifyCarConfirmed(updated.confirmed);
+    await syncCarBookedStatus(updated.confirmed.listingId);
 
     if (updated.overlappingBookings.length > 0) {
       this.notificationsService.queueSmsToUsers(
@@ -394,7 +413,27 @@ export class BookingsService {
       });
     }
 
+    await syncCarBookedStatus(booking.listingId);
     return cancelled;
+  }
+
+  async markUnavailableByAdmin(bookingId: string) {
+    const booking = await this.requireBooking(bookingId);
+    if (booking.status !== BookingStatus.pending) {
+      throw new BadRequestException('Only pending bookings can be marked unavailable.');
+    }
+
+    const updated = await prisma.carBooking.update({
+      where: { id: booking.id },
+      data: { status: BookingStatus.unavailable },
+      include: this.bookingInclude(),
+    });
+
+    this.notificationsService.queueSmsToPhones(
+      [updated.renterPhone].filter(Boolean),
+      'The car you requested is unavailable for those dates. renting.rw will help you find another option.',
+    );
+    return updated;
   }
 
   async markComplete(authUser: AuthenticatedUser, bookingId: string) {
@@ -427,6 +466,7 @@ export class BookingsService {
         },
         include: this.bookingInclude(),
       });
+      await syncCarBookedStatus(completed.listingId);
 
       await Promise.all([
         this.trustScoreService.recordEvent({
@@ -885,6 +925,10 @@ export class BookingsService {
         booking.startDate,
         booking.endDate,
         provider,
+        {
+          days: billableRentalDays(booking.startDate, booking.endDate),
+          totalRwf: Number(booking.totalAmountRwf),
+        },
       ),
     );
     this.notificationsService.queueSmsToUsers(

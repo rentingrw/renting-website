@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Building2, Car, CarTaxiFront, ChevronRight, UserRound } from 'lucide-react';
+import { Car, CarTaxiFront, ChevronRight, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@rentingi/ui';
@@ -46,11 +46,11 @@ function countCarsByBucket(cars: OwnerCar[]) {
 }
 
 function statusBadgeClass(status: string): string {
-  if (status === 'active' || status === 'approved') return 'bg-emerald-50 text-emerald-800 border-emerald-200';
-  if (status === 'pending' || status === 'pending_approval') return 'bg-amber-50 text-amber-800 border-amber-200';
-  if (status === 'booked' || status === 'confirmed') return 'bg-sky-50 text-sky-800 border-sky-200';
-  if (status === 'rejected' || status === 'cancelled') return 'bg-red-50 text-red-700 border-red-200';
-  return 'bg-muted text-muted-foreground border-border';
+  if (status === 'active' || status === 'approved') return 'bg-emerald-50 text-emerald-800';
+  if (status === 'pending' || status === 'pending_approval') return 'bg-amber-50 text-amber-800';
+  if (status === 'booked' || status === 'confirmed') return 'bg-sky-600 text-white';
+  if (status === 'rejected' || status === 'cancelled') return 'bg-red-50 text-red-700';
+  return 'bg-muted text-muted-foreground';
 }
 
 function formatStatusLabel(status: string): string {
@@ -89,42 +89,24 @@ export function DashboardOverview({
     partnerStatus !== 'approved' && profile.hosterProfile?.hostType !== 'company';
 
   return (
-    <div className="space-y-6">
-      {isCarOwner || isDriver || isTaxi ? (
-        <div className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-          <p className="text-xs font-bold uppercase tracking-wide text-foreground">{t('accountLimitsTitle')}</p>
-          <ul className="mt-2 list-inside list-disc space-y-1 text-xs font-medium">
-            <li>{t('accountLimitsCars')}</li>
-            <li>{t('accountLimitsDriver')}</li>
-            <li>{t('accountLimitsTaxi')}</li>
-          </ul>
-        </div>
-      ) : null}
-
+    <div className="space-y-8">
       {showBecomePartner ? (
-        <section className="rounded-xl border border-border bg-gradient-to-br from-card to-muted/40 p-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand">
-                <Building2 className="h-5 w-5" aria-hidden />
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-foreground">{t('partnerTitle')}</h2>
-                <p className="mt-1 text-xs text-muted-foreground">{t('partnerHint')}</p>
-                {partnerStatus === 'pending_approval' ? (
-                  <p className="mt-2 text-xs font-semibold text-amber-800">{t('partnerPending')}</p>
-                ) : partnerStatus === 'rejected' ? (
-                  <p className="mt-2 text-xs font-semibold text-red-700">{t('partnerRejected')}</p>
-                ) : null}
-              </div>
-            </div>
-            <Link
-              href={`/${locale}/app/become-partner`}
-              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white transition hover:bg-brand/90"
-            >
-              {partnerStatus === 'pending_approval' ? t('partnerViewStatus') : t('partnerCta')}
-            </Link>
+        <section className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-ink">{t('partnerTitle')}</h2>
+            <p className="mt-1 text-[13px] text-muted-foreground">{t('partnerHint')}</p>
+            {partnerStatus === 'pending_approval' ? (
+              <p className="mt-2 text-xs font-semibold text-amber-800">{t('partnerPending')}</p>
+            ) : partnerStatus === 'rejected' ? (
+              <p className="mt-2 text-xs font-semibold text-red-700">{t('partnerRejected')}</p>
+            ) : null}
           </div>
+          <Link
+            href={`/${locale}/app/become-partner`}
+            className="inline-flex shrink-0 items-center justify-center rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-brand-bright"
+          >
+            {partnerStatus === 'pending_approval' ? t('partnerViewStatus') : t('partnerCta')}
+          </Link>
         </section>
       ) : null}
 
@@ -132,10 +114,10 @@ export function DashboardOverview({
         <button
           type="button"
           onClick={onOpenBookings}
-          className="rounded-xl border border-border bg-card p-4 text-left transition hover:border-brand/40"
+          className="rounded-2xl border border-border/70 bg-white p-4 text-left transition hover:border-ink/30"
         >
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{t('bookingsTitle')}</p>
-          <p className="mt-2 text-2xl font-black text-foreground">{bookings.length}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t('bookingsTitle')}</p>
+          <p className="mt-2 text-2xl font-bold text-ink">{bookings.length}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {pendingBookings > 0 ? t('pendingBookings', { count: pendingBookings }) : t('upcomingBookings', { count: activeBookings })}
           </p>
@@ -145,10 +127,10 @@ export function DashboardOverview({
           <button
             type="button"
             onClick={onOpenCars}
-            className="rounded-xl border border-border bg-card p-4 text-left transition hover:border-brand/40"
+            className="rounded-2xl border border-border/70 bg-white p-4 text-left transition hover:border-ink/30"
           >
-            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{t('carsTitle')}</p>
-            <p className="mt-2 text-2xl font-black text-foreground">{cars.length}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t('carsTitle')}</p>
+            <p className="mt-2 text-2xl font-bold text-ink">{cars.length}</p>
             <p className="mt-1 text-xs text-muted-foreground">
               {carBuckets.active} {t('statsActive').toLowerCase()} · {carBuckets.draft} {t('statsDraft').toLowerCase()}
             </p>
@@ -156,9 +138,9 @@ export function DashboardOverview({
         ) : null}
 
         {isDriver ? (
-          <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{t('driverTitle')}</p>
-            <p className="mt-2 text-lg font-black capitalize text-foreground">
+          <div className="rounded-2xl border border-border/70 bg-white p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t('driverTitle')}</p>
+            <p className="mt-2 text-lg font-bold capitalize text-ink">
               {driverProfile ? formatStatusLabel(driverProfile.status ?? 'draft') : t('noDriverShort')}
             </p>
             {driverProfile ? (
@@ -168,9 +150,9 @@ export function DashboardOverview({
         ) : null}
 
         {isTaxi ? (
-          <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{t('taxiTitle')}</p>
-            <p className="mt-2 text-lg font-black capitalize text-foreground">
+          <div className="rounded-2xl border border-border/70 bg-white p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t('taxiTitle')}</p>
+            <p className="mt-2 text-lg font-bold capitalize text-ink">
               {taxiProfile ? formatStatusLabel(taxiProfile.status) : t('noTaxiShort')}
             </p>
             {taxiProfile ? (
@@ -195,12 +177,12 @@ export function DashboardOverview({
       {bookings.length > 0 ? (
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-foreground">{t('bookingsTitle')}</h2>
-            <button type="button" onClick={onOpenBookings} className="text-xs font-bold text-brand hover:underline">
+            <h2 className="text-lg font-bold text-ink">{t('bookingsTitle')}</h2>
+            <button type="button" onClick={onOpenBookings} className="text-sm font-semibold text-ink underline-offset-2 hover:underline">
               {t('viewAll')}
             </button>
           </div>
-          <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+          <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border/70 bg-white">
             {previewBookings.map((booking) => (
               <button
                 key={booking.key}
@@ -216,7 +198,7 @@ export function DashboardOverview({
                     {formatCurrencyRwf(booking.amountRwf)}
                   </p>
                 </div>
-                <span className={`shrink-0 rounded border px-2 py-0.5 text-[10px] font-bold capitalize ${statusBadgeClass(booking.status)}`}>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${statusBadgeClass(booking.status)}`}>
                   {formatStatusLabel(booking.status)}
                 </span>
               </button>
@@ -230,8 +212,8 @@ export function DashboardOverview({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <Car className="h-4 w-4 text-brand" aria-hidden />
-                <h2 className="text-base font-bold text-foreground">{t('carsTitle')}</h2>
+                <Car className="h-4 w-4 text-ink/70" aria-hidden />
+                <h2 className="text-lg font-bold text-ink">{t('carsTitle')}</h2>
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">{t('carsLimitHint')}</p>
             </div>
@@ -241,7 +223,7 @@ export function DashboardOverview({
                   {t('addCar')}
                 </Button>
               ) : null}
-              <button type="button" onClick={onOpenCars} className="inline-flex items-center gap-0.5 text-xs font-bold text-brand hover:underline">
+              <button type="button" onClick={onOpenCars} className="inline-flex items-center gap-0.5 text-sm font-semibold text-ink underline-offset-2 hover:underline">
                 {t('manage')}
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
@@ -270,7 +252,7 @@ export function DashboardOverview({
                   </span>
                 ) : null}
               </div>
-              <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+              <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border/70 bg-white">
                 {previewCars.map((car) => {
                   const photo =
                     car.photos?.[0] ??
@@ -288,11 +270,11 @@ export function DashboardOverview({
                         href={`/${locale}/cars/${car.id}`}
                         className="flex min-w-0 flex-1 items-center gap-3 rounded-md transition hover:bg-muted/40"
                       >
-                        <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
+                        <div className="relative h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-muted">
                           <MediaImage src={photo} alt="" fill className="object-cover" sizes="64px" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-foreground">{car.title}</p>
+                          <p className="truncate text-sm font-bold text-ink">{car.title}</p>
                           <p className="text-xs text-muted-foreground">
                             {formatCurrencyRwf(car.dailyRateInCityRwf)} / day
                           </p>
@@ -300,7 +282,7 @@ export function DashboardOverview({
                       </Link>
                       <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                         <span
-                          className={`rounded border px-2 py-0.5 text-[10px] font-bold capitalize ${statusBadgeClass(car.status)}`}
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${statusBadgeClass(car.status)}`}
                         >
                           {formatStatusLabel(car.status)}
                         </span>
@@ -326,15 +308,15 @@ export function DashboardOverview({
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <UserRound className="h-4 w-4 text-brand" aria-hidden />
-                <h2 className="text-base font-bold text-foreground">{t('driverTitle')}</h2>
+                <UserRound className="h-4 w-4 text-ink/70" aria-hidden />
+                <h2 className="text-lg font-bold text-ink">{t('driverTitle')}</h2>
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">{t('singleProfileHint')}</p>
             </div>
             {driverProfile ? (
               <Link
                 href={`/${locale}/app/driver-profile`}
-                className="inline-flex items-center gap-0.5 text-xs font-bold text-brand hover:underline"
+                className="inline-flex items-center gap-0.5 text-sm font-semibold text-ink underline-offset-2 hover:underline"
               >
                 {t('manage')}
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -342,7 +324,7 @@ export function DashboardOverview({
             ) : null}
           </div>
           {driverProfile ? (
-            <div className="rounded-xl border border-border bg-card p-4">
+            <div className="rounded-2xl border border-border/70 bg-white p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold text-foreground">{driverProfile.fullName}</p>
@@ -354,7 +336,7 @@ export function DashboardOverview({
                     {driverProfile.completedTrips > 0 ? ` · ${driverProfile.completedTrips} trips` : ''}
                   </p>
                 </div>
-                <span className={`rounded border px-2 py-0.5 text-[10px] font-bold capitalize ${statusBadgeClass(driverProfile.status ?? 'draft')}`}>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${statusBadgeClass(driverProfile.status ?? 'draft')}`}>
                   {formatStatusLabel(driverProfile.status ?? 'draft')}
                 </span>
               </div>
@@ -387,15 +369,15 @@ export function DashboardOverview({
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <CarTaxiFront className="h-4 w-4 text-brand" aria-hidden />
-                <h2 className="text-base font-bold text-foreground">{t('taxiTitle')}</h2>
+                <CarTaxiFront className="h-4 w-4 text-ink/70" aria-hidden />
+                <h2 className="text-lg font-bold text-ink">{t('taxiTitle')}</h2>
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">{t('singleProfileHint')}</p>
             </div>
             {taxiProfile ? (
               <Link
                 href={`/${locale}/app/taxi`}
-                className="inline-flex items-center gap-0.5 text-xs font-bold text-brand hover:underline"
+                className="inline-flex items-center gap-0.5 text-sm font-semibold text-ink underline-offset-2 hover:underline"
               >
                 {t('manage')}
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -403,7 +385,7 @@ export function DashboardOverview({
             ) : null}
           </div>
           {taxiProfile ? (
-            <div className="rounded-xl border border-border bg-card p-4">
+            <div className="rounded-2xl border border-border/70 bg-white p-4">
               <p className="font-semibold text-foreground">{taxiProfile.fullName}</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {taxiProfile.workLocationText ?? taxiProfile.city}
@@ -411,7 +393,7 @@ export function DashboardOverview({
                 {taxiProfile.plate ? ` · ${taxiProfile.plate}` : ''}
               </p>
               <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                <span className={`rounded border px-2 py-0.5 font-bold capitalize ${statusBadgeClass(taxiProfile.status)}`}>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${statusBadgeClass(taxiProfile.status)}`}>
                   {formatStatusLabel(taxiProfile.status)}
                 </span>
                 <span className="text-muted-foreground">{taxiProfile.seats} seats</span>
@@ -434,8 +416,8 @@ export function DashboardOverview({
       ) : null}
 
       {profile.hosterProfile?.companyName || profile.hosterProfile?.workAddress ? (
-        <section className="rounded-xl border border-border bg-muted/30 p-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{t('hostProfile')}</p>
+        <section className="rounded-2xl border border-border/70 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t('hostProfile')}</p>
           {profile.hosterProfile.companyName ? (
             <p className="mt-1 text-sm font-semibold text-foreground">{profile.hosterProfile.companyName}</p>
           ) : null}

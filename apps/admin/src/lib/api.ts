@@ -104,6 +104,8 @@ export type AdminBookingItem = {
   assetDetail?: string | null;
   summary: string;
   service?: string;
+  partnerCompanyName?: string | null;
+  platformFeeRwf?: number | null;
 };
 
 export type DeskCarAlternative = {
@@ -435,6 +437,7 @@ export type ListBookingsFilters = {
   userId?: string;
   dateFrom?: string;
   dateTo?: string;
+  partnerOnly?: boolean;
   page?: number;
   pageSize?: number;
 };
@@ -446,6 +449,7 @@ export async function listAdminBookings(token: string, filters: ListBookingsFilt
   if (filters.userId) params.set('userId', filters.userId);
   if (filters.dateFrom) params.set('dateFrom', filters.dateFrom);
   if (filters.dateTo) params.set('dateTo', filters.dateTo);
+  if (filters.partnerOnly) params.set('partnerOnly', 'true');
   if (filters.page != null) params.set('page', String(filters.page));
   if (filters.pageSize != null) params.set('pageSize', String(filters.pageSize));
   const suffix = params.toString() ? `?${params.toString()}` : '';
@@ -566,6 +570,15 @@ export async function rejectAdminDeskBooking(token: string, type: 'car' | 'drive
     `/admin/bookings/${type}/${id}/reject`,
     { method: 'POST' },
     'Failed to reject booking.',
+  );
+}
+
+export async function markAdminDeskBookingUnavailable(token: string, type: 'car' | 'driver', id: string) {
+  await authRequest<void>(
+    token,
+    `/admin/bookings/${type}/${id}/unavailable`,
+    { method: 'POST' },
+    'Failed to mark booking unavailable.',
   );
 }
 

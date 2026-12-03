@@ -1,3 +1,20 @@
+const KIGALI_RATE_DISTRICTS = new Set(['gasabo', 'kicukiro', 'nyarugenge', 'kigali']);
+
+/** Gasabo, Kicukiro, and Nyarugenge are priced as Kigali, not as separate districts. */
+export function rateCityLabel(city: string): string {
+  const trimmed = city.trim();
+  if (!trimmed) return 'Kigali';
+  return KIGALI_RATE_DISTRICTS.has(trimmed.toLowerCase()) ? 'Kigali' : trimmed;
+}
+
+export function inCityRateLabel(city: string): string {
+  return `In ${rateCityLabel(city)}`;
+}
+
+export function outsideCityRateLabel(city: string): string {
+  return `Outside ${rateCityLabel(city)}`;
+}
+
 export type PriceRange = { min: number; max: number };
 
 /** Public search/detail may hide exact rates and return approximate bands. */

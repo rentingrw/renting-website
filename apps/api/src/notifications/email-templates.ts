@@ -2,6 +2,12 @@ import type { BookingDeskRequestEmailInput } from './booking-desk-alert.util';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://renting.rw';
 
+function appUrl(path = '/'): string {
+  if (!path || path === '/') return `${BASE_URL}/en`;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${BASE_URL}/en${normalized}`;
+}
+
 const TEAL = '#0d9488';
 const DARK = '#111827';
 const MUTED = '#6b7280';
@@ -117,7 +123,7 @@ export function subscriptionActivatedEmailHtml(fullName: string, tier: string, r
         ${infoBox('Renews on', renewDate)}
       </tbody>
     </table>
-    ${button('Go to Dashboard', `${BASE_URL}/app`)}
+    ${button('Go to Dashboard', appUrl('/app'))}
     <br/><br/>
     ${muted('To manage your subscription, visit your dashboard settings.')}
   `;
@@ -138,7 +144,7 @@ export function subscriptionPaymentConfirmedEmailHtml(fullName: string, tier: st
         ${infoBox('Reference', reference)}
       </tbody>
     </table>
-    ${button('View My Listings', `${BASE_URL}/app`)}
+    ${button('View My Listings', appUrl('/app?section=cars'))}
     <br/><br/>
     ${muted('Keep this email for your records. Contact support if you have any questions about this payment.')}
   `;
@@ -157,7 +163,7 @@ export function subscriptionRenewalReminderEmailHtml(fullName: string, tier: str
         ${infoBox('Renewal date', renewDate)}
       </tbody>
     </table>
-    ${button('Manage Subscription', `${BASE_URL}/app`)}
+    ${button('Manage Subscription', appUrl('/app'))}
     <br/><br/>
     ${muted('If you no longer want to renew, you can cancel your subscription from your dashboard before the renewal date.')}
   `;
@@ -170,7 +176,7 @@ export function subscriptionExpiredEmailHtml(fullName: string, tier: string): st
     ${heading('Subscription Expired')}
     ${paragraph(`Hi ${fullName}, your <strong>${tierLabel}</strong> subscription has expired and your active listings have been paused.`)}
     ${paragraph('Renew your subscription to reactivate your listings and continue receiving bookings.')}
-    ${button('Renew Now', `${BASE_URL}/app`)}
+    ${button('Renew Now', appUrl('/app'))}
     <br/><br/>
     ${muted('Your listing data is safe. Renewing will restore all paused listings automatically.')}
   `;
@@ -182,7 +188,7 @@ export function disputeOpenedEmailHtml(fullName: string): string {
     ${heading('A Dispute Has Been Opened')}
     ${paragraph(`Hi ${fullName}, a dispute has been opened for one of your bookings.`)}
     ${paragraph('Our support team will review the case and may reach out to both parties for additional information. Please be ready to provide any evidence or context.')}
-    ${button('View Dispute', `${BASE_URL}/app`)}
+    ${button('View Dispute', appUrl('/app?section=bookings'))}
     <br/><br/>
     ${muted('We aim to resolve disputes within 3–5 business days. Thank you for your patience.')}
   `;
@@ -194,7 +200,7 @@ export function disputeResolvedEmailHtml(fullName: string): string {
     ${heading('Your Dispute Has Been Resolved')}
     ${paragraph(`Hi ${fullName}, the dispute for your booking has been reviewed and resolved by our support team.`)}
     ${paragraph('Please check your booking details for the final outcome and any applicable adjustments.')}
-    ${button('View Booking', `${BASE_URL}/app`)}
+    ${button('View Booking', appUrl('/app?section=bookings'))}
     <br/><br/>
     ${muted('If you have concerns about this decision, please contact our support team within 48 hours.')}
   `;
@@ -220,7 +226,7 @@ export function bookingRequestEmailHtml(
       </tbody>
     </table>
     ${paragraph('Please confirm or decline the request within 1 hour to avoid auto-cancellation.')}
-    ${button('Review Request', `${BASE_URL}/app`)}
+    ${button('View booking', appUrl('/app?section=bookings'))}
   `;
   return layout('New Booking Request — renting.rw', body);
 }
@@ -231,6 +237,7 @@ export function bookingConfirmedEmailHtml(
   startDate: Date,
   endDate: Date,
   providerContact?: string,
+  pricing?: { days: number; totalRwf: number },
 ): string {
   const fmt = (d: Date) => d.toLocaleDateString('en-RW', { dateStyle: 'long' });
   const body = `
@@ -241,11 +248,13 @@ export function bookingConfirmedEmailHtml(
         ${infoBox('Service', carTitle)}
         ${infoBox('From', fmt(startDate))}
         ${infoBox('To', fmt(endDate))}
+        ${pricing ? infoBox('Days', String(pricing.days)) : ''}
+        ${pricing ? infoBox('Total (RWF)', pricing.totalRwf.toLocaleString('en-RW')) : ''}
         ${providerContact ? infoBox('Provider', providerContact) : ''}
       </tbody>
     </table>
     ${paragraph('There is no in-app chat. Use the phone or WhatsApp number above to coordinate pickup.')}
-    ${button('View Booking', `${BASE_URL}/app`)}
+    ${button('View booking', appUrl('/app?section=bookings'))}
   `;
   return layout('Booking Confirmed — renting.rw', body);
 }
@@ -284,7 +293,7 @@ export function bookingDeclinedEmailHtml(renterName: string, carTitle: string): 
     ${heading('Booking Request Declined')}
     ${paragraph(`Hi ${renterName}, your booking request for <strong>${carTitle}</strong> was declined by the owner.`)}
     ${paragraph('Don\'t worry — there are many other great options available.')}
-    ${button('Browse More Cars', `${BASE_URL}/cars`)}
+    ${button('Browse More Cars', appUrl('/cars'))}
     <br/><br/>
     ${muted('If you have any concerns, please contact our support team.')}
   `;
@@ -309,7 +318,7 @@ export function bookingSubmittedEmailHtml(
       </tbody>
     </table>
     ${paragraph("You'll receive another email once the owner confirms or declines. Owners typically respond within 1 hour.")}
-    ${button('View My Bookings', `${BASE_URL}/app`)}
+    ${button('View booking', appUrl('/app?section=bookings'))}
     <br/><br/>
     ${muted('If the owner does not respond within 1 hour, your request will be automatically cancelled and you can try another listing.')}
   `;
@@ -321,7 +330,7 @@ export function bookingAutoCancelledEmailHtml(name: string, carTitle: string): s
     ${heading('Booking Auto-Cancelled')}
     ${paragraph(`Hi ${name}, your booking request for <strong>${carTitle}</strong> was automatically cancelled because the owner did not respond within 1 hour.`)}
     ${paragraph('You can browse other available listings and submit a new request.')}
-    ${button('Browse Cars', `${BASE_URL}/cars`)}
+    ${button('Browse Cars', appUrl('/cars'))}
   `;
   return layout('Booking Auto-Cancelled — renting.rw', body);
 }
@@ -331,7 +340,7 @@ export function bookingCompletedEmailHtml(name: string, carTitle: string): strin
     ${heading('Booking Completed — Leave a Review')}
     ${paragraph(`Hi ${name}, your booking for <strong>${carTitle}</strong> has been completed.`)}
     ${paragraph('A short review helps the next renter. It takes less than a minute.')}
-    ${button('Leave a Review', `${BASE_URL}/app`)}
+    ${button('Leave a Review', appUrl('/app?section=bookings'))}
   `;
   return layout('Booking Complete — renting.rw', body);
 }
@@ -341,7 +350,7 @@ export function listingApprovedEmailHtml(ownerName: string, title: string): stri
     ${heading('Your Listing is Live!')}
     ${paragraph(`Hi ${ownerName}, your listing <strong>${title}</strong> has been approved and is now live on renting.rw.`)}
     ${paragraph('Customers can now find and book your car. Make sure your availability calendar is up to date.')}
-    ${button('View My Listing', `${BASE_URL}/app`)}
+    ${button('View My Listing', appUrl('/app?section=cars'))}
   `;
   return layout('Listing Approved — renting.rw', body);
 }
@@ -356,7 +365,7 @@ export function listingRejectedEmailHtml(ownerName: string, title: string, reaso
       </tbody>
     </table>
     ${paragraph('Please update your listing to address the feedback and resubmit for approval.')}
-    ${button('Edit My Listing', `${BASE_URL}/app`)}
+    ${button('Edit My Listing', appUrl('/app?section=cars'))}
     <br/><br/>
     ${muted('Contact support if you need help or believe this decision was made in error.')}
   `;

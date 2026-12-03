@@ -13,7 +13,6 @@ import {
   LogOut,
   Menu,
   MessageSquareWarning,
-  Shield,
   Truck,
   UserCheck,
   Users,
@@ -22,17 +21,27 @@ import {
 
 import { clearAdminSessionCache, useAuthToken } from '@/lib/use-auth-token';
 
-const ITEMS = [
-  { href: '', label: 'Overview', icon: Home },
-  { href: '/listings', label: 'Cars', icon: Car },
-  { href: '/drivers', label: 'Drivers', icon: UserCheck },
-  { href: '/partners', label: 'Partners', icon: Building2 },
-  { href: '/taxis', label: 'Taxi', icon: Truck },
-  { href: '/users', label: 'Users', icon: Users },
-  { href: '/complaints', label: 'Complaints', icon: MessageSquareWarning },
-  { href: '/bookings', label: 'Booking desk', icon: BookOpen },
-  { href: '/jobs', label: 'Careers', icon: Briefcase },
-  { href: '/analytics', label: 'Analytics', icon: BarChart3 },
+const GROUPS = [
+  {
+    label: 'Marketplace',
+    items: [
+      { href: '', label: 'Overview', icon: Home },
+      { href: '/listings', label: 'Cars', icon: Car },
+      { href: '/drivers', label: 'Drivers', icon: UserCheck },
+      { href: '/partners', label: 'Partners', icon: Building2 },
+      { href: '/taxis', label: 'Taxi', icon: Truck },
+      { href: '/users', label: 'Users', icon: Users },
+    ],
+  },
+  {
+    label: 'Desk',
+    items: [
+      { href: '/complaints', label: 'Complaints', icon: MessageSquareWarning },
+      { href: '/bookings', label: 'Booking desk', icon: BookOpen },
+      { href: '/jobs', label: 'Careers', icon: Briefcase },
+      { href: '/analytics', label: 'Analytics', icon: BarChart3 },
+    ],
+  },
 ];
 
 export function AdminNav() {
@@ -90,7 +99,10 @@ export function AdminNav() {
         >
           <Menu className="h-5 w-5" />
         </button>
-        <Link href={`/${locale}`} className="flex min-w-0 items-center gap-2 truncate text-base font-black tracking-tight">
+        <Link
+          href={`/${locale}`}
+          className="flex min-w-0 items-center gap-2 truncate text-base font-bold"
+        >
           <img src="/logo.png" alt="" className="h-8 w-8 shrink-0" />
           <span className="truncate">Renting.rw</span>
         </Link>
@@ -114,13 +126,11 @@ export function AdminNav() {
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="pointer-events-none absolute inset-0" aria-hidden>
-          <div className="aurora-blob -left-16 -top-20 h-52 w-52 bg-[#2f8f5b]" style={{ opacity: 0.35 }} />
-          <div className="aurora-blob -bottom-24 -right-12 h-48 w-48 bg-[#d4a017]" style={{ opacity: 0.15 }} />
-          <div className="admin-sidebar-grid absolute inset-0" />
-        </div>
-        <div className="relative flex h-14 items-center gap-2 border-b border-white/10 px-4">
-          <Link href={`/${locale}`} className="flex min-w-0 items-center gap-2 text-base font-black tracking-tight text-white">
+        <div className="flex h-14 items-center gap-2 border-b border-white/10 px-4">
+          <Link
+            href={`/${locale}`}
+            className="flex min-w-0 items-center gap-2 text-base font-bold text-white"
+          >
             <img src="/logo.png" alt="" className="h-8 w-8 shrink-0" />
             <span className="truncate">Renting.rw</span>
           </Link>
@@ -137,59 +147,59 @@ export function AdminNav() {
           </button>
         </div>
 
-        <nav className="relative flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
-          <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-white/40">
-            Marketplace
-          </p>
-          {ITEMS.map((item) => {
-            const href = `/${locale}${item.href}`;
-            const active =
-              item.href === ''
-                ? pathname === href || pathname === `/${locale}/`
-                : pathname === href || pathname.startsWith(`${href}/`);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.label}
-                href={href}
-                className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-                  active
-                    ? 'bg-white text-ink shadow-md'
-                    : 'text-white/70 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </Link>
-            );
-          })}
+        <nav className="min-h-0 flex-1 space-y-4 overflow-y-auto px-2 py-3">
+          {GROUPS.map((group) => (
+            <div key={group.label}>
+              <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/40">
+                {group.label}
+              </p>
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const href = `/${locale}${item.href}`;
+                  const active =
+                    item.href === ''
+                      ? pathname === href || pathname === `/${locale}/`
+                      : pathname === href || pathname.startsWith(`${href}/`);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.label}
+                      href={href}
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold transition ${
+                        active
+                          ? 'bg-white text-ink'
+                          : 'text-white/70 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        <div className="relative border-t border-white/10 p-2">
+        <div className="shrink-0 border-t border-white/10 p-2">
           {isLoaded && isSignedIn && profile ? (
-            <div className="mb-2 rounded-xl border border-white/10 bg-white/5 p-3">
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2f8f5b] via-brand to-brand-strong text-sm font-black text-white shadow-md"
-                  aria-hidden
-                >
-                  {profile.initials}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-white">{profile.displayName}</p>
-                  <p className="truncate text-[11px] font-medium text-white/55">{profile.email}</p>
-                  <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sun">
-                    <Shield className="h-3 w-3" aria-hidden />
-                    {profile.role}
-                  </span>
-                </div>
+            <div className="mb-1 flex items-center gap-2.5 px-2 py-2">
+              <div
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold text-white"
+                aria-hidden
+              >
+                {profile.initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-white">{profile.displayName}</p>
+                <p className="truncate text-[11px] text-white/55">{profile.email}</p>
               </div>
             </div>
           ) : null}
           <button
             type="button"
             onClick={() => void onSignOut()}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/70 transition hover:bg-white/10 hover:text-white"
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-white/70 transition hover:bg-white/10 hover:text-white"
           >
             <LogOut className="h-4 w-4 shrink-0" />
             Sign out

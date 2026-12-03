@@ -146,6 +146,12 @@
       "howEyebrow": "Comment ça marche",
       "earnTitle": "Faites de votre voiture ou de votre conduite un revenu.",
       "earnSubtitle": "Rejoignez le réseau de mobilité du Rwanda en quelques minutes.",
+      "earnCarTitle": "Publier une voiture",
+      "earnCarHint": "Votre tarif, votre lieu de prise en charge.",
+      "earnDriverTitle": "Conduire",
+      "earnDriverHint": "Un profil, réservé à la journée.",
+      "earnTaxiTitle": "Taxi",
+      "earnTaxiHint": "Votre numéro, votre ville.",
       "showcaseDrivers": "Chauffeurs prêts à partir",
       "showcaseInstant": "Réservez en une minute",
       "popularPlaces": "Villes",
@@ -155,13 +161,6 @@
       "browseDriversDesc": "Ville, aeroport et interieur du pays",
       "browseTaxiDesc": "Appelez un taxi directement",
       "browseStaysDesc": "Hebergement pour votre voyage",
-      "howTitle": "Comment ca marche",
-      "howSearchTitle": "Rechercher",
-      "howSearchDesc": "Entrez une ville et des dates. Voyez voitures, chauffeurs et taxis.",
-      "howChooseTitle": "Choisir",
-      "howChooseDesc": "Comparez prix, photos et détails de l'annonce.",
-      "howBookTitle": "Reserver",
-      "howBookDesc": "Envoyez une demande. renting.rw confirme, puis vous recevez le contact.",
       "supplyTitle": "Gagner",
       "supplyHostDesc": "Publiez une voiture et touchez des locataires partout au pays.",
       "supplyDriveDesc": "Soyez reserve pour la ville, l'aeroport et les longs trajets.",
@@ -244,7 +243,98 @@
         "validation": "Nom, telephone valide et au moins 10 caracteres requis.",
         "submitFailed": "Envoi impossible. Reessayez.",
         "success": "Merci. Nous avons bien recu votre message."
-      }
+      },
+      "sentenceLead": "Je cherche",
+      "sentenceKindAll": "un trajet",
+      "sentenceKindCar": "une voiture",
+      "sentenceKindDriver": "un chauffeur",
+      "sentenceKindTaxi": "un taxi",
+      "sentenceInCity": "à {city}",
+      "sentenceAnywhere": "partout au Rwanda",
+      "sentenceNear": "près de {place}",
+      "sentenceWhenAny": "n'importe quel jour",
+      "sentenceWhenToday": "aujourd'hui",
+      "sentenceWhenWeekend": "ce week-end",
+      "sentenceWhenWeek": "pour 7 jours",
+      "sentenceWhenFrom": "dès le {date}",
+      "sentenceSlot": {
+        "kind": "De quoi avez-vous besoin ?",
+        "place": "Où ?",
+        "when": "Quand ?"
+      },
+      "whenOption": {
+        "any": "N'importe quel jour",
+        "today": "Aujourd'hui",
+        "weekend": "Ce week-end",
+        "week": "7 jours"
+      },
+      "sentenceAddressPlaceholder": "Saisissez une adresse ou un lieu",
+      "allRwanda": "Tout le Rwanda",
+      "sentenceCta": "{count, plural, =0 {Rechercher} one {Voir # résultat} other {Voir # résultats}}",
+      "browseBelow": "ou parcourir le tableau",
+      "sentenceBreakdown": "En ligne : {list}",
+      "sentenceNothingHere": "Rien ici pour le moment. Essayez une autre ville.",
+      "countCars": "{count, plural, one {# voiture} other {# voitures}}",
+      "countDrivers": "{count, plural, one {# chauffeur} other {# chauffeurs}}",
+      "countTaxis": "{count, plural, one {# taxi} other {# taxis}}",
+      "plansTitle": "Partez d'un besoin",
+      "plansSubtitle": "Choisissez un arrêt.",
+      "plans": {
+        "airport": {
+          "title": "Navette aéroport",
+          "hint": "Vers et depuis KGL"
+        },
+        "upcountry": {
+          "title": "Voyage à l'intérieur",
+          "hint": "SUV pour les collines"
+        },
+        "group": {
+          "title": "Famille ou groupe",
+          "hint": "7 places et plus"
+        },
+        "automatic": {
+          "title": "Boîte automatique",
+          "hint": "Conduite facile en ville"
+        },
+        "driver": {
+          "title": "Chauffeur à la journée",
+          "hint": "Détendez-vous, il conduit"
+        },
+        "taxi": {
+          "title": "Taxi tout de suite",
+          "hint": "Appelez directement"
+        }
+      },
+      "boardTitle": "Tout ce qui roule",
+      "boardSubtitle": "Voitures, chauffeurs et taxis au même endroit. Filtrez et regroupez à votre façon.",
+      "boardMapView": "Vue carte",
+      "boardShow": "Afficher",
+      "boardAvailableOnly": "Disponible maintenant",
+      "boardSort": "Trier",
+      "sortRecommended": "Recommandé",
+      "boardGroupBy": "Regrouper par",
+      "groupOption": {
+        "kind": "Type",
+        "city": "Ville",
+        "budget": "Budget"
+      },
+      "boardShowing": "{count, plural, one {# annonce} other {# annonces}}",
+      "boardReset": "Réinitialiser",
+      "boardOtherCity": "Ailleurs",
+      "boardEmpty": "Aucun résultat avec ces filtres",
+      "boardEmptyCity": "Rien à {city} pour le moment",
+      "boardEmptyHint": "Essayez tout le Rwanda, ou soyez le premier à publier ici.",
+      "boardShowAll": "Tout afficher",
+      "budgetLow": "Moins de {amount} par jour",
+      "budgetMid": "{min} à {max} par jour",
+      "budgetHigh": "Plus de {amount} par jour",
+      "budgetCall": "Prix par téléphone",
+      "mapEyebrow": "Carte des routes",
+      "mapTitle": "Où allez-vous ?",
+      "mapSubtitle": "Chaque point est une ville desservie. Les points dorés ont des annonces aujourd'hui.",
+      "mapNoListings": "Pas encore d'annonce ici.",
+      "mapSearchCity": "Chercher à {city}",
+      "boardShowGroup": "Tout afficher ({count})"
     },
     "careers": {
       "posted": "Publie le {when}",
@@ -284,7 +374,9 @@
       "airport": "Aéroport",
       "chauffeur": "Chauffeur",
       "tourGuide": "Tour",
-      "delivery": "Livraison"
+      "delivery": "Livraison",
+      "removeFilter": "Retirer le filtre : {label}",
+      "transmission": "Transmission"
     },
     "detail": {
       "loading": "Chargement…",
@@ -650,7 +742,12 @@
       "licenseCategory": "Permis",
       "loadingEllipsis": "Chargement…",
       "negotiable": "Négociable",
-      "setDatesHint": "Ajoutez les dates a la reservation."
+      "setDatesHint": "Ajoutez les dates a la reservation.",
+      "seatsCount": "{count} places",
+      "previousPhoto": "Photo précédente",
+      "nextPhoto": "Photo suivante",
+      "rateIn": "à {city}",
+      "callDirect": "Appelez le chauffeur directement"
     },
     "howItWorks": {
       "kicker": "Simple et transparent",

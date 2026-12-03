@@ -264,7 +264,6 @@ export class SearchService {
             SELECT 1 FROM car_bookings cb_now
             WHERE cb_now.listing_id = cl.id
               AND cb_now.status IN ('confirmed', 'active', 'disputed')
-              AND cb_now.start_date <= NOW()
               AND cb_now.end_date > NOW()
           )
           ${
@@ -482,7 +481,6 @@ export class SearchService {
             SELECT 1 FROM driver_bookings db_now
             WHERE db_now.driver_id = dp.user_id
               AND db_now.status IN ('confirmed', 'active', 'disputed')
-              AND db_now.start_at <= NOW()
               AND db_now.end_at > NOW()
           )
         ) AS "isBookedNow"

@@ -457,6 +457,12 @@ export class AdminController {
     return this.adminService.rejectDeskBooking(type, bookingId);
   }
 
+  @Post('bookings/:type/:id/unavailable')
+  @ApiOperation({ summary: 'Mark a pending request unavailable without rejecting the customer' })
+  markDeskBookingUnavailable(@Param('type') type: 'car' | 'driver', @Param('id') bookingId: string) {
+    return this.adminService.markDeskBookingUnavailable(type, bookingId);
+  }
+
   @Get('bookings/:type/:id/alternatives')
   @ApiOperation({ summary: 'List alternative listings or drivers for Try next' })
   listDeskAlternatives(@Param('type') type: 'car' | 'driver', @Param('id') bookingId: string) {

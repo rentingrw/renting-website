@@ -12,7 +12,7 @@ import {
   SITE_WHATSAPP_URL,
 } from '@/lib/site-contact';
 import { RWANDA_MAJOR_CITIES } from '@/lib/rwanda-cities';
-import { ArrowRight, Clock, Instagram, Mail, MapPin, Phone } from 'lucide-react';
+import { Clock, Instagram, Mail, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -44,11 +44,11 @@ function FooterLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
+function FooterColumn({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <div className="rounded-[1.25rem] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm">
-      <h3 className="mb-3 text-[11px] font-black uppercase tracking-[0.2em] text-sun">{title}</h3>
-      <ul className="space-y-2.5 text-sm">{children}</ul>
+    <div className={className}>
+      <h3 className="text-xs font-semibold text-white">{title}</h3>
+      <ul className="mt-3 space-y-2 text-sm">{children}</ul>
     </div>
   );
 }
@@ -58,33 +58,19 @@ export function SiteFooter({ locale }: SiteFooterProps) {
   const f = useTranslations('web.footer');
 
   return (
-    <footer className="relative isolate overflow-hidden bg-ink text-white">
-      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
-        <div className="aurora-blob -left-32 -top-24 h-80 w-80 bg-[#2f8f5b]" style={{ opacity: 0.35 }} />
-        <div className="aurora-blob -right-24 top-1/3 h-72 w-72 bg-[#d4a017]" style={{ opacity: 0.2 }} />
-        <div className="hero-grid absolute inset-0 opacity-60" />
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
-      </div>
-
-      <div className="mx-auto max-w-7xl px-4 pb-10 pt-14 sm:px-6 sm:pt-16">
-        <div className="flex flex-col gap-6 border-b border-white/10 pb-10 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-xl">
-            <p className="flex items-center gap-3 text-3xl font-black tracking-tight sm:text-4xl">
-              <img src="/logo.png" alt="" className="h-12 w-12 shrink-0 sm:h-14 sm:w-14" />
+    <footer className="bg-ink text-white">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12">
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="" className="h-9 w-9 shrink-0" />
+          <div>
+            <p className="text-lg font-bold tracking-tight">
               Renting<span className="text-sun">.rw</span>
             </p>
-            <p className="mt-2 text-base text-white/65">{f('tagline')}</p>
+            <p className="text-sm text-white/60">{f('tagline')}</p>
           </div>
-          <Link
-            href={`/${locale}/search`}
-            className="group inline-flex w-fit items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-ink transition hover:bg-sun"
-          >
-            {f('searchCta')}
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.5} />
-          </Link>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
           <FooterColumn title={f('about')}>
             <li>
               <FooterLink href={`/${locale}/about`}>{t('nav.about')}</FooterLink>
@@ -119,42 +105,30 @@ export function SiteFooter({ locale }: SiteFooterProps) {
             <li>
               <FooterLink href={`/${locale}/list-your-car`}>{t('nav.becomeHoster')}</FooterLink>
             </li>
+            <li>
+              <FooterLink href={`/${locale}/corporate`}>{f('corporate')}</FooterLink>
+            </li>
           </FooterColumn>
 
-          <div className="rounded-[1.25rem] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm sm:col-span-2 lg:col-span-1">
-            <h3 className="mb-3 text-[11px] font-black uppercase tracking-[0.2em] text-sun">{f('locations')}</h3>
-            <div className="flex flex-wrap gap-1.5">
+          <div className="col-span-2 lg:col-span-1">
+            <h3 className="text-xs font-semibold text-white">{f('locations')}</h3>
+            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5">
               {RWANDA_MAJOR_CITIES.map((city) => (
                 <Link
                   key={city}
                   href={`/${locale}/search?location=${encodeURIComponent(city)}`}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-semibold text-white/80 transition hover:border-sun hover:bg-white/10 hover:text-white"
+                  className="text-sm text-white/70 transition hover:text-white"
                 >
-                  <MapPin className="h-3 w-3 text-hill" aria-hidden />
                   {city}
                 </Link>
               ))}
             </div>
           </div>
 
-          <FooterColumn title={f('partners')}>
+          <FooterColumn title={f('contact')} className="col-span-2 lg:col-span-1">
             <li>
-              <FooterLink href={`/${locale}/list-your-car`}>{t('nav.becomeHoster')}</FooterLink>
-            </li>
-            <li>
-              <FooterLink href={`/${locale}/corporate`}>{f('corporate')}</FooterLink>
-            </li>
-          </FooterColumn>
-
-          <FooterColumn title={f('contact')}>
-            <li>
-              <a
-                href={SITE_PHONE_TEL}
-                className="flex items-center gap-2.5 font-medium text-white/75 transition hover:text-white"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-sun">
-                  <Phone className="h-3.5 w-3.5" />
-                </span>
+              <a href={SITE_PHONE_TEL} className="inline-flex items-center gap-2 text-white/75 transition hover:text-white">
+                <Phone className="h-3.5 w-3.5 text-sun" />
                 {SITE_PHONE_DISPLAY}
               </a>
             </li>
@@ -163,59 +137,29 @@ export function SiteFooter({ locale }: SiteFooterProps) {
                 href={SITE_WHATSAPP_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2.5 font-medium text-white/75 transition hover:text-white"
+                className="inline-flex items-center gap-2 text-white/75 transition hover:text-white"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-sun">
-                  <WhatsAppIcon className="h-3.5 w-3.5" />
-                </span>
+                <WhatsAppIcon className="h-3.5 w-3.5 text-sun" />
                 WhatsApp
               </a>
             </li>
             <li>
               <a
                 href={`mailto:${SITE_EMAIL}`}
-                className="flex min-w-0 items-center gap-2.5 break-words font-medium text-white/75 transition hover:text-white"
+                className="inline-flex items-center gap-2 break-all text-white/75 transition hover:text-white"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sun">
-                  <Mail className="h-3.5 w-3.5" />
-                </span>
+                <Mail className="h-3.5 w-3.5 shrink-0 text-sun" />
                 {SITE_EMAIL}
               </a>
             </li>
-            <li>
-              <a
-                href={SITE_INSTAGRAM_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-2.5 font-medium text-white/75 transition hover:text-white"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-sun">
-                  <Instagram className="h-3.5 w-3.5" />
-                </span>
-                Instagram
-              </a>
-            </li>
-            <li>
-              <a
-                href={SITE_TIKTOK_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-2.5 font-medium text-white/75 transition hover:text-white"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-sun">
-                  <TikTokIcon className="h-3.5 w-3.5" />
-                </span>
-                TikTok
-              </a>
-            </li>
-            <li className="flex items-center gap-2 pt-1 text-white">
-              <Clock className="h-4 w-4 text-sun" aria-hidden />
-              <span className="font-bold">{f('support247')}</span>
+            <li className="flex items-center gap-2 text-white/75">
+              <Clock className="h-3.5 w-3.5 text-sun" aria-hidden />
+              {f('support247')}
             </li>
           </FooterColumn>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row">
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
           <p className="text-xs text-white/55">
             &copy; {new Date().getFullYear()} Renting.rw · {f('rights')}
           </p>
@@ -238,33 +182,17 @@ export function SiteFooter({ locale }: SiteFooterProps) {
             >
               <TikTokIcon className="h-4 w-4" />
             </a>
-            <a
-              href={SITE_WHATSAPP_URL}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="WhatsApp"
-              className="rounded-full border border-white/15 p-2 text-white/70 transition hover:border-sun hover:text-sun"
-            >
-              <WhatsAppIcon className="h-4 w-4" />
-            </a>
-            <a
-              href={`mailto:${SITE_EMAIL}`}
-              aria-label={SITE_EMAIL}
-              className="rounded-full border border-white/15 p-2 text-white/70 transition hover:border-sun hover:text-sun"
-            >
-              <Mail className="h-4 w-4" />
-            </a>
-            <Link href={`/${locale}/privacy`} className="px-2 text-xs font-semibold text-white/60 hover:text-white">
+            <Link href={`/${locale}/privacy`} className="px-1 text-xs text-white/60 hover:text-white">
               {f('privacy')}
             </Link>
-            <Link href={`/${locale}/terms`} className="px-2 text-xs font-semibold text-white/60 hover:text-white">
+            <Link href={`/${locale}/terms`} className="px-1 text-xs text-white/60 hover:text-white">
               {f('terms')}
             </Link>
             <a
               href={SITE_ADMIN_URL}
               target="_blank"
               rel="noreferrer"
-              className="px-2 text-xs font-semibold text-white/60 hover:text-white"
+              className="px-1 text-xs text-white/60 hover:text-white"
             >
               {f('admin')}
             </a>

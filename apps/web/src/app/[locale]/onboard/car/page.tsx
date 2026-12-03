@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CarAmenitiesField } from '@/components/web/car-amenities-field';
 import { CarVehicleSelect } from '@/components/web/car-vehicle-select';
 import { CarListingRatesFields, defaultCarListingRates } from '@/components/web/car-listing-rates-fields';
+import { CarListingPhotosField } from '@/components/web/car-listing-photos-field';
 import { CroppedPhotoPicker } from '@/components/web/cropped-photo-picker';
 import { OnboardWizardShell, onboardInputClass, onboardLabelClass } from '@/components/web/onboard-wizard-shell';
 import { RegistrationAgreement, registrationAgreementError } from '@/components/web/registration-agreement';
@@ -106,7 +107,11 @@ export default function CarListOnboardPage({ params }: { params: Promise<{ local
       setFullName(me.fullName || user?.fullName || '');
       setContactPhone(me.phone || me.hosterProfile?.contactPhone || '');
       if (me.profilePhotoUrl) setPhotoUrl(me.profilePhotoUrl);
-      if (me.hosterProfile?.hostType) setHostType(me.hosterProfile.hostType);
+      if (me.companyPartnerApplication?.status === 'approved' && me.hosterProfile?.hostType === 'company') {
+        setHostType('company');
+      } else {
+        setHostType('individual');
+      }
       if (me.hosterProfile?.companyName) setCompanyName(me.hosterProfile.companyName);
       if (me.hosterProfile?.workAddress) setAddress(me.hosterProfile.workAddress);
     }
@@ -279,7 +284,6 @@ export default function CarListOnboardPage({ params }: { params: Promise<{ local
             {(
               [
                 { value: 'individual' as const, label: 'Individual', hint: 'Your full legal name' },
-                { value: 'company' as const, label: 'Company', hint: 'Registered business name' },
               ] as const
             ).map((option) => (
               <button
@@ -294,6 +298,15 @@ export default function CarListOnboardPage({ params }: { params: Promise<{ local
                 <p className="text-xs text-muted-foreground">{option.hint}</p>
               </button>
             ))}
+            <Link
+              href={`/${locale}/app/become-partner`}
+              className="rounded-xl border-2 border-border p-3 text-left transition hover:bg-muted"
+            >
+              <p className="text-sm font-black text-foreground">Rental company</p>
+              <p className="text-xs text-muted-foreground">
+                Apply as a partner. Approval adds the verified badge and direct bookings.
+              </p>
+            </Link>
           </div>
           {hostType === 'individual' ? (
             <div>
@@ -455,39 +468,7 @@ export default function CarListOnboardPage({ params }: { params: Promise<{ local
           <p className="text-xs font-semibold text-muted-foreground">
             {carPhotos.length} / {MAX_CAR_LISTING_PHOTOS} photos
           </p>
-          {carPhotos.length < MAX_CAR_LISTING_PHOTOS ? (
-            <CroppedPhotoPicker
-              label={carPhotos.length ? 'Add another photo' : 'Car photo'}
-              value={null}
-              folder="rentingi/cars/listings"
-              aspect={4 / 3}
-              getToken={getToken}
-              onUploaded={(url) =>
-                setCarPhotos((prev) => (prev.length >= MAX_CAR_LISTING_PHOTOS ? prev : [...prev, url]))
-              }
-            />
-          ) : (
-            <p className="rounded-xl border border-border bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
-              Maximum {MAX_CAR_LISTING_PHOTOS} photos reached. Remove one to replace it.
-            </p>
-          )}
-          {carPhotos.length > 0 ? (
-            <ul className="grid grid-cols-3 gap-2">
-              {carPhotos.map((url, index) => (
-                <li key={url} className="relative aspect-[4/3] overflow-hidden rounded-lg border border-border">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt={`Car ${index + 1}`} className="h-full w-full object-cover" />
-                  <button
-                    type="button"
-                    className="absolute right-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white"
-                    onClick={() => setCarPhotos((prev) => prev.filter((_, i) => i !== index))}
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <CarListingPhotosField photos={carPhotos} onChange={setCarPhotos} getToken={getToken} />
         </div>
       ) : null}
 

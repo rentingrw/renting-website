@@ -4,22 +4,22 @@ import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@renti
 import { LoadingSpinner } from '@/components/web/loading-states';
 import { AddressInput } from '@/components/web/address-input';
 import { RwandaAdminAddressSelect } from '@/components/web/rwanda-admin-address-select';
-import { ImageCropDialog } from '@/components/web/image-crop-dialog';
+import { CarListingPhotosField } from '@/components/web/car-listing-photos-field';
 import { RegistrationAgreement, registrationAgreementError } from '@/components/web/registration-agreement';
 import { isSupportedLocale, type SupportedLocale } from '@/i18n/routing';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
-import { Camera, Check, ChevronLeft, ChevronRight, Minus, Plus, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import { buildListingTitle, resolveColorLabel } from '@/lib/build-listing-title';
 
-import { uploadImageFile, type CarListingPayload, type CarListingRates, type OwnerCar, type ServiceType, type VehicleType } from '@/lib/api';
+import { type CarListingPayload, type CarListingRates, type OwnerCar, type ServiceType, type VehicleType } from '@/lib/api';
 import {
   CAR_LISTING_SERVICE_OPTIONS,
   DEFAULT_CAR_LISTING_SERVICE_TYPE,
   normalizeCarListingServiceType,
 } from '@/lib/car-service-type';
 import { CarListingRatesFields, defaultCarListingRates } from '@/components/web/car-listing-rates-fields';
-import { parseListingCityFromLocationText } from '@/lib/listing-city';
+import { parseListingCityFromLocationText, rateCityLabel } from '@/lib/listing-city';
 import { CarVehicleSelect } from '@/components/web/car-vehicle-select';
 import { CAR_BRANDS, CAR_COLORS, CUSTOM_BRAND, CUSTOM_MODEL, MAX_CAR_LISTING_PHOTOS, MIN_CAR_LISTING_PHOTOS, modelsForBrand, resolveBrandModel } from '@/lib/car-catalog';
 import { CarAmenitiesField } from '@/components/web/car-amenities-field';
@@ -31,6 +31,7 @@ type OwnerListingWizardProps = {
   onSubmit: (payload: CarListingPayload, publishNow: boolean) => Promise<void>;
   canPublish?: boolean;
   getToken: () => Promise<string | null>;
+  existingListings?: OwnerCar[];
 };
 
 type ListingFormState = {
@@ -173,34 +174,25 @@ export function OwnerListingWizard({
   onSubmit,
   canPublish,
   getToken,
+  existingListings = [],
 }: OwnerListingWizardProps) {
   const t = useTranslations('web');
   const rawLocale = useLocale();
   const locale: SupportedLocale = isSupportedLocale(rawLocale) ? rawLocale : 'en';
   const allowPublish = canPublish !== false;
   const [step, setStep] = useState(0);
-  const [publishNow, setPublishNow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [agreedToPolicy, setAgreedToPolicy] = useState(false);
   const [agreedToFee, setAgreedToFee] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const photoQueueRef = useRef<File[]>([]);
-  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [state, setState] = useState<ListingFormState>(emptyState());
 
   const isEditing = Boolean(initialCar);
 
   useEffect(() => {
-    if (!open) {
-      photoQueueRef.current = [];
-      setPendingPhoto(null);
-      return;
-    }
+    if (!open) return;
     setStep(0);
     setError(null);
-    setPublishNow(false);
     setAgreedToPolicy(false);
     setAgreedToFee(false);
     setState(initialCar ? fromCar(initialCar) : emptyState());
@@ -208,65 +200,6 @@ export function OwnerListingWizard({
 
   function update<K extends keyof ListingFormState>(key: K, value: ListingFormState[K]) {
     setState((prev) => ({ ...prev, [key]: value }));
-  }
-
-  function queuePhotos(files: FileList | null) {
-    const images = Array.from(files ?? []).filter((file) => file.type.startsWith('image/'));
-    if (!images.length) return;
-    const queuedCount = photoQueueRef.current.length + (pendingPhoto ? 1 : 0);
-    const slotsLeft = MAX_CAR_LISTING_PHOTOS - state.photos.length - queuedCount;
-    if (slotsLeft <= 0) {
-      setError(`You can upload at most ${MAX_CAR_LISTING_PHOTOS} photos.`);
-      return;
-    }
-    const batch = images.slice(0, slotsLeft);
-    if (batch.length < images.length) {
-      setError(`Only ${MAX_CAR_LISTING_PHOTOS} photos allowed. Extra files were skipped.`);
-    }
-    if (pendingPhoto) {
-      photoQueueRef.current.push(...batch);
-      return;
-    }
-    const [first, ...rest] = batch;
-    photoQueueRef.current.push(...rest);
-    setPendingPhoto(first);
-  }
-
-  async function uploadCroppedPhoto(file: File) {
-    const token = await getToken();
-    if (!token) {
-      setError('Please sign in to upload photos.');
-      return;
-    }
-    if (state.photos.length >= MAX_CAR_LISTING_PHOTOS) {
-      setError(`You can upload at most ${MAX_CAR_LISTING_PHOTOS} photos.`);
-      photoQueueRef.current = [];
-      setPendingPhoto(null);
-      return;
-    }
-    setUploading(true);
-    setError(null);
-    try {
-      const url = await uploadImageFile(token, file, 'rentingi/cars/listings');
-      let countAfterUpload = state.photos.length;
-      setState((prev) => {
-        if (prev.photos.length >= MAX_CAR_LISTING_PHOTOS) return prev;
-        const photos = [...prev.photos, url];
-        countAfterUpload = photos.length;
-        return { ...prev, photos };
-      });
-      if (countAfterUpload >= MAX_CAR_LISTING_PHOTOS) {
-        photoQueueRef.current = [];
-        setPendingPhoto(null);
-      } else {
-        setPendingPhoto(photoQueueRef.current.shift() ?? null);
-      }
-    } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : 'Photo upload failed.');
-      setPendingPhoto(photoQueueRef.current.shift() ?? null);
-    } finally {
-      setUploading(false);
-    }
   }
 
   function listingCityLabel() {
@@ -376,13 +309,16 @@ export function OwnerListingWizard({
       longitude: state.longitude.trim() ? Number(state.longitude) : undefined,
       photos: state.photos,
       features: state.features,
-      ...(!isEditing
-        ? { acceptedTerms: agreedToPolicy, acceptedPlatformFee: agreedToFee }
+      ...(agreedToPolicy && agreedToFee
+        ? { acceptedTerms: true, acceptedPlatformFee: true }
         : {}),
     };
   }
 
-  async function handleSubmit() {
+  const needsReviewChoice =
+    !initialCar || initialCar.status === 'draft' || initialCar.status === 'rejected';
+
+  async function handleSubmit(publishNow: boolean) {
     setError(null);
     if (
       state.photos.length < MIN_CAR_LISTING_PHOTOS ||
@@ -391,7 +327,7 @@ export function OwnerListingWizard({
       setError(`Listings need ${MIN_CAR_LISTING_PHOTOS}–${MAX_CAR_LISTING_PHOTOS} photos.`);
       return;
     }
-    if (!isEditing) {
+    if (publishNow) {
       const agreementError = registrationAgreementError(agreedToPolicy, agreedToFee);
       if (agreementError) {
         setError(agreementError);
@@ -606,90 +542,14 @@ export function OwnerListingWizard({
           </div>
         )}
 
-        {/* ── STEP 1: Photos ── */}
         {step === 1 && (
           <div className="space-y-4">
-            <div>
-              <FieldLabel>Upload photos ({MIN_CAR_LISTING_PHOTOS}–{MAX_CAR_LISTING_PHOTOS})</FieldLabel>
-              <p className="mb-2 text-xs font-medium text-muted-foreground">
-                {state.photos.length} / {MAX_CAR_LISTING_PHOTOS} added
-              </p>
-              {/* Hidden file input — triggered via ref to avoid Dialog blocking issues */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="absolute opacity-0 w-px h-px pointer-events-none"
-                disabled={uploading || state.photos.length >= MAX_CAR_LISTING_PHOTOS}
-                onChange={(e) => { queuePhotos(e.target.files); e.target.value = ''; }}
-              />
-              <button
-                type="button"
-                disabled={uploading || state.photos.length >= MAX_CAR_LISTING_PHOTOS}
-                onClick={() => fileInputRef.current?.click()}
-                className="flex w-full cursor-pointer flex-col items-center gap-3 rounded border-2 border-dashed border-neutral-400 bg-neutral-50 px-6 py-10 transition hover:border-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {uploading ? (
-                  <span className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-                    <LoadingSpinner className="h-5 w-5" />
-                    Uploading photos...
-                  </span>
-                ) : (
-                  <>
-                    <Upload className="h-8 w-8 text-muted-foreground" />
-                    <div className="text-center">
-                      <p className="text-sm font-black text-foreground">Click to upload photos</p>
-                      <p className="text-xs font-medium text-muted-foreground">
-                        JPG or PNG. Up to {MAX_CAR_LISTING_PHOTOS} photos. Crop each before upload.
-                      </p>
-                    </div>
-                  </>
-                )}
-              </button>
-            </div>
-
-            {state.photos.length > 0 && (
-              <div>
-                <FieldLabel>{state.photos.length} photo{state.photos.length !== 1 ? 's' : ''} added</FieldLabel>
-                <div className="grid grid-cols-3 gap-2">
-                  {state.photos.map((url, i) => (
-                    <div key={url} className="group relative aspect-square overflow-hidden rounded border-2 border-border bg-muted">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url} alt="" className="h-full w-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => update('photos', state.photos.filter((_, j) => j !== i))}
-                        className="absolute right-1 top-1 hidden h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-black text-white group-hover:flex"
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {state.photos.length === 0 && (
-              <div className="flex items-start gap-2 rounded border-2 border-amber-400 bg-amber-50 px-4 py-3">
-                <Camera className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                <p className="text-xs font-semibold text-amber-800">
-                  Add at least {MIN_CAR_LISTING_PHOTOS} photo (up to {MAX_CAR_LISTING_PHOTOS}). Listings with photos get more bookings.
-                </p>
-              </div>
-            )}
-            {pendingPhoto ? (
-              <ImageCropDialog
-                file={pendingPhoto}
-                aspect={4 / 3}
-                title="Crop car photo"
-                onCancel={() => {
-                  const next = photoQueueRef.current.shift() ?? null;
-                  setPendingPhoto(next);
-                }}
-                onCropped={(file) => void uploadCroppedPhoto(file)}
-              />
-            ) : null}
+            <FieldLabel>Upload photos ({MIN_CAR_LISTING_PHOTOS}–{MAX_CAR_LISTING_PHOTOS})</FieldLabel>
+            <CarListingPhotosField
+              photos={state.photos}
+              onChange={(photos) => update('photos', photos)}
+              getToken={getToken}
+            />
           </div>
         )}
 
@@ -697,10 +557,40 @@ export function OwnerListingWizard({
         {/* ── STEP 2: Location ── */}
         {step === 2 && (
           <div className="space-y-4">
+            {!isEditing && existingListings.length > 0 ? (
+              <div>
+                <FieldLabel>Use the same pickup location</FieldLabel>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
+                  Copy the address from a car you already listed. You can still change it before saving.
+                </p>
+                <select
+                  className={inputClass}
+                  defaultValue=""
+                  onChange={(event) => {
+                    const car = existingListings.find((item) => item.id === event.target.value);
+                    if (!car) return;
+                    update('locationText', car.locationText);
+                    update(
+                      'listingDistrict',
+                      car.listingCity || parseListingCityFromLocationText(car.locationText),
+                    );
+                    update('latitude', '');
+                    update('longitude', '');
+                  }}
+                >
+                  <option value="">Choose a saved car</option>
+                  {existingListings.map((car) => (
+                    <option key={car.id} value={car.id}>
+                      {car.title} — {car.locationText}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
             <div>
               <FieldLabel>Car location (Rwanda)</FieldLabel>
               <p className="mb-2 text-xs font-medium text-muted-foreground">
-                Same as list-your-car onboarding: cell, sector, district, province. Rates use the district as your listing city.
+                Cell, sector, district, and province. Kigali districts are priced as Kigali.
               </p>
               <RwandaAdminAddressSelect
                 value={state.locationText}
@@ -714,7 +604,7 @@ export function OwnerListingWizard({
               {listingCityLabel() ? (
                 <p className="mt-2 text-xs text-muted-foreground">
                   Listing city for rates:{' '}
-                  <span className="font-bold text-foreground">{listingCityLabel()}</span>
+                  <span className="font-bold text-foreground">{rateCityLabel(listingCityLabel())}</span>
                 </p>
               ) : null}
             </div>
@@ -820,7 +710,7 @@ export function OwnerListingWizard({
                 </div>
                 <div className="flex justify-between">
                   <span className="font-medium text-muted-foreground">Listing city</span>
-                  <span className="font-bold text-foreground">{listingCityLabel()}</span>
+                  <span className="font-bold text-foreground">{rateCityLabel(listingCityLabel())}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="font-medium text-muted-foreground">Vehicle</span>
@@ -849,41 +739,21 @@ export function OwnerListingWizard({
               </div>
             </div>
 
-            {/* Publish toggle */}
-            <button
-              type="button"
-              onClick={() => allowPublish && setPublishNow((v) => !v)}
-              disabled={!allowPublish}
-              className={`w-full rounded border-2 p-4 text-left transition-all ${
-                !allowPublish
-                  ? 'cursor-not-allowed border-border bg-neutral-50 opacity-60'
-                  : publishNow
-                    ? 'border-brand bg-brand-soft shadow-[2px_2px_0px_0px_rgba(14,165,233,0.35)]'
-                    : 'border-neutral-300 bg-card hover:border-border'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-black text-foreground">Publish immediately</p>
-                  <p className="text-xs font-medium text-muted-foreground">Make this listing live right after saving</p>
-                </div>
-                <div className={`h-6 w-6 rounded-full border-2 flex items-center justify-center transition-all ${
-                  publishNow ? 'border-brand bg-brand' : 'border-neutral-300 bg-card'
-                }`}>
-                  {publishNow && <Check className="h-3.5 w-3.5 text-foreground" />}
-                </div>
-              </div>
-            </button>
-
-            {!publishNow && (
+            {needsReviewChoice ? (
               <div className="rounded border-2 border-border bg-neutral-50 p-3">
                 <p className="text-xs font-semibold text-muted-foreground">
-                  Saving as draft. You can publish anytime from your dashboard.
+                  Save draft keeps this car private. Submit for admin review sends it to renting.rw. It goes public only after approval. Agree to the terms before you submit.
+                </p>
+              </div>
+            ) : (
+              <div className="rounded border-2 border-border bg-neutral-50 p-3">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Saving updates this listing. It stays in its current status, including after it is already live.
                 </p>
               </div>
             )}
 
-            {!isEditing ? (
+            {needsReviewChoice ? (
               <RegistrationAgreement
                 locale={locale}
                 agreedToPolicy={agreedToPolicy}
@@ -921,16 +791,37 @@ export function OwnerListingWizard({
               {t('app.listingWizard.next')}
               <ChevronRight className="h-4 w-4" />
             </button>
+          ) : needsReviewChoice ? (
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => void handleSubmit(false)}
+                disabled={busy}
+                className="rounded border-2 border-border bg-card px-4 py-2 text-sm font-black text-foreground"
+              >
+                {busy ? 'Saving…' : 'Save draft'}
+              </button>
+              <Button
+                type="button"
+                onClick={() => void handleSubmit(true)}
+                disabled={busy || !allowPublish || !agreedToPolicy || !agreedToFee}
+                className="rounded border-2 border-brand-strong bg-brand px-5 py-2 text-sm font-black text-white shadow-brutal-sky-sm"
+              >
+                {busy ? (
+                  <span className="flex items-center gap-2"><LoadingSpinner className="h-4 w-4" />{t('app.listingWizard.saving')}</span>
+                ) : 'Submit for admin review'}
+              </Button>
+            </div>
           ) : (
             <Button
               type="button"
-              onClick={handleSubmit}
-              disabled={busy || (!isEditing && (!agreedToPolicy || !agreedToFee))}
-              className="rounded border-2 border-brand-strong bg-brand px-5 py-2 text-sm font-black text-white shadow-brutal-sky-sm transition-all hover:translate-x-px hover:translate-y-px hover:shadow-none"
+              onClick={() => void handleSubmit(false)}
+              disabled={busy}
+              className="rounded border-2 border-brand-strong bg-brand px-5 py-2 text-sm font-black text-white shadow-brutal-sky-sm"
             >
               {busy ? (
                 <span className="flex items-center gap-2"><LoadingSpinner className="h-4 w-4" />{t('app.listingWizard.saving')}</span>
-              ) : isEditing ? t('app.listingWizard.saveChanges') : t('app.listingWizard.create')}
+              ) : t('app.listingWizard.saveChanges')}
             </Button>
           )}
         </div>

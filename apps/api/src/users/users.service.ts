@@ -268,6 +268,18 @@ export class UsersService {
       await prisma.user.update({ where: { id: user.id }, data: { primaryRole: 'car_owner' } });
     }
 
+    if (payload.hostType === 'company') {
+      const approved = await prisma.companyPartnerApplication.findUnique({
+        where: { userId: user.id },
+        select: { status: true },
+      });
+      if (approved?.status !== 'approved') {
+        throw new BadRequestException(
+          'Company privileges come from an approved partner application. Apply under Partners first.',
+        );
+      }
+    }
+
     const profile = await prisma.carOwnerProfile.upsert({
       where: { userId: user.id },
       create: {

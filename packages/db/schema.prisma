@@ -68,6 +68,7 @@ enum BookingStatus {
   completed
   auto_completed
   disputed
+  unavailable
 }
 
 enum SubscriptionTier {

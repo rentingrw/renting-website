@@ -38,7 +38,6 @@ import {
   adminBtnGhost,
   adminBtnPrimary,
   adminError,
-  adminMetricCard,
   adminPage,
   adminPanel,
   adminPanelHeader,
@@ -94,7 +93,9 @@ export default function AdminHomePage() {
       if (!token) throw new Error(AUTH_ERROR_MSG);
       setOverview(await getAdminOverview(token));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Failed to load dashboard overview.');
+      setError(
+        loadError instanceof Error ? loadError.message : 'Failed to load dashboard overview.',
+      );
     } finally {
       setIsLoadingOverview(false);
     }
@@ -112,7 +113,9 @@ export default function AdminHomePage() {
       if (!token) throw new Error(AUTH_ERROR_MSG);
       setAnalytics(await getAdminAnalytics(token));
     } catch (loadError) {
-      setAnalyticsError(loadError instanceof Error ? loadError.message : 'Failed to load analytics.');
+      setAnalyticsError(
+        loadError instanceof Error ? loadError.message : 'Failed to load analytics.',
+      );
       setAnalytics(null);
     } finally {
       setIsLoadingAnalytics(false);
@@ -123,7 +126,9 @@ export default function AdminHomePage() {
     await Promise.all([loadOverview(), loadAnalytics()]);
   }, [loadOverview, loadAnalytics]);
 
-  useEffect(() => { void loadData(); }, [loadData]);
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
 
   const loadBanners = useCallback(async () => {
     if (!isLoaded || !isSignedIn) {
@@ -144,28 +149,35 @@ export default function AdminHomePage() {
     }
   }, [fetchToken, isLoaded, isSignedIn]);
 
-  useEffect(() => { if (tab === 'banners') void loadBanners(); }, [tab, loadBanners]);
+  useEffect(() => {
+    if (tab === 'banners') void loadBanners();
+  }, [tab, loadBanners]);
 
-  const loadDrivers = useCallback(async (search?: string) => {
-    if (!isLoaded || !isSignedIn) {
-      if (isLoaded) setDriversLoading(false);
-      return;
-    }
-    setDriversLoading(true);
-    setDriversError(null);
-    try {
-      const token = await fetchToken();
-      if (!token) throw new Error(AUTH_ERROR_MSG);
-      const data = await listDriverOverview(token, 1, 30, search);
-      setDriversData(data);
-    } catch (err) {
-      setDriversError(err instanceof Error ? err.message : 'Failed to load drivers.');
-    } finally {
-      setDriversLoading(false);
-    }
-  }, [fetchToken, isLoaded, isSignedIn]);
+  const loadDrivers = useCallback(
+    async (search?: string) => {
+      if (!isLoaded || !isSignedIn) {
+        if (isLoaded) setDriversLoading(false);
+        return;
+      }
+      setDriversLoading(true);
+      setDriversError(null);
+      try {
+        const token = await fetchToken();
+        if (!token) throw new Error(AUTH_ERROR_MSG);
+        const data = await listDriverOverview(token, 1, 30, search);
+        setDriversData(data);
+      } catch (err) {
+        setDriversError(err instanceof Error ? err.message : 'Failed to load drivers.');
+      } finally {
+        setDriversLoading(false);
+      }
+    },
+    [fetchToken, isLoaded, isSignedIn],
+  );
 
-  useEffect(() => { if (tab === 'drivers') void loadDrivers(driversSearch); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (tab === 'drivers') void loadDrivers(driversSearch);
+  }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleSaveBanner() {
     setBannerSaving(true);
@@ -272,7 +284,9 @@ export default function AdminHomePage() {
             disabled={isLoadingOverview || isLoadingAnalytics}
             className={`${adminBtnGhost} !px-4 !py-2`}
           >
-            <RefreshCw className={`h-4 w-4 ${isLoadingOverview || isLoadingAnalytics ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-4 w-4 ${isLoadingOverview || isLoadingAnalytics ? 'animate-spin' : ''}`}
+            />
             Refresh
           </button>
         }
@@ -282,19 +296,21 @@ export default function AdminHomePage() {
         <div className={adminError}>
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span className="flex-1">{error}</span>
-          <button type="button" onClick={() => void loadData()} className="font-black underline">
+          <button type="button" onClick={() => void loadData()} className="font-bold underline">
             Retry
           </button>
         </div>
       ) : null}
 
       <div className={adminTabs}>
-        {([
-          { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-          { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-          { id: 'banners', label: 'Banners', icon: Megaphone },
-          { id: 'drivers', label: 'Drivers', icon: Users },
-        ] as const).map(({ id, label, icon: Icon }) => (
+        {(
+          [
+            { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+            { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+            { id: 'banners', label: 'Banners', icon: Megaphone },
+            { id: 'drivers', label: 'Drivers', icon: Users },
+          ] as const
+        ).map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"
@@ -312,9 +328,9 @@ export default function AdminHomePage() {
       {tab === 'overview' && (
         <>
           {(overview?.metrics.pendingDeskBookings ?? 0) > 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-sun/50 bg-[#fbf4e0] px-5 py-4 shadow-brutal">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sun/40 bg-[#fbf4e0] px-4 py-3">
               <div>
-                <p className="text-sm font-black text-ink">Booking desk waiting</p>
+                <p className="text-sm font-semibold text-ink">Booking desk waiting</p>
                 <p className="text-sm font-medium text-muted-foreground">
                   {overview?.metrics.pendingDeskCarBookings ?? 0} car
                   {' · '}
@@ -329,27 +345,34 @@ export default function AdminHomePage() {
             </div>
           ) : null}
 
-          {/* Metric cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <MetricCard
-              title="Total users"
+          <div className="admin-panel grid grid-cols-2 gap-px bg-border lg:grid-cols-4">
+            <StatusStop
+              href={`/${locale}/users`}
+              label="Total users"
               value={overview?.metrics.totalUsers ?? 0}
+              hint={roleSummary(overview?.metrics.usersByRole)}
               loading={isLoadingOverview}
-              sub={overview?.metrics.usersByRole.map((r) => `${r.role}: ${r.count}`).join(' · ')}
             />
-            <MetricCard title="Active bookings today" value={overview?.metrics.activeBookingsToday ?? 0} loading={isLoadingOverview} />
-            <MetricCard
-              title="Pending desk requests"
+            <StatusStop
+              href={`/${locale}/bookings`}
+              label="Active bookings today"
+              value={overview?.metrics.activeBookingsToday ?? 0}
+              loading={isLoadingOverview}
+            />
+            <StatusStop
+              href={`/${locale}/bookings?status=pending`}
+              label="Pending desk requests"
               value={overview?.metrics.pendingDeskBookings ?? 0}
+              hint={`Cars ${overview?.metrics.pendingDeskCarBookings ?? 0} · Drivers ${overview?.metrics.pendingDeskDriverBookings ?? 0}`}
               loading={isLoadingOverview}
-              sub={`Cars: ${overview?.metrics.pendingDeskCarBookings ?? 0} · Drivers: ${overview?.metrics.pendingDeskDriverBookings ?? 0}`}
-              highlight={(overview?.metrics.pendingDeskBookings ?? 0) > 0 ? 'warn' : undefined}
+              warn={(overview?.metrics.pendingDeskBookings ?? 0) > 0}
             />
-            <MetricCard
-              title="Open complaints"
+            <StatusStop
+              href={`/${locale}/complaints`}
+              label="Open complaints"
               value={overview?.metrics.openComplaints ?? overview?.metrics.openDisputes ?? 0}
               loading={isLoadingOverview}
-              highlight={(overview?.metrics.openComplaints ?? overview?.metrics.openDisputes) ? 'warn' : undefined}
+              warn={(overview?.metrics.openComplaints ?? overview?.metrics.openDisputes ?? 0) > 0}
             />
           </div>
 
@@ -357,11 +380,13 @@ export default function AdminHomePage() {
           <div className="admin-panel">
             <div className={`flex items-center justify-between ${adminPanelHeader}`}>
               <div>
-                <h2 className="font-black text-ink">Open booking complaints</h2>
-                <p className="text-xs text-muted-foreground font-medium mt-0.5">Requiring moderation action</p>
+                <h2 className="font-bold text-ink">Open booking complaints</h2>
+                <p className="text-xs text-muted-foreground font-medium mt-0.5">
+                  Requiring moderation action
+                </p>
               </div>
               {(overview?.openDisputes.length ?? 0) > 0 && (
-                <span className="rounded border border-border bg-red-500 px-2 py-0.5 text-xs font-black text-white shadow-brutal-xs">
+                <span className="rounded border border-border bg-red-500 px-2 py-0.5 text-xs font-bold text-white ">
                   {overview?.openDisputes.length}
                 </span>
               )}
@@ -370,12 +395,24 @@ export default function AdminHomePage() {
               <table className="min-w-full text-left text-sm">
                 <thead>
                   <tr className={adminTableHead}>
-                    <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Priority</th>
-                    <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Reason</th>
-                    <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Parties</th>
-                    <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Booking</th>
-                    <th className="px-5 py-3 text-xs font-black uppercase tracking-wider">Status</th>
-                    <th className="px-5 py-3 text-xs font-black uppercase tracking-wider text-right">Actions</th>
+                    <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                      Priority
+                    </th>
+                    <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                      Reason
+                    </th>
+                    <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                      Parties
+                    </th>
+                    <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                      Booking
+                    </th>
+                    <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                      Status
+                    </th>
+                    <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-right">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -385,24 +422,33 @@ export default function AdminHomePage() {
                     <tr>
                       <td colSpan={6} className="px-5 py-10 text-center">
                         <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-green-500" />
-                        <p className="text-sm font-semibold text-muted-foreground">No open booking complaints — all clear!</p>
+                        <p className="text-sm font-semibold text-muted-foreground">
+                          No open booking complaints — all clear!
+                        </p>
                       </td>
                     </tr>
                   ) : (
                     overview?.openDisputes.map((dispute) => (
-                      <tr key={dispute.id} className="border-t border-border hover:bg-brand-soft transition-colors">
+                      <tr
+                        key={dispute.id}
+                        className="border-t border-border hover:bg-brand-soft transition-colors"
+                      >
                         <td className="px-5 py-3">
                           <PriorityBadge priority={dispute.priority} />
                         </td>
                         <td className="px-5 py-3 font-semibold">{dispute.reason}</td>
                         <td className="px-5 py-3 text-muted-foreground">
-                          {dispute.openedBy.fullName} <span className="text-xs font-black">vs</span> {dispute.againstUser.fullName}
+                          {dispute.openedBy.fullName} <span className="text-xs font-bold">vs</span>{' '}
+                          {dispute.againstUser.fullName}
                         </td>
                         <td className="px-5 py-3 text-xs text-muted-foreground capitalize">
-                          {dispute.bookingType} · <span className="font-mono">{dispute.bookingId?.slice(0, 8)}</span>
+                          {dispute.bookingType} ·{' '}
+                          <span className="font-mono">{dispute.bookingId?.slice(0, 8)}</span>
                         </td>
                         <td className="px-5 py-3">
-                          <span className="rounded border border-border px-2 py-0.5 text-xs font-bold capitalize">{dispute.status.replace('_', ' ')}</span>
+                          <span className="rounded border border-border px-2 py-0.5 text-xs font-bold capitalize">
+                            {dispute.status.replace('_', ' ')}
+                          </span>
                         </td>
                         <td className="px-5 py-3">
                           <div className="flex justify-end gap-2">
@@ -410,7 +456,7 @@ export default function AdminHomePage() {
                               type="button"
                               disabled={actingId === dispute.id}
                               onClick={() => void handleDismiss(dispute.id)}
-                              className="flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-bold shadow-brutal-xs disabled:opacity-40"
+                              className="flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-bold disabled:opacity-40"
                             >
                               <XCircle className="h-3 w-3" />
                               Dismiss
@@ -419,7 +465,7 @@ export default function AdminHomePage() {
                               type="button"
                               disabled={actingId === dispute.id}
                               onClick={() => void handleResolve(dispute.id)}
-                              className="flex items-center gap-1 rounded border border-border bg-brand px-2.5 py-1 text-xs font-black text-white shadow-brutal-xs hover:bg-brand-hover disabled:opacity-40"
+                              className="flex items-center gap-1 rounded border border-border bg-brand px-2.5 py-1 text-xs font-bold text-white hover:bg-brand-hover disabled:opacity-40"
                             >
                               <CheckCircle2 className="h-3 w-3" />
                               Resolve
@@ -457,12 +503,18 @@ export default function AdminHomePage() {
           {/* Create / Edit form */}
           <div className="admin-panel">
             <div className="border-b border-border px-5 py-3.5">
-              <h2 className="font-black text-ink">{editingBannerId ? 'Edit Banner' : 'Create Banner'}</h2>
-              <p className="text-xs text-muted-foreground font-medium mt-0.5">This banner appears at the top of the website for all visitors</p>
+              <h2 className="font-bold text-ink">
+                {editingBannerId ? 'Edit Banner' : 'Create Banner'}
+              </h2>
+              <p className="text-xs text-muted-foreground font-medium mt-0.5">
+                This banner appears at the top of the website for all visitors
+              </p>
             </div>
             <div className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-black uppercase tracking-widest text-muted-foreground mb-1">Message *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  Message *
+                </label>
                 <textarea
                   rows={2}
                   value={bannerForm.message}
@@ -473,7 +525,9 @@ export default function AdminHomePage() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-widest text-muted-foreground mb-1">CTA Text</label>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
+                    CTA Text
+                  </label>
                   <input
                     type="text"
                     value={bannerForm.ctaText}
@@ -483,7 +537,9 @@ export default function AdminHomePage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-widest text-muted-foreground mb-1">CTA URL</label>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
+                    CTA URL
+                  </label>
                   <input
                     type="text"
                     value={bannerForm.ctaUrl}
@@ -511,7 +567,7 @@ export default function AdminHomePage() {
                   type="button"
                   onClick={() => void handleSaveBanner()}
                   disabled={bannerSaving || !bannerForm.message.trim()}
-                  className="flex items-center gap-2 rounded border border-border bg-brand px-4 py-2 text-sm font-black text-white shadow-brutal-sm hover:bg-brand-hover disabled:opacity-40 transition-all"
+                  className="flex items-center gap-2 rounded border border-border bg-brand px-4 py-2 text-sm font-bold text-white hover:bg-brand-hover disabled:opacity-40 transition-all"
                 >
                   <Plus className="h-4 w-4" />
                   {bannerSaving ? 'Saving…' : editingBannerId ? 'Update Banner' : 'Create Banner'}
@@ -519,8 +575,11 @@ export default function AdminHomePage() {
                 {editingBannerId && (
                   <button
                     type="button"
-                    onClick={() => { setEditingBannerId(null); setBannerForm(EMPTY_BANNER_FORM); }}
-                    className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-bold shadow-brutal-sm hover:bg-brand-soft transition-all"
+                    onClick={() => {
+                      setEditingBannerId(null);
+                      setBannerForm(EMPTY_BANNER_FORM);
+                    }}
+                    className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-bold hover:bg-brand-soft transition-all"
                   >
                     Cancel
                   </button>
@@ -532,23 +591,27 @@ export default function AdminHomePage() {
           {/* Banners list */}
           <div className="admin-panel">
             <div className="border-b border-border px-5 py-3.5 flex items-center justify-between">
-              <h2 className="font-black text-ink">All Banners</h2>
+              <h2 className="font-bold text-ink">All Banners</h2>
               <button
                 type="button"
                 onClick={() => void loadBanners()}
                 disabled={bannerLoading}
-                className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-xs font-bold shadow-brutal-xs transition-all"
+                className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-xs font-bold transition-all"
               >
                 <RefreshCw className={`h-3 w-3 ${bannerLoading ? 'animate-spin' : ''}`} />
                 Refresh
               </button>
             </div>
             {bannerLoading ? (
-              <div className="px-5 py-10 text-center text-sm font-semibold text-muted-foreground">Loading…</div>
+              <div className="px-5 py-10 text-center text-sm font-semibold text-muted-foreground">
+                Loading…
+              </div>
             ) : banners.length === 0 ? (
               <div className="px-5 py-10 text-center">
                 <Megaphone className="mx-auto mb-2 h-8 w-8 text-neutral-300" />
-                <p className="text-sm font-semibold text-muted-foreground">No banners yet. Create one above.</p>
+                <p className="text-sm font-semibold text-muted-foreground">
+                  No banners yet. Create one above.
+                </p>
               </div>
             ) : (
               <div className="divide-y divide-border">
@@ -556,18 +619,21 @@ export default function AdminHomePage() {
                   <div key={banner.id} className="flex items-start justify-between gap-4 px-5 py-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${
-                          banner.isActive
-                            ? 'border-hill/40 bg-emerald-50 text-hill'
-                            : 'border-border bg-muted text-muted-foreground'
-                        }`}>
+                        <span
+                          className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                            banner.isActive
+                              ? 'border-hill/40 bg-emerald-50 text-hill'
+                              : 'border-border bg-muted text-muted-foreground'
+                          }`}
+                        >
                           {banner.isActive ? 'Active' : 'Inactive'}
                         </span>
                         <p className="font-bold text-ink truncate">{banner.message}</p>
                       </div>
                       {(banner.ctaText || banner.ctaUrl) && (
                         <p className="mt-1 text-xs text-muted-foreground font-medium">
-                          CTA: {banner.ctaText && <span className="font-bold">{banner.ctaText}</span>}
+                          CTA:{' '}
+                          {banner.ctaText && <span className="font-bold">{banner.ctaText}</span>}
                           {banner.ctaUrl && <span className="ml-1 text-hill">{banner.ctaUrl}</span>}
                         </p>
                       )}
@@ -576,14 +642,14 @@ export default function AdminHomePage() {
                       <button
                         type="button"
                         onClick={() => void handleToggleBannerActive(banner)}
-                        className="rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-bold shadow-brutal-xs transition-all"
+                        className="rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-bold transition-all"
                       >
                         {banner.isActive ? 'Deactivate' : 'Activate'}
                       </button>
                       <button
                         type="button"
                         onClick={() => startEditBanner(banner)}
-                        className="rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-bold shadow-brutal-xs transition-all"
+                        className="rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-bold transition-all"
                       >
                         Edit
                       </button>
@@ -618,14 +684,16 @@ export default function AdminHomePage() {
               placeholder="Search by name or email…"
               value={driversSearch}
               onChange={(e) => setDriversSearch(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') void loadDrivers(driversSearch); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void loadDrivers(driversSearch);
+              }}
               className="flex-1 rounded border border-border px-3 py-2 text-sm font-semibold focus:outline-none focus:border-brand"
             />
             <button
               type="button"
               onClick={() => void loadDrivers(driversSearch)}
               disabled={driversLoading}
-              className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-sm font-bold shadow-brutal-xs transition-all"
+              className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-sm font-bold transition-all"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${driversLoading ? 'animate-spin' : ''}`} />
               {driversLoading ? 'Loading…' : 'Search'}
@@ -634,18 +702,24 @@ export default function AdminHomePage() {
 
           <div className="admin-panel">
             <div className="border-b border-border px-5 py-3.5">
-              <h2 className="font-black text-ink">All Driver-Role Users</h2>
+              <h2 className="font-bold text-ink">All Driver-Role Users</h2>
               <p className="text-xs font-medium text-muted-foreground mt-0.5">
-                {driversData ? `${driversData.total} total — ${driversData.items.filter((d) => d.isVisibleInSearch).length} visible in search` : 'Loading…'}
+                {driversData
+                  ? `${driversData.total} total — ${driversData.items.filter((d) => d.isVisibleInSearch).length} visible in search`
+                  : 'Loading…'}
               </p>
             </div>
 
             {driversLoading ? (
-              <div className="px-5 py-10 text-center text-sm font-semibold text-muted-foreground">Loading…</div>
+              <div className="px-5 py-10 text-center text-sm font-semibold text-muted-foreground">
+                Loading…
+              </div>
             ) : !driversData || driversData.items.length === 0 ? (
               <div className="px-5 py-10 text-center">
                 <Users className="mx-auto mb-2 h-8 w-8 text-neutral-300" />
-                <p className="text-sm font-semibold text-muted-foreground">No driver-role users found.</p>
+                <p className="text-sm font-semibold text-muted-foreground">
+                  No driver-role users found.
+                </p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -653,7 +727,12 @@ export default function AdminHomePage() {
                   <thead className="border-b border-border bg-muted">
                     <tr>
                       {['Name / Email', 'City', 'Profile', 'In search'].map((h) => (
-                        <th key={h} className="px-4 py-3 text-xs font-black uppercase tracking-wider text-muted-foreground">{h}</th>
+                        <th
+                          key={h}
+                          className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+                        >
+                          {h}
+                        </th>
                       ))}
                     </tr>
                   </thead>
@@ -664,12 +743,18 @@ export default function AdminHomePage() {
                           <p className="font-bold text-ink">{driver.fullName}</p>
                           <p className="text-xs text-muted-foreground">{driver.email}</p>
                         </td>
-                        <td className="px-4 py-3 text-xs font-semibold text-muted-foreground">{driver.primaryCity ?? '—'}</td>
+                        <td className="px-4 py-3 text-xs font-semibold text-muted-foreground">
+                          {driver.primaryCity ?? '—'}
+                        </td>
                         <td className="px-4 py-3">
                           {driver.hasProfile ? (
-                            <span className="rounded border border-hill/40 bg-emerald-50 px-2 py-0.5 text-[10px] font-black text-hill">Set up</span>
+                            <span className="rounded border border-hill/40 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-hill">
+                              Set up
+                            </span>
                           ) : (
-                            <span className="rounded border border-amber-500 bg-[#fbf4e0] px-2 py-0.5 text-[10px] font-black text-amber-700">Missing</span>
+                            <span className="rounded border border-amber-500 bg-[#fbf4e0] px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                              Missing
+                            </span>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -699,40 +784,57 @@ function PriorityBadge({ priority }: { priority: 'low' | 'medium' | 'high' }) {
     low: 'bg-blue-100 text-blue-900 border-blue-300',
   };
   return (
-    <span className={`rounded border px-2 py-0.5 text-xs font-black capitalize ${map[priority]}`}>
+    <span
+      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${map[priority]}`}
+    >
       {priority}
     </span>
   );
 }
 
-function MetricCard({
-  title,
-  value,
-  sub,
-  loading,
-  highlight,
-}: {
-  title: string;
-  value: string | number;
-  sub?: string;
-  loading: boolean;
-  highlight?: 'warn' | 'danger';
-}) {
-  const borderColor =
-    highlight === 'danger' ? 'border-red-300' : highlight === 'warn' ? 'border-sun/50' : 'border-border';
-  const shadowColor = highlight === 'danger' ? 'shadow-brutal-red' : 'shadow-soft';
-  const valueColor =
-    highlight === 'danger' ? 'text-red-600' : highlight === 'warn' ? 'text-[#8a6a10]' : 'text-ink';
+const ROLE_LABEL: Record<string, string> = {
+  car_owner: 'owners',
+  driver: 'drivers',
+  renter: 'renters',
+  admin: 'admins',
+  taxi: 'taxis',
+  taxi_driver: 'taxis',
+};
 
+function roleSummary(roles: Array<{ role: string; count: number }> | undefined) {
+  if (!roles?.length) return undefined;
+  return roles
+    .map((role) => `${role.count} ${ROLE_LABEL[role.role] ?? role.role.replaceAll('_', ' ')}`)
+    .join(' · ');
+}
+
+function StatusStop({
+  href,
+  label,
+  value,
+  hint,
+  loading,
+  warn,
+}: {
+  href: string;
+  label: string;
+  value: string | number;
+  hint?: string;
+  loading: boolean;
+  warn?: boolean;
+}) {
   return (
-    <div className={`${adminMetricCard} border ${borderColor} ${shadowColor === 'shadow-brutal-red' ? 'shadow-[0_6px_18px_rgba(220,38,38,0.12)]' : ''}`}>
-      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{title}</p>
-      <div className={`mt-2 text-2xl font-black ${valueColor}`}>
-        {loading ? <Skeleton className="h-7 w-20" /> : value}
-      </div>
-      {sub && !loading && <p className="mt-1.5 text-xs font-medium text-muted-foreground">{sub}</p>}
-      {sub && loading && <Skeleton className="mt-1.5 h-3 w-32" />}
-    </div>
+    <Link href={href} className="group bg-card px-5 py-4 transition hover:bg-secondary/60">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
+      <p className={`mt-1 text-2xl font-bold ${warn ? 'text-[#8a6a10]' : 'text-ink'}`}>
+        {loading ? <Skeleton className="h-8 w-14" /> : value}
+      </p>
+      <p className="mt-1 min-h-4 text-xs font-medium text-muted-foreground">
+        {loading ? <Skeleton className="h-3 w-28" /> : hint}
+      </p>
+    </Link>
   );
 }
 
@@ -750,9 +852,9 @@ function AnalyticsTab({
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="admin-panel p-4">
+        <div className="admin-panel grid grid-cols-2 gap-px bg-border lg:grid-cols-3">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="bg-card p-5">
               <Skeleton className="mb-3 h-3 w-24" />
               <Skeleton className="h-7 w-16" />
             </div>
@@ -775,7 +877,7 @@ function AnalyticsTab({
       <div className={adminError}>
         <AlertCircle className="h-4 w-4 shrink-0" />
         <span className="flex-1">{error}</span>
-        <button type="button" onClick={onRetry} className="font-black underline">
+        <button type="button" onClick={onRetry} className="font-bold underline">
           Retry
         </button>
       </div>

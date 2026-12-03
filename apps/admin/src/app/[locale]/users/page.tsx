@@ -104,7 +104,15 @@ export default function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [fetchToken, isLoaded, isSignedIn, filters.page, filters.search, filters.role, filters.status]);
+  }, [
+    fetchToken,
+    isLoaded,
+    isSignedIn,
+    filters.page,
+    filters.search,
+    filters.role,
+    filters.status,
+  ]);
 
   useEffect(() => {
     void loadUsers();
@@ -120,11 +128,16 @@ export default function AdminUsersPage() {
       if (action === 'suspend') {
         await suspendUser(token, userId, window.prompt('Suspend reason (optional):') ?? undefined);
       } else if (action === 'reinstate') {
-        await reinstateUser(token, userId, window.prompt('Reinstate reason (optional):') ?? undefined);
+        await reinstateUser(
+          token,
+          userId,
+          window.prompt('Reinstate reason (optional):') ?? undefined,
+        );
       } else if (action === 'verify') {
         await verifyUserPhone(token, userId);
       } else if (action === 'grant-admin') {
-        if (!window.confirm('Grant admin role to this user? They will have full admin access.')) return;
+        if (!window.confirm('Grant admin role to this user? They will have full admin access.'))
+          return;
         await grantAdminRole(token, userId);
       } else if (action === 'revoke-admin') {
         if (!window.confirm('Revoke admin role from this user?')) return;
@@ -178,7 +191,11 @@ export default function AdminUsersPage() {
                 </option>
               ))}
             </select>
-            <button type="button" className={`h-9 ${adminBtnPrimary}`} onClick={() => void loadUsers()}>
+            <button
+              type="button"
+              className={`h-9 ${adminBtnPrimary}`}
+              onClick={() => void loadUsers()}
+            >
               Search
             </button>
           </div>
@@ -192,11 +209,21 @@ export default function AdminUsersPage() {
           <table className="min-w-full text-left text-sm">
             <thead>
               <tr className={adminTableHead}>
-                <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">User</th>
-                <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">Roles</th>
-                <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">Status</th>
-                <th className="px-4 py-3 text-xs font-black uppercase tracking-wider">Activity</th>
-                <th className="min-w-[17rem] px-4 py-3 text-xs font-black uppercase tracking-wider text-right">Actions</th>
+                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  User
+                </th>
+                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Roles
+                </th>
+                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Status
+                </th>
+                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">
+                  Activity
+                </th>
+                <th className="min-w-[17rem] px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-right">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -204,7 +231,10 @@ export default function AdminUsersPage() {
                 Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} cols={5} />)
               ) : data.items.length === 0 ? (
                 <tr>
-                  <td className="px-4 py-8 text-center font-semibold text-muted-foreground" colSpan={5}>
+                  <td
+                    className="px-4 py-8 text-center font-semibold text-muted-foreground"
+                    colSpan={5}
+                  >
                     No users found.
                   </td>
                 </tr>
@@ -212,29 +242,44 @@ export default function AdminUsersPage() {
                 data.items.map((user) => {
                   const moderation = userModerationActions(user);
                   return (
-                    <tr key={user.id} className="border-t border-border hover:bg-brand-soft transition-colors">
+                    <tr
+                      key={user.id}
+                      className="border-t border-border hover:bg-brand-soft transition-colors"
+                    >
                       <td className="px-4 py-3">
                         <div className="font-bold text-ink">{user.fullName}</div>
-                        <div className="text-xs font-medium text-muted-foreground">{user.email}</div>
+                        <div className="text-xs font-medium text-muted-foreground">
+                          {user.email}
+                        </div>
                         {user.phone ? (
-                          <div className="text-xs font-medium text-muted-foreground">{user.phone}</div>
+                          <div className="text-xs font-medium text-muted-foreground">
+                            {user.phone}
+                          </div>
                         ) : null}
                         {user.isPlatformAdmin === true ? (
-                          <span className="mt-1 inline-block rounded-full border border-sun/40 bg-[#fbf4e0] px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#8a6a10]">
+                          <span className="mt-1 inline-block rounded-full border border-sun/40 bg-[#fbf4e0] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#8a6a10]">
                             Platform admin
                           </span>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3 text-xs font-semibold text-muted-foreground">{user.roles.join(', ')}</td>
+                      <td className="px-4 py-3 text-xs font-semibold text-muted-foreground">
+                        {user.roles.join(', ')}
+                      </td>
                       <td className="px-4 py-3">
-                        <span className="font-semibold capitalize text-ink/80">{user.status.replace(/_/g, ' ')}</span>
+                        <span className="font-semibold capitalize text-ink/80">
+                          {user.status.replace(/_/g, ' ')}
+                        </span>
                         {!user.isVerified ? (
                           <span className="ml-2 text-xs font-bold text-amber-700">unverified</span>
                         ) : null}
                       </td>
                       <td className="px-4 py-3 text-xs font-semibold text-muted-foreground">
-                        <div>{user.bookingCount} booking{user.bookingCount === 1 ? '' : 's'}</div>
-                        <div>{user.listingCount} car listing{user.listingCount === 1 ? '' : 's'}</div>
+                        <div>
+                          {user.bookingCount} booking{user.bookingCount === 1 ? '' : 's'}
+                        </div>
+                        <div>
+                          {user.listingCount} car listing{user.listingCount === 1 ? '' : 's'}
+                        </div>
                       </td>
                       <td className="px-4 py-3 align-top">
                         <div className="flex min-w-[16rem] flex-col items-end gap-2">
@@ -253,7 +298,7 @@ export default function AdminUsersPage() {
                                 Driver profile
                               </Link>
                             ) : null}
-                            {(user.listingCount > 0 || user.roles.includes('car_owner')) ? (
+                            {user.listingCount > 0 || user.roles.includes('car_owner') ? (
                               <Link href={`/${locale}/listings`} className={adminBtnGhost}>
                                 Cars
                               </Link>
@@ -301,7 +346,9 @@ export default function AdminUsersPage() {
                 type="button"
                 className={`${adminBtnGhost} disabled:opacity-40`}
                 disabled={data.page >= totalPages}
-                onClick={() => setFilters((f) => ({ ...f, page: Math.min(totalPages, (f.page ?? 1) + 1) }))}
+                onClick={() =>
+                  setFilters((f) => ({ ...f, page: Math.min(totalPages, (f.page ?? 1) + 1) }))
+                }
               >
                 Next →
               </button>

@@ -39,13 +39,8 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen bg-background">
       <div className="relative hidden w-[44%] overflow-hidden bg-ink text-white lg:flex lg:flex-col lg:justify-between lg:p-10">
-        <div className="pointer-events-none absolute inset-0" aria-hidden>
-          <div className="aurora-blob -left-20 -top-16 h-72 w-72 bg-[#2f8f5b]" style={{ opacity: 0.4 }} />
-          <div className="aurora-blob bottom-0 right-0 h-64 w-64 bg-[#d4a017]" style={{ opacity: 0.2 }} />
-          <div className="admin-sidebar-grid absolute inset-0 opacity-90" />
-        </div>
         <div className="relative">
-          <p className="flex items-center gap-3 text-3xl font-black tracking-tight">
+          <p className="flex items-center gap-3 text-2xl font-bold">
             <img src="/logo.png" alt="" className="h-12 w-12 shrink-0" />
             Renting<span className="text-sun">.rw</span>
           </p>
@@ -54,9 +49,10 @@ export default function LoginPage() {
           </span>
         </div>
         <div className="relative max-w-sm">
-          <p className="text-2xl font-black leading-snug">Run the marketplace from one desk.</p>
+          <p className="text-xl font-bold leading-snug">Run the marketplace from one desk.</p>
           <p className="mt-3 text-sm font-medium text-white/70">
-            Cars, drivers, taxi, bookings, disputes, banners, and careers — same look and tools as renting.rw.
+            Cars, drivers, taxi, bookings, disputes, banners, and careers — same look and tools as
+            renting.rw.
           </p>
         </div>
         <p className="relative text-xs text-white/40">CARIRWA LTD · Internal use only</p>
@@ -65,7 +61,7 @@ export default function LoginPage() {
       <div className="flex flex-1 items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-sm">
           <div className="mb-8 text-center lg:hidden">
-            <p className="flex items-center justify-center gap-2 text-2xl font-black tracking-tight text-ink">
+            <p className="flex items-center justify-center gap-2 text-2xl font-bold text-ink">
               <img src="/logo.png" alt="" className="h-10 w-10 shrink-0" />
               Renting<span className="text-sun">.rw</span>
             </p>
@@ -75,7 +71,9 @@ export default function LoginPage() {
           </div>
 
           <div className="admin-panel p-8">
-            <p className="mb-6 text-sm font-semibold text-muted-foreground">Sign in with your admin credentials</p>
+            <p className="mb-6 text-sm font-semibold text-muted-foreground">
+              Sign in with your admin credentials
+            </p>
 
             <form onSubmit={(e) => void onSubmit(e)} className="space-y-4">
               <div>
@@ -114,7 +112,11 @@ export default function LoginPage() {
                 </div>
               ) : null}
 
-              <button type="submit" disabled={loading} className={`mt-2 h-11 w-full ${adminBtnPrimary}`}>
+              <button
+                type="submit"
+                disabled={loading}
+                className={`mt-2 h-11 w-full ${adminBtnPrimary}`}
+              >
                 {loading ? 'Signing in…' : 'Sign in'}
               </button>
             </form>

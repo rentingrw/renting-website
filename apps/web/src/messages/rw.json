@@ -146,6 +146,12 @@
       "howEyebrow": "Uko bikora",
       "earnTitle": "Imodoka yawe cyangwa ubushoferi bwawe bikwinjirize amafaranga.",
       "earnSubtitle": "Injira mu muyoboro w'ingendo mu Rwanda mu minota mike.",
+      "earnCarTitle": "Tangaza imodoka",
+      "earnCarHint": "Igiciro cyawe, aho uyikura.",
+      "earnDriverTitle": "Uba umushoferi",
+      "earnDriverHint": "Umwirondoro umwe, booking ku munsi.",
+      "earnTaxiTitle": "Taxi",
+      "earnTaxiHint": "Nimero yawe, umujyi wawe.",
       "showcaseDrivers": "Abashoferi biteguye",
       "showcaseInstant": "Fata booking mu munota",
       "popularPlaces": "Imijyi",
@@ -155,13 +161,6 @@
       "browseDriversDesc": "Umujyi, ikirere n'inzira ndende",
       "browseTaxiDesc": "Hamagara umushoferi wa taxi",
       "browseStaysDesc": "Aho kuba mu rugendo",
-      "howTitle": "Uko bikora",
-      "howSearchTitle": "Shakisha",
-      "howSearchDesc": "Andika umujyi n'amatariki. Reba imodoka, abashoferi n'amotaxi.",
-      "howChooseTitle": "Hitamo",
-      "howChooseDesc": "Gereranya igiciro, amafoto n'amakuru y'urutonde.",
-      "howBookTitle": "Fata booking",
-      "howBookDesc": "Ohereza icyifuzo. renting.rw yemeza, hanyuma ubone numero.",
       "supplyTitle": "Sangira",
       "supplyHostDesc": "Tanga imodoka yawe abakiriya bo mu gihugu hose babone.",
       "supplyDriveDesc": "Bafate booking yo mu mujyi, ku kirere n'inzira ndende.",
@@ -244,7 +243,98 @@
         "validation": "Andika amazina, telefoni yemewe, n'ibisobanuro byibuze 10.",
         "submitFailed": "Ntibyashoboye kohereza.",
         "success": "Murakoze. Twakiriye ubutumwa bwawe."
-      }
+      },
+      "sentenceLead": "Ndashaka",
+      "sentenceKindAll": "urugendo",
+      "sentenceKindCar": "imodoka",
+      "sentenceKindDriver": "umushoferi",
+      "sentenceKindTaxi": "tagisi",
+      "sentenceInCity": "i {city}",
+      "sentenceAnywhere": "mu Rwanda hose",
+      "sentenceNear": "hafi ya {place}",
+      "sentenceWhenAny": "igihe cyose",
+      "sentenceWhenToday": "uyu munsi",
+      "sentenceWhenWeekend": "muri weekend",
+      "sentenceWhenWeek": "iminsi 7",
+      "sentenceWhenFrom": "guhera {date}",
+      "sentenceSlot": {
+        "kind": "Ukeneye iki?",
+        "place": "Hehe?",
+        "when": "Ryari?"
+      },
+      "whenOption": {
+        "any": "Igihe cyose",
+        "today": "Uyu munsi",
+        "weekend": "Weekend iri imbere",
+        "week": "Iminsi 7"
+      },
+      "sentenceAddressPlaceholder": "Andika aderesi cyangwa ahantu",
+      "allRwanda": "U Rwanda rwose",
+      "sentenceCta": "{count, plural, =0 {Shakisha} other {Reba # byabonetse}}",
+      "browseBelow": "cyangwa reba urutonde",
+      "sentenceBreakdown": "Ibiriho ubu: {list}",
+      "sentenceNothingHere": "Nta kiriho hano ubu. Gerageza undi mujyi.",
+      "countCars": "Imodoka {count}",
+      "countDrivers": "Abashoferi {count}",
+      "countTaxis": "Tagisi {count}",
+      "plansTitle": "Tangirira ku cyo ukeneye",
+      "plansSubtitle": "Hitamo aho utangirira.",
+      "plans": {
+        "airport": {
+          "title": "Ku kibuga cy'indege",
+          "hint": "Kujya no kuva kuri KGL"
+        },
+        "upcountry": {
+          "title": "Urugendo mu ntara",
+          "hint": "SUV zikwiriye imisozi"
+        },
+        "group": {
+          "title": "Umuryango cyangwa itsinda",
+          "hint": "Intebe 7 no hejuru"
+        },
+        "automatic": {
+          "title": "Otomatike gusa",
+          "hint": "Byoroshye gutwara mu mujyi"
+        },
+        "driver": {
+          "title": "Umushoferi w'umunsi",
+          "hint": "Icara, aragutwara"
+        },
+        "taxi": {
+          "title": "Tagisi nonaha",
+          "hint": "Hamagara umushoferi"
+        }
+      },
+      "boardTitle": "Ibiri mu muhanda byose",
+      "boardSubtitle": "Imodoka, abashoferi na tagisi ahantu hamwe. Shungura, ubishyire mu matsinda uko ushaka.",
+      "boardMapView": "Ikarita",
+      "boardShow": "Erekana",
+      "boardAvailableOnly": "Ibihari ubu",
+      "boardSort": "Tondeka",
+      "sortRecommended": "Ibyiza mbere",
+      "boardGroupBy": "Shyira mu matsinda",
+      "groupOption": {
+        "kind": "Ubwoko",
+        "city": "Umujyi",
+        "budget": "Igiciro"
+      },
+      "boardShowing": "{count} biriho",
+      "boardReset": "Subiza uko byari",
+      "boardOtherCity": "Ahandi",
+      "boardEmpty": "Nta bihuye n'ibyo wahisemo",
+      "boardEmptyCity": "Nta kiri i {city} ubu",
+      "boardEmptyHint": "Gerageza u Rwanda rwose, cyangwa ube uwa mbere utanga hano.",
+      "boardShowAll": "Erekana byose",
+      "budgetLow": "Munsi ya {amount} ku munsi",
+      "budgetMid": "{min} kugeza {max} ku munsi",
+      "budgetHigh": "Hejuru ya {amount} ku munsi",
+      "budgetCall": "Hamagara ubaze igiciro",
+      "mapEyebrow": "Ikarita y'imihanda",
+      "mapTitle": "Urajya he?",
+      "mapSubtitle": "Buri kadomo ni umujyi dukoreramo. Utudomo twa zahabu dufite ibiriho uyu munsi.",
+      "mapNoListings": "Nta kiriho hano ubu.",
+      "mapSearchCity": "Shakisha i {city}",
+      "boardShowGroup": "Erekana byose ({count})"
     },
     "careers": {
       "posted": "Byashyizweho {when}",
@@ -284,7 +374,9 @@
       "airport": "Ikibuga",
       "chauffeur": "Chauffeur",
       "tourGuide": "Umusura",
-      "delivery": "Gutanga"
+      "delivery": "Gutanga",
+      "removeFilter": "Kuraho akayunguruzo: {label}",
+      "transmission": "Transmission"
     },
     "detail": {
       "loading": "Biracyaza...",
@@ -650,7 +742,12 @@
       "licenseCategory": "Permi",
       "loadingEllipsis": "Biracyaza…",
       "negotiable": "Birahanganywa",
-      "setDatesHint": "Shyiramo amatariki n'aho gufatira mu gisabwa."
+      "setDatesHint": "Shyiramo amatariki n'aho gufatira mu gisabwa.",
+      "seatsCount": "Intebe {count}",
+      "previousPhoto": "Ifoto ibanza",
+      "nextPhoto": "Ifoto ikurikira",
+      "rateIn": "i {city}",
+      "callDirect": "Hamagara umushoferi"
     },
     "howItWorks": {
       "kicker": "Byoroshye kandi bigaragara",
