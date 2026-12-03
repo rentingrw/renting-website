@@ -8,6 +8,7 @@ import {
 import { BookingStatus, ListingStatus, Prisma, type User } from '@prisma/client';
 
 import { prisma } from '../database/prisma';
+import { coordsForRwandaCity } from '../search/rwanda-city-coords';
 import type { AuthenticatedUser } from '../auth/types/authenticated-request.interface';
 import { listingIsBookedNow, hosterHasInstantBooking } from '../bookings/booking-desk.util';
 import { resolveListingCity } from '../common/listing-city.util';
@@ -76,6 +77,11 @@ export class CarsService {
 
       if (payload.latitude !== undefined && payload.longitude !== undefined) {
         await this.setPickupLocation(listing.id, payload.latitude, payload.longitude, tx);
+      } else {
+        const fallback = coordsForRwandaCity(listingCity);
+        if (fallback) {
+          await this.setPickupLocation(listing.id, fallback.latitude, fallback.longitude, tx);
+        }
       }
 
       return tx.carListing.findUnique({
@@ -144,6 +150,11 @@ export class CarsService {
 
     if (payload.latitude !== undefined && payload.longitude !== undefined) {
       await this.setPickupLocation(listing.id, payload.latitude, payload.longitude);
+    } else if (listingCity) {
+      const fallback = coordsForRwandaCity(listingCity);
+      if (fallback) {
+        await this.setPickupLocation(listing.id, fallback.latitude, fallback.longitude);
+      }
     }
 
     const updated = await prisma.carListing.findUnique({

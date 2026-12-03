@@ -7,6 +7,13 @@ import { SearchSort, SearchType, type SearchQueryDto } from './dto/search-query.
 import { kigaliDayEndExclusive, kigaliDayStart } from '../common/calendar-date';
 import { resolveCarHostDisplay } from '../common/listing-host.util';
 import { coordsForRwandaCity, distanceMeters } from './rwanda-city-coords';
+import {
+  canonicalRwandaCity,
+  citySearchNeedles,
+  sqlCarListingInCity,
+  sqlDriverServesCity,
+  sqlTransmissionMatches,
+} from './rwanda-location.util';
 
 function rethrowSchemaDrift(error: unknown): never {
   const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
@@ -157,17 +164,34 @@ export class SearchService {
       conditions.push(Prisma.sql`${searchVector} @@ plainto_tsquery('simple', ${query.query!.trim()})`);
     }
 
+    const canonicalCity = canonicalRwandaCity(query.location);
     const hasGeo = coordinates.latitude !== undefined && coordinates.longitude !== undefined;
     if (hasGeo) {
       const radiusMeters = Math.round((query.radiusKm ?? 25) * 1000);
-      conditions.push(Prisma.sql`
-        cl.pickup_location IS NOT NULL
-        AND ST_DWithin(
-          cl.pickup_location,
-          ST_SetSRID(ST_MakePoint(${coordinates.longitude!}, ${coordinates.latitude!}), 4326)::geography,
-          ${radiusMeters}
-        )
-      `);
+      if (canonicalCity) {
+        conditions.push(Prisma.sql`(
+          (
+            cl.pickup_location IS NOT NULL
+            AND ST_DWithin(
+              cl.pickup_location,
+              ST_SetSRID(ST_MakePoint(${coordinates.longitude!}, ${coordinates.latitude!}), 4326)::geography,
+              ${radiusMeters}
+            )
+          )
+          OR ${sqlCarListingInCity(canonicalCity)}
+        )`);
+      } else {
+        conditions.push(Prisma.sql`
+          cl.pickup_location IS NOT NULL
+          AND ST_DWithin(
+            cl.pickup_location,
+            ST_SetSRID(ST_MakePoint(${coordinates.longitude!}, ${coordinates.latitude!}), 4326)::geography,
+            ${radiusMeters}
+          )
+        `);
+      }
+    } else if (canonicalCity) {
+      conditions.push(sqlCarListingInCity(canonicalCity));
     }
 
     if (query.vehicleType) {
@@ -183,7 +207,7 @@ export class SearchService {
       conditions.push(Prisma.sql`cl.seats <= ${query.seatsMax}`);
     }
     if (query.transmission) {
-      conditions.push(Prisma.sql`lower(coalesce(cl.transmission, '')) = lower(${query.transmission})`);
+      conditions.push(sqlTransmissionMatches(Prisma.sql`cl.transmission`, query.transmission));
     }
     if (query.fuelType) {
       conditions.push(Prisma.sql`lower(coalesce(cl.fuel_type, '')) = lower(${query.fuelType})`);
@@ -375,21 +399,41 @@ export class SearchService {
       conditions.push(Prisma.sql`${searchVector} @@ plainto_tsquery('simple', ${query.query!.trim()})`);
     }
 
+    const canonicalCity = canonicalRwandaCity(query.location);
     const hasGeo = coordinates.latitude !== undefined && coordinates.longitude !== undefined;
     if (hasGeo) {
       const radiusMeters = Math.round((query.radiusKm ?? 25) * 1000);
-      conditions.push(Prisma.sql`
-        dp.primary_city_location IS NOT NULL
-        AND ST_DWithin(
-          dp.primary_city_location,
-          ST_SetSRID(ST_MakePoint(${coordinates.longitude!}, ${coordinates.latitude!}), 4326)::geography,
-          ${radiusMeters}
-        )
-      `);
+      if (canonicalCity) {
+        conditions.push(Prisma.sql`(
+          (
+            dp.primary_city_location IS NOT NULL
+            AND ST_DWithin(
+              dp.primary_city_location,
+              ST_SetSRID(ST_MakePoint(${coordinates.longitude!}, ${coordinates.latitude!}), 4326)::geography,
+              ${radiusMeters}
+            )
+          )
+          OR ${sqlDriverServesCity(canonicalCity)}
+        )`);
+      } else {
+        conditions.push(Prisma.sql`
+          dp.primary_city_location IS NOT NULL
+          AND ST_DWithin(
+            dp.primary_city_location,
+            ST_SetSRID(ST_MakePoint(${coordinates.longitude!}, ${coordinates.latitude!}), 4326)::geography,
+            ${radiusMeters}
+          )
+        `);
+      }
+    } else if (canonicalCity) {
+      conditions.push(sqlDriverServesCity(canonicalCity));
     }
 
     if (query.driverCategory) {
-      conditions.push(Prisma.sql`${query.driverCategory}::"DriverCategory" = ANY(dp.categories)`);
+      conditions.push(Prisma.sql`(
+        dp.driver_category = ${query.driverCategory}::"DriverCategory"
+        OR ${query.driverCategory}::"DriverCategory" = ANY(dp.categories)
+      )`);
     }
 
     if (query.driverHasVehicle === true) {
@@ -399,8 +443,7 @@ export class SearchService {
     }
 
     if (query.driverTransmission) {
-      const certValue = `Driving: ${query.driverTransmission}`;
-      conditions.push(Prisma.sql`${certValue} = ANY(dp.certifications)`);
+      conditions.push(sqlTransmissionMatches(Prisma.sql`dp.transmission`, query.driverTransmission));
     }
 
     if (query.driverLicenseCategory) {
@@ -561,6 +604,8 @@ export class SearchService {
     const offset = query.offset ?? 0;
     const needle = query.query?.trim().toLowerCase();
     const locationNeedle = query.location?.trim().toLowerCase();
+    const canonicalCity = canonicalRwandaCity(query.location);
+    const cityNeedles = canonicalCity ? citySearchNeedles(canonicalCity) : locationNeedle ? [locationNeedle] : [];
     const hasGeo = coordinates.latitude !== undefined && coordinates.longitude !== undefined;
     const radiusMeters = Math.round((query.radiusKm ?? 25) * 1000);
 
@@ -616,8 +661,15 @@ export class SearchService {
             .toLowerCase();
           if (!haystack.includes(needle)) return false;
         }
-        if (locationNeedle && !hasGeo && !row.city.toLowerCase().includes(locationNeedle)) {
-          return false;
+        if (cityNeedles.length > 0) {
+          const hay = [row.city, row.workLocationText].filter(Boolean).join(' ').toLowerCase();
+          const cityMatch = cityNeedles.some((part) => hay.includes(part));
+          if (!cityMatch && !hasGeo) return false;
+          if (hasGeo) {
+            if (cityMatch) return true;
+            if (row.distanceMeters == null) return false;
+            return row.distanceMeters <= radiusMeters;
+          }
         }
         if (hasGeo) {
           if (row.distanceMeters == null) return false;
@@ -655,6 +707,12 @@ export class SearchService {
     const directCoordinates = this.parseCoordinatesFromLocation(location);
     if (directCoordinates) {
       return directCoordinates;
+    }
+
+    const canonical = canonicalRwandaCity(location);
+    const cityCoords = coordsForRwandaCity(canonical ?? location);
+    if (cityCoords) {
+      return cityCoords;
     }
 
     return this.geocodeLocation(location);

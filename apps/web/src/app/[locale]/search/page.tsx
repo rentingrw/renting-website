@@ -27,6 +27,7 @@ import {
 import { formatCarListingServiceLabel } from '@/lib/car-service-type';
 import { formatSearchCarDailyPrice } from '@/lib/car-listing-price';
 import { formatCurrencyRwf, formatRange } from '@/lib/format';
+import { resolveMapCoordinates } from '@/lib/rwanda-city-coords';
 
 const SearchResultsMap = dynamic(
   () => import('@/components/web/search-results-map').then((m) => ({ default: m.SearchResultsMap })),
@@ -45,6 +46,15 @@ type SearchPageProps = {
 };
 
 type ListingSort = 'price_asc' | 'price_desc' | '';
+type Transmission = 'Manual' | 'Automatic' | '';
+
+function transmissionFromParam(value: string | null): Transmission {
+  if (!value) return '';
+  const lower = value.toLowerCase();
+  if (lower === 'automatic') return 'Automatic';
+  if (lower === 'manual') return 'Manual';
+  return '';
+}
 
 const VEHICLE_TYPES: VehicleType[] = ['suv', 'sedan', 'hatchback', 'pickup', 'van', 'truck'];
 const VEHICLE_TYPE_LABELS: Record<string, string> = {
@@ -88,6 +98,10 @@ export default function SearchPage({ params }: SearchPageProps) {
   const [to, setTo] = useState(searchParams.get('to') ?? '');
   const [vehicleType, setVehicleType] = useState<VehicleType | ''>('');
   const [driverCategory, setDriverCategory] = useState<DriverCategory | ''>('');
+  const [transmission, setTransmission] = useState<Transmission>(transmissionFromParam(searchParams.get('transmission')));
+  const [driverTransmission, setDriverTransmission] = useState<Transmission>(
+    transmissionFromParam(searchParams.get('driverTransmission')),
+  );
   const [sort, setSort] = useState<ListingSort>('');
   const [cars, setCars] = useState<SearchCar[]>([]);
   const [drivers, setDrivers] = useState<SearchDriver[]>([]);
@@ -127,6 +141,8 @@ export default function SearchPage({ params }: SearchPageProps) {
     setLongitude(parseCoordinate(searchParams.get('longitude')));
     setFrom(searchParams.get('from') ?? '');
     setTo(searchParams.get('to') ?? '');
+    setTransmission(transmissionFromParam(searchParams.get('transmission')));
+    setDriverTransmission(transmissionFromParam(searchParams.get('driverTransmission')));
   }, [searchParams]);
 
   function searchArgs(nextOffset: number) {
@@ -138,7 +154,9 @@ export default function SearchPage({ params }: SearchPageProps) {
       from: from || undefined,
       to: to || undefined,
       vehicleType: showCars ? vehicleType || undefined : undefined,
+      transmission: showCars ? transmission || undefined : undefined,
       driverCategory: showDrivers ? driverCategory || undefined : undefined,
+      driverTransmission: showDrivers ? driverTransmission || undefined : undefined,
       availableNow: availableNow || undefined,
       sort: sort || undefined,
       limit: PAGE_SIZE,
@@ -173,7 +191,23 @@ export default function SearchPage({ params }: SearchPageProps) {
     return () => { cancelled = true; };
     // searchArgs closes over the same fields listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [availableNow, driverCategory, from, latitude, location, longitude, showCars, showDrivers, sort, t, to, type, vehicleType]);
+  }, [
+    availableNow,
+    driverCategory,
+    driverTransmission,
+    from,
+    latitude,
+    location,
+    longitude,
+    showCars,
+    showDrivers,
+    sort,
+    t,
+    to,
+    transmission,
+    type,
+    vehicleType,
+  ]);
 
   async function handleLoadMore() {
     const nextOffset = offset + PAGE_SIZE;
@@ -205,11 +239,12 @@ export default function SearchPage({ params }: SearchPageProps) {
       ...(showCars ? cars.map((car) => {
         const dailyPrice = formatSearchCarDailyPrice(car);
         const priceLabel = dailyPrice ? `${dailyPrice}/day` : null;
+        const pin = resolveMapCoordinates(car.pickupLatitude, car.pickupLongitude, car.listingCity, car.locationText);
         return {
           id: car.id, label: car.title, address: car.locationText, photo: car.photos?.[0] ?? null,
           priceLabel, href: `/${locale}/cars/${car.id}`, kind: 'car' as const,
           description: [VEHICLE_TYPE_LABELS[car.vehicleType] ?? car.vehicleType, formatCarListingServiceLabel(car.serviceType)].filter(Boolean).join(' · '),
-          latitude: car.pickupLatitude, longitude: car.pickupLongitude,
+          latitude: pin.latitude, longitude: pin.longitude,
         };
       }) : []),
       ...(showDrivers ? drivers.map((driver) => {
@@ -218,11 +253,17 @@ export default function SearchPage({ params }: SearchPageProps) {
           : driver.approximateRateRangeRwf
             ? formatRange(driver.approximateRateRangeRwf.daily.min, driver.approximateRateRangeRwf.daily.max) + '/day'
             : null;
+        const pin = resolveMapCoordinates(
+          driver.primaryCityLatitude,
+          driver.primaryCityLongitude,
+          driver.primaryCity,
+          driver.serviceAreas?.[0],
+        );
         return {
           id: driver.id, label: driver.fullName, address: driver.primaryCity, photo: driver.profilePhotoUrl ?? null,
           priceLabel, href: `/${locale}/drivers/${driver.id}`, kind: 'driver' as const,
           description: driver.categories.slice(0, 2).map((category) => categoryLabel(category as DriverCategory)).join(' · '),
-          latitude: driver.primaryCityLatitude, longitude: driver.primaryCityLongitude,
+          latitude: pin.latitude, longitude: pin.longitude,
         };
       }) : []),
       ...(showTaxis ? taxis.map((taxi) => {
@@ -286,6 +327,20 @@ export default function SearchPage({ params }: SearchPageProps) {
       clear: () => setDriverCategory(''),
     });
   }
+  if (showCars && transmission) {
+    appliedFilters.push({
+      id: 'transmission',
+      label: transmission === 'Manual' ? t('listing.manual') : t('listing.automatic'),
+      clear: () => setTransmission(''),
+    });
+  }
+  if (showDrivers && driverTransmission) {
+    appliedFilters.push({
+      id: 'driverTransmission',
+      label: driverTransmission === 'Manual' ? t('listing.manual') : t('listing.automatic'),
+      clear: () => setDriverTransmission(''),
+    });
+  }
   if (sort) {
     appliedFilters.push({
       id: 'sort',
@@ -298,6 +353,8 @@ export default function SearchPage({ params }: SearchPageProps) {
     setAvailableNow(false);
     setVehicleType('');
     setDriverCategory('');
+    setTransmission('');
+    setDriverTransmission('');
     setSort('');
   }
 
@@ -543,6 +600,23 @@ export default function SearchPage({ params }: SearchPageProps) {
               </div>
             ) : null}
 
+            {showCars ? (
+              <div>
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t('filters.transmission')}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['Manual', 'Automatic'] as const).map((value) => (
+                    <FilterChoice
+                      key={value}
+                      active={transmission === value}
+                      onClick={() => setTransmission((current) => (current === value ? '' : value))}
+                    >
+                      {value === 'Manual' ? t('listing.manual') : t('listing.automatic')}
+                    </FilterChoice>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
             {showDrivers ? (
               <div>
                 <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t('filters.driverCategory')}</p>
@@ -554,6 +628,23 @@ export default function SearchPage({ params }: SearchPageProps) {
                       onClick={() => setDriverCategory((current) => (current === item ? '' : item))}
                     >
                       {categoryLabel(item)}
+                    </FilterChoice>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {showDrivers ? (
+              <div>
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t('filters.transmission')}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['Manual', 'Automatic'] as const).map((value) => (
+                    <FilterChoice
+                      key={value}
+                      active={driverTransmission === value}
+                      onClick={() => setDriverTransmission((current) => (current === value ? '' : value))}
+                    >
+                      {value === 'Manual' ? t('listing.manual') : t('listing.automatic')}
                     </FilterChoice>
                   ))}
                 </div>
