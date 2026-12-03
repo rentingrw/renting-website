@@ -3,9 +3,10 @@
 import { Camera } from 'lucide-react';
 import { useRef, useState } from 'react';
 
-import { ImageCropDialog } from '@/components/web/image-crop-dialog';
+import { ImageCropDialog, type ImageFitMode } from '@/components/web/image-crop-dialog';
 import { InitialsAvatar, type AvatarShape } from '@/components/web/initials-avatar';
 import { uploadImageFile } from '@/lib/api';
+import { LISTING_PHOTO_OUTPUT_WIDTH } from '@/lib/listing-photo';
 
 type CroppedPhotoPickerProps = {
   label: string;
@@ -18,6 +19,9 @@ type CroppedPhotoPickerProps = {
   nameForInitials?: string;
   getToken: () => Promise<string | null>;
   onUploaded: (url: string) => void;
+  defaultFitMode?: ImageFitMode;
+  outputMaxWidth?: number;
+  showFramingControls?: boolean;
 };
 
 export function CroppedPhotoPicker({
@@ -30,9 +34,15 @@ export function CroppedPhotoPicker({
   nameForInitials,
   getToken,
   onUploaded,
+  defaultFitMode: defaultFitModeProp,
+  outputMaxWidth: outputMaxWidthProp,
+  showFramingControls: showFramingControlsProp,
 }: CroppedPhotoPickerProps) {
   const avatarShape: AvatarShape = avatarShapeProp ?? 'circle';
   const useAvatarPreview = round || avatarShapeProp != null;
+  const defaultFitMode = defaultFitModeProp ?? (useAvatarPreview ? 'fill' : 'fit');
+  const outputMaxWidth = outputMaxWidthProp ?? (useAvatarPreview ? 720 : LISTING_PHOTO_OUTPUT_WIDTH);
+  const showFramingControls = showFramingControlsProp ?? !useAvatarPreview;
   const previewSize = 72;
   const inputRef = useRef<HTMLInputElement>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -72,9 +82,9 @@ export function CroppedPhotoPicker({
             shape={avatarShape}
           />
         ) : value ? (
-          <div className="relative h-16 w-24 overflow-hidden rounded-md border border-border bg-black">
+          <div className="relative aspect-[4/3] h-16 w-[5.33rem] overflow-hidden rounded-md border border-border bg-[#0f1413]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={value} alt="" className="h-full w-full object-cover" />
+            <img src={value} alt="" className="h-full w-full object-contain" />
           </div>
         ) : (
           <div className="flex h-16 w-24 items-center justify-center rounded-md border border-border bg-muted">
@@ -83,7 +93,9 @@ export function CroppedPhotoPicker({
         )}
         <div>
           <p className="text-sm font-bold text-foreground">{uploading ? 'Uploading…' : value ? 'Change photo' : 'Add photo'}</p>
-          <p className="text-xs text-muted-foreground">You can crop before it uploads.</p>
+          <p className="text-xs text-muted-foreground">
+            {useAvatarPreview ? 'Crop before upload.' : 'Choose fit or crop before upload.'}
+          </p>
         </div>
       </button>
       <input
@@ -102,6 +114,9 @@ export function CroppedPhotoPicker({
         <ImageCropDialog
           file={pendingFile}
           aspect={aspect}
+          defaultFitMode={defaultFitMode}
+          outputMaxWidth={outputMaxWidth}
+          showFramingControls={showFramingControls}
           onCancel={() => setPendingFile(null)}
           onCropped={(file) => void handleCropped(file)}
         />

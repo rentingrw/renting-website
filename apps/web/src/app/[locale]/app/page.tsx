@@ -812,8 +812,8 @@ export default function AppPage({ params }: AppPageProps) {
                       onClick={() => setSelectedBookingKey(isExpanded ? null : booking.key)}
                       className="flex w-full items-center gap-4 p-4 text-left"
                     >
-                      <div className="relative h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-muted">
-                        <MediaImage src={imgSrc} alt="" fill sizes="96px" className="object-cover" />
+                      <div className="relative aspect-[4/3] h-14 w-[4.67rem] shrink-0 overflow-hidden rounded-xl bg-[#0f1413]">
+                        <MediaImage src={imgSrc} alt="" fill sizes="96px" className="object-contain" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">

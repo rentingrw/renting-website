@@ -229,7 +229,7 @@ export default function CarDetailPage({ params }: CarPageProps) {
         {/* Image gallery */}
         <section className="mb-6">
           {/* Main image with prev/next */}
-          <div className="detail-gallery relative aspect-[16/9] overflow-hidden bg-muted">
+          <div className="detail-gallery relative aspect-[4/3] overflow-hidden bg-[#0f1413] md:aspect-[16/10]">
             <MediaImage
               key={mainPhoto}
               src={mainPhoto}
@@ -237,7 +237,7 @@ export default function CarDetailPage({ params }: CarPageProps) {
               fill
               priority
               sizes="(max-width: 768px) 100vw, 1200px"
-              className="object-cover"
+              className="object-contain"
             />
             {/* Favorite / share */}
             <div className="absolute right-3 top-3 z-10 flex gap-1.5">
@@ -290,13 +290,13 @@ export default function CarDetailPage({ params }: CarPageProps) {
                   key={`${src}-${i}`}
                   type="button"
                   onClick={() => setSelectedPhotoIndex(i)}
-                  className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 bg-muted transition ${
+                  className={`relative aspect-[4/3] h-16 w-[5.33rem] shrink-0 overflow-hidden rounded-xl border-2 bg-[#0f1413] transition ${
                     i === selectedPhotoIndex
                       ? 'border-brand shadow-soft-sm'
                       : 'border-border hover:border-brand'
                   }`}
                 >
-                  <MediaImage src={src} alt="" fill sizes="96px" className="object-cover" />
+                  <MediaImage src={src} alt="" fill sizes="96px" className="object-contain" />
                 </button>
               ))}
             </div>

@@ -47,7 +47,7 @@ export function TaxiCarPhotoGallery({
 
   return (
     <div className="overflow-hidden">
-      <div className="relative min-h-[220px] overflow-hidden sm:min-h-[280px] sm:aspect-[16/10]">
+      <div className="relative min-h-[220px] overflow-hidden bg-[#0f1413] sm:min-h-[280px] sm:aspect-[4/3]">
         {current ? (
           <MediaImage
             key={current}
@@ -55,7 +55,7 @@ export function TaxiCarPhotoGallery({
             alt=""
             fill
             sizes="(max-width: 768px) 100vw, 720px"
-            className="object-cover"
+            className="object-contain"
             priority
           />
         ) : (
@@ -128,12 +128,12 @@ export function TaxiCarPhotoGallery({
               key={`${src}-${i}`}
               type="button"
               onClick={() => setIndex(i)}
-              className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition ${
+              className={`relative aspect-[4/3] h-14 w-[4.67rem] shrink-0 overflow-hidden rounded-lg border-2 bg-[#0f1413] transition ${
                 i === index ? 'border-brand ring-2 ring-brand/30' : 'border-border opacity-80 hover:opacity-100'
               }`}
               aria-label={`Car photo ${i + 1}`}
             >
-              <MediaImage src={src} alt="" fill sizes="80px" className="object-cover" />
+              <MediaImage src={src} alt="" fill sizes="80px" className="object-contain" />
             </button>
           ))}
         </div>

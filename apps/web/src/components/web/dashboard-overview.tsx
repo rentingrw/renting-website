@@ -270,8 +270,8 @@ export function DashboardOverview({
                         href={`/${locale}/cars/${car.id}`}
                         className="flex min-w-0 flex-1 items-center gap-3 rounded-md transition hover:bg-muted/40"
                       >
-                        <div className="relative h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-muted">
-                          <MediaImage src={photo} alt="" fill className="object-cover" sizes="64px" />
+                        <div className="relative aspect-[4/3] h-14 w-[4.67rem] shrink-0 overflow-hidden rounded-xl bg-[#0f1413]">
+                          <MediaImage src={photo} alt="" fill className="object-contain" sizes="64px" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold text-ink">{car.title}</p>

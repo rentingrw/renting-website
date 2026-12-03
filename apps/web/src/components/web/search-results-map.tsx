@@ -93,7 +93,7 @@ function buildPopupHtml(
   const colors = PIN_COLORS[kind];
   const kindName = kindLabels[kind] ?? kind;
   const photoHtml = item.photo
-    ? `<img src="${escapeHtml(item.photo)}" alt="" style="width:100%;height:84px;object-fit:cover;border-radius:10px;margin-bottom:8px;background:#f3f1ec;" loading="lazy" onerror="this.remove()" />`
+    ? `<img src="${escapeHtml(item.photo)}" alt="" style="width:100%;height:84px;object-fit:contain;border-radius:10px;margin-bottom:8px;background:#0f1413;" loading="lazy" onerror="this.remove()" />`
     : '';
   const shortInfo = item.description || item.priceLabel || '';
   return [

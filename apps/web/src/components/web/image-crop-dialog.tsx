@@ -2,42 +2,73 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+export type ImageFitMode = 'fit' | 'fill';
+
 type ImageCropDialogProps = {
   file: File | null;
+  /** Target frame width ÷ height. Omit to use the photo’s own proportions. */
   aspect?: number;
   title?: string;
+  /** `fit` keeps the whole photo visible (letterboxing). `fill` lets you pan and zoom to crop. */
+  defaultFitMode?: ImageFitMode;
+  outputMaxWidth?: number;
+  /** When true, user can switch between fit and fill and pick a frame shape. */
+  showFramingControls?: boolean;
+  aspectOptions?: Array<{ id: string; label: string; value: number | 'original' }>;
   onCancel: () => void;
   onCropped: (file: File) => void;
 };
 
+const LETTERBOX = '#0f1413';
+
 export function ImageCropDialog({
   file,
-  aspect = 1,
-  title = 'Crop photo',
+  aspect: aspectProp = 4 / 3,
+  title = 'Adjust photo',
+  defaultFitMode = 'fit',
+  outputMaxWidth = 1280,
+  showFramingControls = true,
+  aspectOptions,
   onCancel,
   onCropped,
 }: ImageCropDialogProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  const [fitMode, setFitMode] = useState<ImageFitMode>(defaultFitMode);
+  const [frameAspect, setFrameAspect] = useState<number | 'original'>(
+    aspectOptions?.[0]?.value ?? aspectProp,
+  );
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const [ready, setReady] = useState(false);
+  const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
+
+  const resolvedAspect = useMemo(() => {
+    if (frameAspect === 'original' && natural) {
+      return natural.w / natural.h;
+    }
+    if (frameAspect === 'original') return aspectProp;
+    return typeof frameAspect === 'number' ? frameAspect : aspectProp;
+  }, [aspectProp, frameAspect, natural]);
 
   const viewport = useMemo(() => {
-    const width = 320;
-    return { width, height: Math.round(width / aspect) };
-  }, [aspect]);
+    const width = Math.min(400, typeof window !== 'undefined' ? window.innerWidth - 48 : 400);
+    return { width, height: Math.round(width / resolvedAspect) };
+  }, [resolvedAspect]);
 
   useEffect(() => {
     if (!file) return;
     const url = URL.createObjectURL(file);
     setObjectUrl(url);
+    setFitMode(defaultFitMode);
+    setFrameAspect(aspectOptions?.[0]?.value ?? aspectProp);
     setScale(1);
     setOffset({ x: 0, y: 0 });
     setReady(false);
+    setNatural(null);
     return () => URL.revokeObjectURL(url);
-  }, [file]);
+  }, [aspectOptions, aspectProp, defaultFitMode, file]);
 
   const coverScale = useCallback(() => {
     const img = imgRef.current;
@@ -59,12 +90,13 @@ export function ImageCropDialog({
   }
 
   function onPointerDown(event: React.PointerEvent) {
+    if (fitMode !== 'fill') return;
     event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = { x: event.clientX, y: event.clientY, ox: offset.x, oy: offset.y };
   }
 
   function onPointerMove(event: React.PointerEvent) {
-    if (!dragRef.current) return;
+    if (!dragRef.current || fitMode !== 'fill') return;
     const dx = event.clientX - dragRef.current.x;
     const dy = event.clientY - dragRef.current.y;
     setOffset(clampOffset({ x: dragRef.current.ox + dx, y: dragRef.current.oy + dy }));
@@ -77,40 +109,134 @@ export function ImageCropDialog({
   async function confirmCrop() {
     const img = imgRef.current;
     if (!img || !file) return;
-    const outputW = 720;
-    const outputH = Math.round(outputW / aspect);
+    const outputW = outputMaxWidth;
+    const outputH = Math.round(outputW / resolvedAspect);
     const canvas = document.createElement('canvas');
     canvas.width = outputW;
     canvas.height = outputH;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const totalScale = coverScale() * scale;
-    const drawnW = img.naturalWidth * totalScale;
-    const drawnH = img.naturalHeight * totalScale;
-    const dx = (viewport.width - drawnW) / 2 + offset.x;
-    const dy = (viewport.height - drawnH) / 2 + offset.y;
-    ctx.scale(outputW / viewport.width, outputH / viewport.height);
-    ctx.drawImage(img, dx, dy, drawnW, drawnH);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+
+    if (fitMode === 'fit') {
+      const scaleToFit = Math.min(outputW / img.naturalWidth, outputH / img.naturalHeight);
+      const drawnW = img.naturalWidth * scaleToFit;
+      const drawnH = img.naturalHeight * scaleToFit;
+      ctx.fillStyle = LETTERBOX;
+      ctx.fillRect(0, 0, outputW, outputH);
+      ctx.drawImage(img, (outputW - drawnW) / 2, (outputH - drawnH) / 2, drawnW, drawnH);
+    } else {
+      const totalScale = coverScale() * scale;
+      const drawnW = img.naturalWidth * totalScale;
+      const drawnH = img.naturalHeight * totalScale;
+      const dx = (viewport.width - drawnW) / 2 + offset.x;
+      const dy = (viewport.height - drawnH) / 2 + offset.y;
+      ctx.scale(outputW / viewport.width, outputH / viewport.height);
+      ctx.drawImage(img, dx, dy, drawnW, drawnH);
+    }
+
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
     if (!blob) return;
-    const cropped = new File([blob], file.name.replace(/\.[^.]+$/, '') + '-crop.jpg', { type: 'image/jpeg' });
+    const cropped = new File([blob], file.name.replace(/\.[^.]+$/, '') + '-framed.jpg', { type: 'image/jpeg' });
     onCropped(cropped);
   }
 
   if (!file || !objectUrl) return null;
 
-  const totalScale = ready ? coverScale() * scale : 1;
-  const drawnW = ready && imgRef.current ? imgRef.current.naturalWidth * totalScale : viewport.width;
-  const drawnH = ready && imgRef.current ? imgRef.current.naturalHeight * totalScale : viewport.height;
+  const preview = (() => {
+    if (!ready || !imgRef.current?.naturalWidth) {
+      return { w: viewport.width, h: viewport.height, left: 0, top: 0, cursor: 'default' as const };
+    }
+    const img = imgRef.current;
+    if (fitMode === 'fit') {
+      const scaleToFit = Math.min(viewport.width / img.naturalWidth, viewport.height / img.naturalHeight);
+      const w = img.naturalWidth * scaleToFit;
+      const h = img.naturalHeight * scaleToFit;
+      return {
+        w,
+        h,
+        left: (viewport.width - w) / 2,
+        top: (viewport.height - h) / 2,
+        cursor: 'default' as const,
+      };
+    }
+    const totalScale = coverScale() * scale;
+    const w = img.naturalWidth * totalScale;
+    const h = img.naturalHeight * totalScale;
+    return {
+      w,
+      h,
+      left: (viewport.width - w) / 2 + offset.x,
+      top: (viewport.height - h) / 2 + offset.y,
+      cursor: 'move' as const,
+    };
+  })();
+
+  const options = aspectOptions ?? [
+    { id: '4:3', label: '4:3', value: 4 / 3 },
+    { id: '16:9', label: '16:9', value: 16 / 9 },
+    { id: '3:2', label: '3:2', value: 3 / 2 },
+    { id: 'original', label: 'Original', value: 'original' as const },
+  ];
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-xl">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4">
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-xl">
         <h2 className="text-lg font-black text-foreground">{title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Drag to reposition. Use the slider to zoom.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Choose <strong className="font-bold text-foreground">Show all</strong> to keep the whole photo, or{' '}
+          <strong className="font-bold text-foreground">Crop</strong> to pan and zoom.
+        </p>
+
+        {showFramingControls ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setFitMode('fit');
+                setScale(1);
+                setOffset({ x: 0, y: 0 });
+              }}
+              className={`rounded-full px-3 py-1.5 text-xs font-bold ${
+                fitMode === 'fit' ? 'bg-ink text-white' : 'bg-muted text-foreground'
+              }`}
+            >
+              Show all
+            </button>
+            <button
+              type="button"
+              onClick={() => setFitMode('fill')}
+              className={`rounded-full px-3 py-1.5 text-xs font-bold ${
+                fitMode === 'fill' ? 'bg-ink text-white' : 'bg-muted text-foreground'
+              }`}
+            >
+              Crop
+            </button>
+          </div>
+        ) : null}
+
+        {showFramingControls && options.length > 1 ? (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {options.map((option) => {
+              const active = frameAspect === option.value;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setFrameAspect(option.value)}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+                    active ? 'border-ink bg-ink text-white' : 'border-border text-muted-foreground'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
         <div
-          className="relative mx-auto mt-4 cursor-move overflow-hidden rounded-md border border-border bg-black"
-          style={{ width: viewport.width, height: viewport.height }}
+          className="relative mx-auto mt-4 overflow-hidden rounded-xl border border-border"
+          style={{ width: viewport.width, height: viewport.height, background: LETTERBOX, cursor: preview.cursor }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -124,42 +250,53 @@ export function ImageCropDialog({
             draggable={false}
             className="absolute max-w-none select-none"
             style={{
-              width: drawnW,
-              height: drawnH,
-              left: (viewport.width - drawnW) / 2 + offset.x,
-              top: (viewport.height - drawnH) / 2 + offset.y,
+              width: preview.w,
+              height: preview.h,
+              left: preview.left,
+              top: preview.top,
             }}
-            onLoad={() => setReady(true)}
+            onLoad={() => {
+              const img = imgRef.current;
+              if (!img) return;
+              setNatural({ w: img.naturalWidth, h: img.naturalHeight });
+              setReady(true);
+            }}
           />
         </div>
-        <label className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          Zoom
-          <input
-            type="range"
-            min={1}
-            max={3}
-            step={0.05}
-            value={scale}
-            onChange={(event) => {
-              const next = Number(event.target.value);
-              setScale(next);
-              setOffset((prev) => clampOffset(prev, next));
-            }}
-            className="mt-2 w-full"
-          />
-        </label>
+
+        {fitMode === 'fill' ? (
+          <label className="mt-4 block text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            Zoom
+            <input
+              type="range"
+              min={1}
+              max={3}
+              step={0.05}
+              value={scale}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                setScale(next);
+                setOffset((prev) => clampOffset(prev, next));
+              }}
+              className="mt-2 w-full"
+            />
+          </label>
+        ) : (
+          <p className="mt-3 text-xs text-muted-foreground">The full photo is saved inside the frame — nothing is cut off.</p>
+        )}
+
         <div className="mt-5 flex gap-3">
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 rounded border border-border px-4 py-2 text-sm font-bold text-muted-foreground"
+            className="flex-1 rounded-xl border border-border px-4 py-2.5 text-sm font-bold text-muted-foreground"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={() => void confirmCrop()}
-            className="flex-1 rounded bg-brand px-4 py-2 text-sm font-black text-foreground"
+            className="flex-1 rounded-xl bg-brand px-4 py-2.5 text-sm font-black text-white"
           >
             Use photo
           </button>

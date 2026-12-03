@@ -205,13 +205,13 @@ export function SearchPopup({ open, onOpenChange, locale }: SearchPopupProps) {
                   >
                     <Card className="overflow-hidden border-border bg-card shadow-sm transition hover:border-sky-500/50 hover:shadow-md">
                       <CardContent className="flex gap-3 p-3">
-                        <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-md bg-muted">
+                        <div className="relative aspect-[4/3] h-16 w-[5.33rem] shrink-0 overflow-hidden rounded-md bg-[#0f1413]">
                           <MediaImage
                             src={car.photos?.[0] ?? stockImages.carPlaceholder}
                             alt=""
                             fill
                             sizes="96px"
-                            className="object-cover"
+                            className="object-contain"
                           />
                         </div>
                         <div className="min-w-0 flex-1">

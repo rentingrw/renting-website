@@ -99,8 +99,9 @@ export function CarListingCard({
               ? '(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw'
               : '(max-width: 640px) 80vw, (max-width: 1024px) 50vw, 25vw'
           }
-          className={medium ? 'aspect-[5/3]' : 'aspect-[3/2]'}
-          imageClassName="transition duration-500 group-hover/card:scale-[1.03]"
+          className="aspect-[4/3]"
+          objectFit="contain"
+          imageClassName="transition duration-500 group-hover/card:scale-[1.02]"
         />
 
         <div className={`pointer-events-none absolute left-3 z-10 flex max-w-[calc(100%-6.5rem)] flex-wrap gap-1.5 ${chipTop}`}>

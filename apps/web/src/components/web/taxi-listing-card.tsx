@@ -56,7 +56,7 @@ export function TaxiListingCard({ taxi, locale, size = 'default', showContactCta
       </div>
 
       <Link href={href} className="flex flex-1 flex-col">
-        <div className={`relative w-full overflow-hidden ${medium ? 'aspect-[5/3]' : 'aspect-[3/2]'}`}>
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0f1413]">
           {carPhoto ? (
             <>
               <MediaImage
@@ -64,7 +64,7 @@ export function TaxiListingCard({ taxi, locale, size = 'default', showContactCta
                 alt=""
                 fill
                 sizes="(max-width:640px) 80vw, 360px"
-                className="object-cover transition duration-500 group-hover/card:scale-[1.03]"
+                className="object-contain transition duration-500 group-hover/card:scale-[1.02]"
               />
               <div className="absolute bottom-3 left-3 z-10 rounded-full shadow-md ring-2 ring-white">
                 <InitialsAvatar name={taxi.fullName} src={profilePhoto} size={medium ? 48 : 56} className="!border-0 !bg-white" />

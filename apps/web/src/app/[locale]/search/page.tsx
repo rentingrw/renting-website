@@ -380,7 +380,7 @@ export default function SearchPage({ params }: SearchPageProps) {
         onActivate={() => setActivePin(car.id)}
         media={
           car.photos?.[0] ? (
-            <MediaImage src={car.photos[0]} alt="" fill sizes="72px" className="object-cover" />
+            <MediaImage src={car.photos[0]} alt="" fill sizes="72px" className="object-contain" />
           ) : (
             <span className="flex h-full w-full items-center justify-center text-muted-foreground">
               <Car className="h-5 w-5" />
@@ -815,7 +815,7 @@ function ResultRow({
             active ? 'border-ink shadow-soft-sm' : 'border-border/80 hover:border-foreground/20'
           }`}
         >
-          <div className="relative h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-muted">
+          <div className="relative aspect-[4/3] h-14 w-[4.67rem] shrink-0 overflow-hidden rounded-xl bg-[#0f1413]">
             {media}
           </div>
           <div className="min-w-0 flex-1">

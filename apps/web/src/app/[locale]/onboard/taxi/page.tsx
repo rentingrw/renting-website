@@ -467,9 +467,9 @@ export default function TaxiOnboardPage({ params }: { params: Promise<{ locale: 
           {carPhotos.length > 0 ? (
             <ul className="grid grid-cols-3 gap-2">
               {carPhotos.map((url, index) => (
-                <li key={`${url}-${index}`} className="relative aspect-[4/3] overflow-hidden rounded-lg border border-border">
+                <li key={`${url}-${index}`} className="relative aspect-[4/3] overflow-hidden rounded-lg border border-border bg-[#0f1413]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt={`Taxi ${index + 1}`} className="h-full w-full object-cover" />
+                  <img src={url} alt={`Taxi ${index + 1}`} className="h-full w-full object-contain" />
                   <button
                     type="button"
                     className="absolute right-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white"

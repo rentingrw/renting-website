@@ -7,6 +7,7 @@ import { ImageCropDialog } from '@/components/web/image-crop-dialog';
 import { LoadingSpinner } from '@/components/web/loading-states';
 import { uploadImageFile } from '@/lib/api';
 import { MAX_CAR_LISTING_PHOTOS, MIN_CAR_LISTING_PHOTOS } from '@/lib/car-catalog';
+import { LISTING_PHOTO_ASPECT, LISTING_PHOTO_OUTPUT_WIDTH } from '@/lib/listing-photo';
 
 type CarListingPhotosFieldProps = {
   photos: string[];
@@ -21,8 +22,20 @@ export function CarListingPhotosField({ photos, onChange, getToken }: CarListing
   const [error, setError] = useState<string | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [cropIndex, setCropIndex] = useState<number | null>(null);
+  const [cropQueue, setCropQueue] = useState<File[]>([]);
 
-  async function uploadOriginals(list: FileList | null) {
+  function beginCropFor(file: File, index: number | null) {
+    setCropIndex(index);
+    setCropFile(file);
+  }
+
+  function queueUploads(images: File[]) {
+    if (!images.length) return;
+    setCropQueue(images.slice(1));
+    beginCropFor(images[0]!, null);
+  }
+
+  function stageFiles(list: FileList | null) {
     const images = Array.from(list ?? []).filter((file) => file.type.startsWith('image/'));
     if (!images.length) return;
     const slotsLeft = MAX_CAR_LISTING_PHOTOS - photos.length;
@@ -36,51 +49,10 @@ export function CarListingPhotosField({ photos, onChange, getToken }: CarListing
     } else {
       setError(null);
     }
-
-    const token = await getToken();
-    if (!token) {
-      setError('Please sign in to upload photos.');
-      return;
-    }
-
-    setUploading(true);
-    const next = [...photos];
-    try {
-      for (const file of batch) {
-        const url = await uploadImageFile(token, file, 'rentingi/cars/listings');
-        originalsRef.current.set(url, file);
-        next.push(url);
-      }
-      onChange(next);
-    } catch (uploadError) {
-      onChange(next);
-      setError(uploadError instanceof Error ? uploadError.message : 'Photo upload failed.');
-    } finally {
-      setUploading(false);
-    }
+    queueUploads(batch);
   }
 
-  async function startCrop(index: number) {
-    const url = photos[index];
-    if (!url) return;
-    setError(null);
-    try {
-      let file = originalsRef.current.get(url) ?? null;
-      if (!file) {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('Could not open this photo for cropping.');
-        const blob = await response.blob();
-        file = new File([blob], 'car-photo.jpg', { type: blob.type || 'image/jpeg' });
-      }
-      setCropIndex(index);
-      setCropFile(file);
-    } catch (cropError) {
-      setError(cropError instanceof Error ? cropError.message : 'Could not open this photo for cropping.');
-    }
-  }
-
-  async function replaceWithCrop(file: File) {
-    if (cropIndex == null) return;
+  async function uploadFramed(file: File, replaceIndex: number | null) {
     const token = await getToken();
     if (!token) {
       setError('Please sign in to upload photos.');
@@ -92,21 +64,65 @@ export function CarListingPhotosField({ photos, onChange, getToken }: CarListing
       const url = await uploadImageFile(token, file, 'rentingi/cars/listings');
       originalsRef.current.set(url, file);
       const next = photos.slice();
-      next[cropIndex] = url;
+      if (replaceIndex != null) {
+        next[replaceIndex] = url;
+      } else {
+        next.push(url);
+      }
       onChange(next);
-      setCropFile(null);
-      setCropIndex(null);
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : 'Cropped photo upload failed.');
+      setError(uploadError instanceof Error ? uploadError.message : 'Photo upload failed.');
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleCropComplete(file: File) {
+    const replaceIndex = cropIndex;
+    setCropFile(null);
+    setCropIndex(null);
+    await uploadFramed(file, replaceIndex);
+
+    if (cropQueue.length > 0) {
+      const [next, ...rest] = cropQueue;
+      setCropQueue(rest);
+      beginCropFor(next!, null);
+    }
+  }
+
+  function handleCropCancel() {
+    setCropFile(null);
+    setCropIndex(null);
+    if (cropQueue.length > 0) {
+      const [next, ...rest] = cropQueue;
+      setCropQueue(rest);
+      beginCropFor(next!, null);
+    }
+  }
+
+  async function startReframe(index: number) {
+    const url = photos[index];
+    if (!url) return;
+    setError(null);
+    try {
+      let file = originalsRef.current.get(url) ?? null;
+      if (!file) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Could not open this photo for editing.');
+        const blob = await response.blob();
+        file = new File([blob], 'car-photo.jpg', { type: blob.type || 'image/jpeg' });
+      }
+      beginCropFor(file, index);
+    } catch (cropError) {
+      setError(cropError instanceof Error ? cropError.message : 'Could not open this photo for editing.');
     }
   }
 
   return (
     <div className="space-y-4">
       <p className="text-xs font-medium text-muted-foreground">
-        {photos.length} / {MAX_CAR_LISTING_PHOTOS} added. Photos upload as you took them. Crop one only if you want to.
+        {photos.length} / {MAX_CAR_LISTING_PHOTOS} added. After you pick photos, you choose how each one fits the frame
+        — nothing is cropped unless you choose Crop.
       </p>
       <input
         ref={fileInputRef}
@@ -114,17 +130,17 @@ export function CarListingPhotosField({ photos, onChange, getToken }: CarListing
         accept="image/*"
         multiple
         className="absolute h-px w-px opacity-0 pointer-events-none"
-        disabled={uploading || photos.length >= MAX_CAR_LISTING_PHOTOS}
+        disabled={uploading || Boolean(cropFile) || photos.length >= MAX_CAR_LISTING_PHOTOS}
         onChange={(event) => {
-          void uploadOriginals(event.target.files);
+          stageFiles(event.target.files);
           event.target.value = '';
         }}
       />
       <button
         type="button"
-        disabled={uploading || photos.length >= MAX_CAR_LISTING_PHOTOS}
+        disabled={uploading || Boolean(cropFile) || photos.length >= MAX_CAR_LISTING_PHOTOS}
         onClick={() => fileInputRef.current?.click()}
-        className="flex w-full cursor-pointer flex-col items-center gap-3 rounded border-2 border-dashed border-neutral-400 bg-neutral-50 px-6 py-10 transition hover:border-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-neutral-400 bg-neutral-50 px-6 py-10 transition hover:border-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-60"
       >
         {uploading ? (
           <span className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
@@ -135,9 +151,9 @@ export function CarListingPhotosField({ photos, onChange, getToken }: CarListing
           <>
             <Upload className="h-8 w-8 text-muted-foreground" />
             <div className="text-center">
-              <p className="text-sm font-black text-foreground">Click to upload photos</p>
+              <p className="text-sm font-black text-foreground">Click to add photos</p>
               <p className="text-xs font-medium text-muted-foreground">
-                JPG or PNG. Select several at once, up to {MAX_CAR_LISTING_PHOTOS}.
+                JPG or PNG, up to {MAX_CAR_LISTING_PHOTOS}. You adjust framing before each upload.
               </p>
             </div>
           </>
@@ -145,25 +161,28 @@ export function CarListingPhotosField({ photos, onChange, getToken }: CarListing
       </button>
 
       {photos.length > 0 ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.map((url, index) => (
-            <div key={`${url}-${index}`} className="relative aspect-[4/3] overflow-hidden rounded border-2 border-border bg-muted">
+            <div
+              key={`${url}-${index}`}
+              className="relative aspect-[4/3] overflow-hidden rounded-xl border-2 border-border bg-[#0f1413]"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt="" className="h-full w-full object-contain bg-black" />
-              <div className="absolute inset-x-0 bottom-0 flex gap-1 bg-black/70 p-1">
+              <img src={url} alt="" className="h-full w-full object-contain" />
+              <div className="absolute inset-x-0 bottom-0 flex gap-1 bg-black/75 p-1.5">
                 <button
                   type="button"
-                  disabled={uploading}
-                  onClick={() => void startCrop(index)}
-                  className="flex flex-1 items-center justify-center gap-1 rounded bg-white px-1 py-1 text-[10px] font-black text-foreground"
+                  disabled={uploading || Boolean(cropFile)}
+                  onClick={() => void startReframe(index)}
+                  className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-white px-1 py-1.5 text-[10px] font-black text-foreground"
                 >
                   <Crop className="h-3 w-3" />
-                  Crop
+                  Reframe
                 </button>
                 <button
                   type="button"
                   onClick={() => onChange(photos.filter((_, photoIndex) => photoIndex !== index))}
-                  className="rounded bg-red-600 px-2 py-1 text-[10px] font-black text-white"
+                  className="rounded-lg bg-red-600 px-2 py-1.5 text-[10px] font-black text-white"
                 >
                   Remove
                 </button>
@@ -172,10 +191,11 @@ export function CarListingPhotosField({ photos, onChange, getToken }: CarListing
           ))}
         </div>
       ) : (
-        <div className="flex items-start gap-2 rounded border-2 border-amber-400 bg-amber-50 px-4 py-3">
+        <div className="flex items-start gap-2 rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3">
           <Camera className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <p className="text-xs font-semibold text-amber-800">
-            Add at least {MIN_CAR_LISTING_PHOTOS} photo (up to {MAX_CAR_LISTING_PHOTOS}). Listings with photos get more bookings.
+            Add at least {MIN_CAR_LISTING_PHOTOS} photo (up to {MAX_CAR_LISTING_PHOTOS}). Listings with clear photos get
+            more bookings.
           </p>
         </div>
       )}
@@ -185,13 +205,12 @@ export function CarListingPhotosField({ photos, onChange, getToken }: CarListing
       {cropFile ? (
         <ImageCropDialog
           file={cropFile}
-          aspect={4 / 3}
-          title="Crop car photo"
-          onCancel={() => {
-            setCropFile(null);
-            setCropIndex(null);
-          }}
-          onCropped={(file) => void replaceWithCrop(file)}
+          aspect={LISTING_PHOTO_ASPECT}
+          title={cropIndex != null ? 'Reframe car photo' : 'Frame car photo'}
+          defaultFitMode="fit"
+          outputMaxWidth={LISTING_PHOTO_OUTPUT_WIDTH}
+          onCancel={handleCropCancel}
+          onCropped={(file) => void handleCropComplete(file)}
         />
       ) : null}
     </div>

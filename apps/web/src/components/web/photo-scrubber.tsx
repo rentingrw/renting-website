@@ -19,6 +19,8 @@ type PhotoScrubberProps = {
   nextLabel: string;
   className?: string;
   imageClassName?: string;
+  /** `contain` shows the full photo; `cover` fills the frame (may clip edges). */
+  objectFit?: 'cover' | 'contain';
 };
 
 /**
@@ -35,7 +37,9 @@ export function PhotoScrubber({
   nextLabel,
   className = '',
   imageClassName = '',
+  objectFit = 'contain',
 }: PhotoScrubberProps) {
+  const fitClass = objectFit === 'cover' ? 'object-cover' : 'object-contain';
   const list = photos.slice(0, MAX_PHOTOS);
   const count = list.length;
   const [index, setIndex] = useState(0);
@@ -57,7 +61,7 @@ export function PhotoScrubber({
 
   return (
     <div
-      className={`relative overflow-hidden bg-muted ${className}`}
+      className={`relative overflow-hidden bg-[#0f1413] ${className}`}
       onMouseEnter={() => setArmed(true)}
       onMouseMove={handleMove}
       onMouseLeave={() => setIndex(0)}
@@ -75,7 +79,7 @@ export function PhotoScrubber({
               fill
               sizes={sizes}
               showShimmer={i === 0}
-              className={`object-cover ${imageClassName}`}
+              className={`${fitClass} ${imageClassName}`}
             />
           </div>
         ) : null,

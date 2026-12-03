@@ -67,9 +67,9 @@ export function OwnerDashboardCarRow({
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <Link
           href={`/${locale}/cars/${car.id}`}
-          className="relative h-14 w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-muted"
+          className="relative aspect-[4/3] h-14 w-[4.67rem] shrink-0 overflow-hidden rounded-xl bg-[#0f1413]"
         >
-          <MediaImage src={photo} alt="" fill className="object-cover" sizes="64px" />
+          <MediaImage src={photo} alt="" fill className="object-contain" sizes="64px" />
         </Link>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

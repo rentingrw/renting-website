@@ -214,9 +214,9 @@ export default function FavoritesPage({ params }: FavoritesPageProps) {
                     className="overflow-hidden rounded-2xl border border-border/70 bg-white shadow-soft-sm"
                   >
                     <Link href={`/${locale}/cars/${car.id}`} className="block">
-                      <div className="relative aspect-[3/2] overflow-hidden bg-muted">
+                      <div className="relative aspect-[4/3] overflow-hidden bg-[#0f1413]">
                         {photo ? (
-                          <MediaImage src={photo} alt={car.title} fill sizes="(max-width: 640px) 100vw, 50vw" className="object-cover" />
+                          <MediaImage src={photo} alt={car.title} fill sizes="(max-width: 640px) 100vw, 50vw" className="object-contain" />
                         ) : (
                           <div className="flex h-full items-center justify-center">
                             <Car className="h-10 w-10 text-neutral-300" />
