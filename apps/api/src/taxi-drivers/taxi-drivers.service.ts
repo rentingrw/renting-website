@@ -3,11 +3,12 @@ import { TaxiDriverStatus } from '@prisma/client';
 
 import type { AuthenticatedUser } from '../auth/types/authenticated-request.interface';
 import { prisma } from '../database/prisma';
-import { taxiDriverRegisteredEmailHtml, taxiDriverAdminAlertEmailHtml } from '../notifications/email-templates';
+import { NotificationsService } from '../notifications/notifications.service';
+import { taxiDriverRegisteredEmailHtml } from '../notifications/email-templates';
 import { assertAndRecordProviderAgreement } from '../common/provider-agreement.util';
 import type { RegisterTaxiDriverDto } from './dto/register-taxi-driver.dto';
+import { canDriverControlTaxiStatus, isPublicTaxiStatus, PUBLIC_TAXI_STATUSES } from './taxi-visibility';
 
-const ADMIN_EMAIL = process.env.ADMIN_ALERT_EMAIL ?? 'renting.rw@gmail.com';
 const RESEND_FROM = process.env.RESEND_FROM_EMAIL ?? 'renting.rw <noreply@renting.rw>';
 
 async function sendEmail(to: string, subject: string, html: string) {
@@ -80,13 +81,15 @@ function normalizePayload(payload: RegisterTaxiDriverDto) {
 
 @Injectable()
 export class TaxiDriversService {
+  constructor(private readonly notificationsService: NotificationsService) {}
+
   async register(payload: RegisterTaxiDriverDto, authUser: AuthenticatedUser) {
     if (!authUser?.clerkUserId) {
       throw new UnauthorizedException('Sign in to register as a taxi driver.');
     }
     const user = await prisma.user.findUnique({
       where: { clerkId: authUser.clerkUserId },
-      select: { id: true, taxiDriver: { select: { id: true } } },
+      select: { id: true, email: true, taxiDriver: { select: { id: true } } },
     });
     if (!user) throw new UnauthorizedException('User not found. Sync your account first.');
     if (user.taxiDriver) {
@@ -117,7 +120,7 @@ export class TaxiDriversService {
         photos: normalized.photos.length ? normalized.photos : [normalized.photoUrl],
         photoUrl: normalized.photoUrl,
         profilePhotoUrl: payload.profilePhotoUrl.trim(),
-        status: TaxiDriverStatus.active,
+        status: TaxiDriverStatus.pending,
       },
       select: taxiSelect,
     });
@@ -135,18 +138,27 @@ export class TaxiDriversService {
       },
     });
 
-    void sendEmail(
-      ADMIN_EMAIL,
-      `New taxi driver registration: ${payload.fullName}`,
-      taxiDriverAdminAlertEmailHtml(
-        payload.fullName,
-        payload.phone,
-        payload.city,
-        normalized.seats,
-        undefined,
-        payload.details,
-      ),
-    ).catch(() => undefined);
+    this.notificationsService.queueAdminContactAlert({
+      subject: 'New taxi driver on renting.rw',
+      intro: 'Someone registered as a taxi driver. They stay hidden until you approve them. Reach them if you need more information.',
+      rows: [
+        { label: 'Name', value: payload.fullName },
+        { label: 'Phone', value: payload.phone },
+        { label: 'WhatsApp', value: payload.whatsapp },
+        { label: 'Email', value: user.email },
+        { label: 'City', value: payload.city },
+        { label: 'Work area', value: normalized.workLocationText },
+        { label: 'Vehicle', value: [payload.carModel, payload.plate].filter(Boolean).join(' · ') },
+      ],
+    });
+
+    if (user.email) {
+      void sendEmail(
+        user.email,
+        'Taxi driver registration received — renting.rw',
+        taxiDriverRegisteredEmailHtml(payload.fullName.trim()),
+      ).catch(() => undefined);
+    }
 
     return created;
   }
@@ -186,6 +198,7 @@ export class TaxiDriversService {
         photos: normalized.photos,
         photoUrl: normalized.photoUrl,
         profilePhotoUrl: payload.profilePhotoUrl.trim(),
+        ...(existing.status === TaxiDriverStatus.rejected ? { status: TaxiDriverStatus.pending } : {}),
       },
       select: taxiSelect,
     });
@@ -195,6 +208,13 @@ export class TaxiDriversService {
     const user = await this.requireUser(authUser);
     const existing = await prisma.taxiDriver.findUnique({ where: { userId: user.id } });
     if (!existing) throw new NotFoundException('Taxi profile not found.');
+    if (!canDriverControlTaxiStatus(existing.status)) {
+      throw new BadRequestException(
+        existing.status === TaxiDriverStatus.rejected
+          ? 'Your taxi profile was not approved. Update it to send it back for review.'
+          : 'Your taxi profile is waiting for admin approval.',
+      );
+    }
     return prisma.taxiDriver.update({
       where: { id: existing.id },
       data: { status: status as TaxiDriverStatus },
@@ -202,17 +222,10 @@ export class TaxiDriversService {
     });
   }
 
-  async approveForUser(userId: string) {
-    await prisma.taxiDriver.updateMany({
-      where: { userId },
-      data: { status: TaxiDriverStatus.active },
-    });
-  }
-
   async list(city?: string) {
     return prisma.taxiDriver.findMany({
       where: {
-        status: { in: [TaxiDriverStatus.active, TaxiDriverStatus.booked] },
+        status: { in: PUBLIC_TAXI_STATUSES },
         ...(city?.trim() ? { city: { contains: city.trim(), mode: 'insensitive' as const } } : {}),
       },
       orderBy: { createdAt: 'asc' },
@@ -225,7 +238,7 @@ export class TaxiDriversService {
       where: { id },
       select: taxiSelect,
     });
-    if (!taxi || (taxi.status !== TaxiDriverStatus.active && taxi.status !== TaxiDriverStatus.booked)) {
+    if (!taxi || !isPublicTaxiStatus(taxi.status)) {
       throw new NotFoundException('Taxi driver not found.');
     }
 

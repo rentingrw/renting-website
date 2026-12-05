@@ -57,7 +57,7 @@ export default function TaxiDriversPage({ params }: TaxiDriversPageProps) {
   const [location, setLocation] = useState(searchParams.get('location') ?? '');
   const [seatsMin, setSeatsMin] = useState(SEATS_FLOOR);
   const [vehicleType, setVehicleType] = useState('');
-  const [availableOnly, setAvailableOnly] = useState(false);
+  const [availableOnly, setAvailableOnly] = useState(searchParams.get('available') === '1');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [drivers, setDrivers] = useState<TaxiDriver[]>([]);
   const [loading, setLoading] = useState(true);
@@ -101,6 +101,7 @@ export default function TaxiDriversPage({ params }: TaxiDriversPageProps) {
 
   useEffect(() => {
     setLocation(searchParams.get('location') ?? '');
+    setAvailableOnly(searchParams.get('available') === '1');
   }, [searchParams]);
 
   useEffect(() => {

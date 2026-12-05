@@ -285,6 +285,8 @@ model DriverProfile {
   licenseDocumentUrl   String?          @map("license_document_url")
   status               DriverProfileStatus @default(draft)
   marketplaceVisibility MarketplaceVisibility @default(active) @map("marketplace_visibility")
+  /** Driver or admin hold. Stays booked after trips end until someone marks it available. */
+  manualOccupancyHold Boolean                          @default(false) @map("manual_occupancy_hold")
   rejectionReason      String?          @map("rejection_reason")
   submittedAt          DateTime?        @map("submitted_at")
   reviewedAt           DateTime?        @map("reviewed_at")
@@ -330,6 +332,8 @@ model CarListing {
   photos         String[]
   features       String[]
   status         ListingStatus                          @default(draft)
+  /** Owner or admin hold. Stays booked after trips end until someone marks it available. */
+  manualOccupancyHold Boolean                          @default(false) @map("manual_occupancy_hold")
   createdAt      DateTime                               @default(now()) @map("created_at")
   updatedAt      DateTime                               @updatedAt @map("updated_at")
   owner          User                                   @relation("OwnerListings", fields: [ownerId], references: [id], onDelete: Cascade)
@@ -599,7 +603,7 @@ model TaxiDriver {
   photos          String[]         @default([])
   photoUrl        String?          @map("photo_url")
   profilePhotoUrl String?          @map("profile_photo_url")
-  status          TaxiDriverStatus @default(active)
+  status          TaxiDriverStatus @default(pending)
   createdAt       DateTime         @default(now()) @map("created_at")
   updatedAt       DateTime         @updatedAt @map("updated_at")
   user            User?            @relation(fields: [userId], references: [id], onDelete: SetNull)

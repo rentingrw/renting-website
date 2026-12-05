@@ -961,6 +961,24 @@ export async function setAdminTaxiStatus(token: string, taxiId: string, status: 
   );
 }
 
+export async function approveAdminTaxi(token: string, taxiId: string) {
+  return authRequest<AdminTaxiItem>(
+    token,
+    `/admin/taxis/${taxiId}/approve`,
+    { method: 'POST' },
+    'Failed to approve taxi driver.',
+  );
+}
+
+export async function deleteAdminTaxi(token: string, taxiId: string) {
+  await authRequest<void>(
+    token,
+    `/admin/taxis/${taxiId}`,
+    { method: 'DELETE' },
+    'Failed to delete taxi driver.',
+  );
+}
+
 export async function setAdminDriverMarketplaceStatus(
   token: string,
   driverProfileId: string,

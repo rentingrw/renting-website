@@ -21,7 +21,7 @@ import {
   normalizeBookingPhone,
   formatContactLine,
 } from './booking-desk.util';
-import { billableRentalDays, rentalTotalRwf, syncCarBookedStatus } from './booking-occupancy.util';
+import { billableRentalDays, refreshCarOccupancyFromBookings, rentalTotalRwf, syncCarBookedStatus } from './booking-occupancy.util';
 import {
   bookingSubmittedEmailHtml,
   bookingConfirmedEmailHtml,
@@ -55,7 +55,11 @@ export class BookingsService {
   @Cron(CronExpression.EVERY_5_MINUTES)
   async runBookingLifecycleCron() {
     try {
-      await Promise.all([this.autoCancelStalePendingBookings(), this.autoCompleteExpiredActiveBookings()]);
+      await Promise.all([
+        this.autoCancelStalePendingBookings(),
+        this.autoCompleteExpiredActiveBookings(),
+        refreshCarOccupancyFromBookings(),
+      ]);
     } catch (error) {
       if (error instanceof PrismaClientKnownRequestError && error.code === 'P2021') {
         return;

@@ -26,7 +26,14 @@
     "auth": {
       "signIn": "Sign in",
       "createAccount": "Join",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "phoneTitle": "Add your phone number",
+      "phoneBody": "In Rwanda, a phone call or WhatsApp is the easiest way for us to reach you. Add a number before you continue.",
+      "phoneLabel": "Phone number",
+      "phonePlaceholder": "0788 000 000",
+      "phoneSave": "Save number",
+      "phoneSaving": "Saving…",
+      "phoneInvalid": "Enter a phone number we can call, like 0788 000 000."
     },
     "footer": {
       "tagline": "Cars, drivers and taxis across Rwanda — search by city and book in minutes.",
@@ -244,6 +251,7 @@
         "submitFailed": "Could not send. Please try again.",
         "success": "Thank you. We received your complaint and will contact you if we need more information."
       },
+      "sentenceHint": "The highlighted words are buttons. Tap one to change it.",
       "sentenceLead": "I need",
       "sentenceKindAll": "a ride",
       "sentenceKindCar": "a car",
@@ -278,15 +286,19 @@
       "countDrivers": "{count, plural, one {# driver} other {# drivers}}",
       "countTaxis": "{count, plural, one {# taxi} other {# taxis}}",
       "plansTitle": "Start from a plan",
-      "plansSubtitle": "Tap a stop.",
+      "plansSubtitle": "A car, or someone to drive.",
+      "plansGroup": {
+        "car": "A car",
+        "ride": "Someone driving"
+      },
       "plans": {
         "airport": {
           "title": "Airport pickup",
-          "hint": "To and from KGL"
+          "hint": "Kigali airport"
         },
         "upcountry": {
           "title": "Upcountry trip",
-          "hint": "SUVs for the hills"
+          "hint": "SUV listings"
         },
         "group": {
           "title": "Family or group",
@@ -294,17 +306,20 @@
         },
         "automatic": {
           "title": "Automatic only",
-          "hint": "Easy city driving"
+          "hint": "Automatic cars"
         },
         "driver": {
           "title": "Driver for the day",
-          "hint": "Sit back, they drive"
+          "hint": "Booked by the day"
         },
         "taxi": {
           "title": "Taxi right now",
-          "hint": "Call a driver directly"
+          "hint": "Drivers who are free"
         }
       },
+      "planHelpTitle": "Want help to plan a trip?",
+      "planHelpWhatsapp": "WhatsApp us",
+      "planHelpMessage": "Hi renting.rw, I want help planning a trip.",
       "boardTitle": "Everything on the road",
       "boardSubtitle": "Cars, drivers and taxis in one place. Filter it, group it your way.",
       "boardMapView": "Map view",
@@ -525,7 +540,11 @@
         "noCars": "You have not listed any cars yet.",
         "noDriver": "Complete driver onboarding to appear in search.",
         "noDriverShort": "Not set up",
-        "noTaxi": "Register as a taxi driver to go live in search.",
+        "noTaxi": "Register as a taxi driver. An admin approves you before you appear in search.",
+        "taxiAwaitingApproval": "Awaiting admin approval",
+        "taxiAwaitingApprovalHint": "Your taxi profile stays hidden until an admin approves it.",
+        "taxiRejected": "Not approved",
+        "taxiRejectedHint": "Update your taxi profile to send it back for review.",
         "noTaxiShort": "Not set up",
         "addCar": "Add car listing",
         "carsLimitHint": "You can add multiple cars under this account.",

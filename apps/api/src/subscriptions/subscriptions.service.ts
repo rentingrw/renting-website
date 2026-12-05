@@ -526,7 +526,7 @@ export class SubscriptionsService {
       }
       if (subscription.kind === SubscriptionKind.taxi) {
         await tx.taxiDriver.updateMany({
-          where: { userId: subscription.userId },
+          where: { userId: subscription.userId, status: TaxiDriverStatus.inactive },
           data: { status: TaxiDriverStatus.active },
         });
       }
@@ -908,7 +908,7 @@ export class SubscriptionsService {
         }
         if (params.kind === SubscriptionKind.taxi) {
           await tx.taxiDriver.updateMany({
-            where: { userId: params.user.id },
+            where: { userId: params.user.id, status: TaxiDriverStatus.inactive },
             data: { status: TaxiDriverStatus.active },
           });
         }

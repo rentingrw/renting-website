@@ -394,10 +394,19 @@ export function DashboardOverview({
               </p>
               <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                 <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${statusBadgeClass(taxiProfile.status)}`}>
-                  {formatStatusLabel(taxiProfile.status)}
+                  {taxiProfile.status === 'pending'
+                    ? t('taxiAwaitingApproval')
+                    : taxiProfile.status === 'rejected'
+                      ? t('taxiRejected')
+                      : formatStatusLabel(taxiProfile.status)}
                 </span>
                 <span className="text-muted-foreground">{taxiProfile.seats} seats</span>
               </p>
+              {taxiProfile.status === 'pending' || taxiProfile.status === 'rejected' ? (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {taxiProfile.status === 'rejected' ? t('taxiRejectedHint') : t('taxiAwaitingApprovalHint')}
+                </p>
+              ) : null}
               {onTaxiVisibilityChange && marketplaceVisibilityFromTaxiStatus(taxiProfile.status) ? (
                 <div className="mt-4">
                   <MarketplaceVisibilityControl

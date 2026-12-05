@@ -33,7 +33,7 @@ import {
   normalizeBookingPhone,
   formatContactLine,
 } from '../bookings/booking-desk.util';
-import { billableRentalDays, rentalTotalRwf, syncDriverBookedStatus } from '../bookings/booking-occupancy.util';
+import { billableRentalDays, refreshDriverOccupancyFromBookings, rentalTotalRwf, syncDriverBookedStatus } from '../bookings/booking-occupancy.util';
 
 const BLOCKING_DRIVER_BOOKING_STATUSES = new Set<BookingStatus>([
   BookingStatus.confirmed,
@@ -52,7 +52,11 @@ export class DriverBookingsService {
   @Cron(CronExpression.EVERY_5_MINUTES)
   async runDriverBookingLifecycleCron() {
     try {
-      await Promise.all([this.autoCancelStalePendingBookings(), this.autoCompleteExpiredActiveBookings()]);
+      await Promise.all([
+        this.autoCancelStalePendingBookings(),
+        this.autoCompleteExpiredActiveBookings(),
+        refreshDriverOccupancyFromBookings(),
+      ]);
     } catch (error) {
       if (error instanceof PrismaClientKnownRequestError && error.code === 'P2021') {
         return;

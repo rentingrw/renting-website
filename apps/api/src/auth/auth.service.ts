@@ -68,6 +68,17 @@ export class AuthService {
     });
 
     this.notificationsService.queueWelcomeEmail(user.id);
+    this.notificationsService.queueAdminContactAlert({
+      subject: 'New account on renting.rw',
+      intro: user.phone
+        ? 'Someone created an account. Call or WhatsApp them if you need more information.'
+        : 'Someone created an account. They have not added a phone number yet, and will be asked for one.',
+      rows: [
+        { label: 'Name', value: user.fullName },
+        { label: 'Phone', value: user.phone },
+        { label: 'Email', value: user.email },
+      ],
+    });
 
     return user;
   }

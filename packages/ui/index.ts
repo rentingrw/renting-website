@@ -5,6 +5,7 @@ export * from './src/components/card';
 export * from './src/components/dialog';
 export * from './src/components/dropdown-menu';
 export * from './src/components/input';
+export * from './src/components/job-description';
 export * from './src/components/select';
 export * from './src/components/separator';
 export * from './src/components/skeleton';

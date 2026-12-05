@@ -4,12 +4,23 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import express from 'express';
 
 import { AppModule } from './app.module';
+import { prisma } from './database/prisma';
 import { PrismaExceptionFilter } from './common/prisma-exception.filter';
 import { buildCorsOptions } from './cors';
 import { ImageUploadService } from './uploads/image-upload.service';
 import { RedisIoAdapter } from './realtime/redis-io.adapter';
 
+async function ensureOccupancyColumns() {
+  await prisma.$executeRawUnsafe(
+    `ALTER TABLE car_listings ADD COLUMN IF NOT EXISTS manual_occupancy_hold BOOLEAN NOT NULL DEFAULT false`,
+  );
+  await prisma.$executeRawUnsafe(
+    `ALTER TABLE driver_profiles ADD COLUMN IF NOT EXISTS manual_occupancy_hold BOOLEAN NOT NULL DEFAULT false`,
+  );
+}
+
 async function bootstrap() {
+  await ensureOccupancyColumns();
   const app = await NestFactory.create(AppModule);
 
   const redisIoAdapter = new RedisIoAdapter(app);

@@ -3,7 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { prisma } from '../database/prisma';
 import type { RealtimeEventName } from '../realtime/realtime.events';
 import { RealtimeEventsService } from '../realtime/realtime-events.service';
-import { welcomeEmailHtml } from './email-templates';
+import { adminContactAlertEmailHtml, welcomeEmailHtml } from './email-templates';
 import { parseAdminWhatsAppRecipients } from './whatsapp.util';
 
 @Injectable()
@@ -90,6 +90,25 @@ export class NotificationsService {
     if (whatsappBody.trim()) {
       this.queueWhatsAppAdminAlert(whatsappBody.trim());
     }
+  }
+
+  queueAdminContactAlert(input: {
+    subject: string;
+    intro: string;
+    rows: Array<{ label: string; value?: string | null }>;
+  }) {
+    const rows = input.rows.flatMap((row) => {
+      const value = row.value?.trim();
+      return value ? [{ label: row.label, value }] : [];
+    });
+    const text = [input.intro, ...rows.map((row) => `${row.label}: ${row.value}`)].join('\n');
+    this.queueAdminDeskAlert(input.subject, text, adminContactAlertEmailHtml({
+      title: input.subject,
+      intro: input.intro,
+      rows,
+    }), {
+      smsText: text,
+    });
   }
 
   queueWhatsAppAdminAlert(body: string) {

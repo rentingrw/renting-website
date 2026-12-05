@@ -1,6 +1,9 @@
 'use client';
 
+import { JobDescription } from '@rentingi/ui';
 import { useCallback, useEffect, useState } from 'react';
+
+import { JobDescriptionField } from '@/components/admin/job-description-field';
 
 import {
   createAdminJob,
@@ -316,20 +319,10 @@ export default function AdminJobsPage() {
                   />
                 </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                  Description
-                </label>
-                <textarea
-                  rows={4}
-                  className={`${adminInput} resize-y`}
-                  value={form.description}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, description: event.target.value }))
-                  }
-                  placeholder="What the person will do, and what you are looking for."
-                />
-              </div>
+              <JobDescriptionField
+                value={form.description}
+                onChange={(description) => setForm((prev) => ({ ...prev, description }))}
+              />
               <div>
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">
                   External apply link (optional)
@@ -429,9 +422,10 @@ export default function AdminJobsPage() {
                           ? ` · Apply by ${formatWhen(item.applicationDeadline)}`
                           : ' · No deadline'}
                       </p>
-                      <p className="mt-2 line-clamp-2 text-sm font-medium text-muted-foreground">
-                        {item.description}
-                      </p>
+                      <JobDescription
+                        text={item.description}
+                        className="mt-2 line-clamp-3 text-sm font-medium text-muted-foreground"
+                      />
                       {item.externalApplyUrl ? (
                         <a
                           href={item.externalApplyUrl}

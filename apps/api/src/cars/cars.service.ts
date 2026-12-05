@@ -11,6 +11,7 @@ import { prisma } from '../database/prisma';
 import { coordsForRwandaCity } from '../search/rwanda-city-coords';
 import type { AuthenticatedUser } from '../auth/types/authenticated-request.interface';
 import { listingIsBookedNow, hosterHasInstantBooking } from '../bookings/booking-desk.util';
+import { syncCarBookedStatus } from '../bookings/booking-occupancy.util';
 import { resolveListingCity } from '../common/listing-city.util';
 import { assertAndRecordProviderAgreement } from '../common/provider-agreement.util';
 import type { CreateCarDto } from './dto/create-car.dto';
@@ -264,11 +265,23 @@ export class CarsService {
 
     const updated = await prisma.carListing.update({
       where: { id: listing.id },
-      data: { status: this.toPrismaMarketplaceStatus(target) },
+      data: {
+        status: this.toPrismaMarketplaceStatus(target),
+        manualOccupancyHold: target === 'booked',
+      },
       include: {
         owner: { select: listingOwnerSelect },
       },
     });
+
+    if (target === 'active') {
+      await syncCarBookedStatus(listing.id);
+      const refreshed = await prisma.carListing.findUnique({
+        where: { id: listing.id },
+        include: { owner: { select: listingOwnerSelect } },
+      });
+      if (refreshed) return this.mapListing(refreshed, true);
+    }
 
     return this.mapListing(updated, true);
   }

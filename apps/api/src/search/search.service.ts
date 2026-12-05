@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ListingStatus, Prisma, TaxiDriverStatus } from '@prisma/client';
 
+import { PUBLIC_TAXI_STATUSES } from '../taxi-drivers/taxi-visibility';
+
 import type { AuthenticatedUser } from '../auth/types/authenticated-request.interface';
 import { prisma } from '../database/prisma';
 import { SearchSort, SearchType, type SearchQueryDto } from './dto/search-query.dto';
@@ -609,7 +611,7 @@ export class SearchService {
 
     const rows = await prisma.taxiDriver.findMany({
       where: {
-        status: { in: [TaxiDriverStatus.active, TaxiDriverStatus.booked] },
+        status: { in: PUBLIC_TAXI_STATUSES },
       },
       orderBy: { createdAt: 'desc' },
       select: {

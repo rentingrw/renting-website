@@ -30,7 +30,6 @@ import {
   filterBoardItems,
   type BoardKind,
 } from '@/lib/home-board';
-import { stockImages } from '@/lib/stock-images';
 import { ArrowRight, ArrowUpRight, Briefcase, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -226,9 +225,7 @@ export default function HomePage({ params }: HomePageProps) {
   }
 
   const deckDrivers = drivers.slice(0, 3);
-  const fallbackDeck: DeckCard[] = [
-    { id: 'stock-hero', photo: stockImages.heroCar, title: t('nav.cars'), subtitle: null, price: null, href: `/${locale}/cars` },
-  ];
+  const showHeroDeck = listingsLoading || deck.length > 0;
 
   return (
     <main className="min-h-screen overflow-x-clip bg-background text-foreground">
@@ -242,7 +239,11 @@ export default function HomePage({ params }: HomePageProps) {
           <div className="absolute -left-40 bottom-0 h-[24rem] w-[24rem] rounded-full bg-hill/15 blur-3xl" />
         </div>
 
-        <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 pb-6 pt-8 sm:px-6 sm:pt-12 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-16 lg:pb-8 lg:pt-14">
+        <div
+          className={`mx-auto grid w-full max-w-7xl gap-10 px-4 pb-6 pt-8 sm:px-6 sm:pt-12 lg:pb-8 lg:pt-14 ${
+            showHeroDeck ? 'lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-16' : ''
+          }`}
+        >
           <div className="relative z-20 min-w-0">
             <span className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-card px-3 py-1 text-xs font-bold text-ink shadow-soft-sm">
               <span className="relative flex h-2 w-2">
@@ -277,6 +278,7 @@ export default function HomePage({ params }: HomePageProps) {
             </div>
           </div>
 
+          {showHeroDeck ? (
           <div className="relative z-10 mx-auto w-full max-w-md lg:max-w-none">
             {listingsLoading ? (
               <div className="relative aspect-[4/3] w-[88%] overflow-hidden rounded-[1.75rem] border-[5px] border-white bg-muted shadow-card [transform:rotate(-2deg)]">
@@ -284,7 +286,7 @@ export default function HomePage({ params }: HomePageProps) {
               </div>
             ) : (
               <PhotoDeck
-                cards={deck.length > 0 ? deck : fallbackDeck}
+                cards={deck}
                 perDayLabel={t('listing.perDay')}
                 previousLabel={t('listing.previousPhoto')}
                 nextLabel={t('listing.nextPhoto')}
@@ -319,6 +321,7 @@ export default function HomePage({ params }: HomePageProps) {
               </Link>
             ) : null}
           </div>
+          ) : null}
         </div>
       </section>
 

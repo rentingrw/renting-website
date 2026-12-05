@@ -26,7 +26,14 @@
     "auth": {
       "signIn": "Connexion",
       "createAccount": "S'inscrire",
-      "signOut": "Se deconnecter"
+      "signOut": "Se deconnecter",
+      "phoneTitle": "Ajoutez votre numero de telephone",
+      "phoneBody": "Au Rwanda, un appel ou WhatsApp est le moyen le plus simple de vous joindre. Ajoutez un numero avant de continuer.",
+      "phoneLabel": "Numero de telephone",
+      "phonePlaceholder": "0788 000 000",
+      "phoneSave": "Enregistrer",
+      "phoneSaving": "Enregistrement…",
+      "phoneInvalid": "Entrez un numero joignable, par exemple 0788 000 000."
     },
     "footer": {
       "tagline": "Voitures, chauffeurs et taxis au Rwanda — recherchez par ville et reservez en quelques minutes.",
@@ -244,6 +251,7 @@
         "submitFailed": "Envoi impossible. Reessayez.",
         "success": "Merci. Nous avons bien recu votre message."
       },
+      "sentenceHint": "Les mots surlignés sont des boutons. Touchez-en un pour le changer.",
       "sentenceLead": "Je cherche",
       "sentenceKindAll": "un trajet",
       "sentenceKindCar": "une voiture",
@@ -278,15 +286,19 @@
       "countDrivers": "{count, plural, one {# chauffeur} other {# chauffeurs}}",
       "countTaxis": "{count, plural, one {# taxi} other {# taxis}}",
       "plansTitle": "Partez d'un besoin",
-      "plansSubtitle": "Choisissez un arrêt.",
+      "plansSubtitle": "Une voiture, ou quelqu'un qui conduit.",
+      "plansGroup": {
+        "car": "Une voiture",
+        "ride": "Quelqu'un conduit"
+      },
       "plans": {
         "airport": {
           "title": "Navette aéroport",
-          "hint": "Vers et depuis KGL"
+          "hint": "Aéroport de Kigali"
         },
         "upcountry": {
           "title": "Voyage à l'intérieur",
-          "hint": "SUV pour les collines"
+          "hint": "Annonces SUV"
         },
         "group": {
           "title": "Famille ou groupe",
@@ -294,17 +306,20 @@
         },
         "automatic": {
           "title": "Boîte automatique",
-          "hint": "Conduite facile en ville"
+          "hint": "Voitures automatiques"
         },
         "driver": {
           "title": "Chauffeur à la journée",
-          "hint": "Détendez-vous, il conduit"
+          "hint": "Réservé à la journée"
         },
         "taxi": {
           "title": "Taxi tout de suite",
-          "hint": "Appelez directement"
+          "hint": "Chauffeurs libres"
         }
       },
+      "planHelpTitle": "Besoin d'aide pour planifier un voyage ?",
+      "planHelpWhatsapp": "Écrivez-nous sur WhatsApp",
+      "planHelpMessage": "Bonjour renting.rw, j'ai besoin d'aide pour planifier un voyage.",
       "boardTitle": "Tout ce qui roule",
       "boardSubtitle": "Voitures, chauffeurs et taxis au même endroit. Filtrez et regroupez à votre façon.",
       "boardMapView": "Vue carte",
@@ -523,7 +538,11 @@
         "noCars": "Vous n'avez pas encore d'annonces voiture.",
         "noDriver": "Terminez l'onboarding chauffeur pour apparaitre dans la recherche.",
         "noDriverShort": "Non configure",
-        "noTaxi": "Inscrivez-vous comme taxi pour etre visible.",
+        "noTaxi": "Inscrivez-vous comme taxi. Un admin doit vous approuver avant que vous soyez visible.",
+        "taxiAwaitingApproval": "En attente de validation admin",
+        "taxiAwaitingApprovalHint": "Votre profil taxi reste masque tant qu'un admin ne l'a pas approuve.",
+        "taxiRejected": "Non approuve",
+        "taxiRejectedHint": "Modifiez votre profil taxi pour le renvoyer en revue.",
         "noTaxiShort": "Non configure",
         "addCar": "Ajouter une voiture",
         "carsLimitHint": "Plusieurs voitures possibles sur ce compte.",

@@ -10,6 +10,7 @@ import '../web.css';
 
 import { AppQueryClientProvider } from '@/lib/query-client';
 import { routing } from '@/i18n/routing';
+import { PhonePrompt } from '@/components/web/phone-prompt';
 import { UserSync } from '@/components/web/user-sync';
 
 export const metadata: Metadata = {
@@ -64,6 +65,7 @@ export default async function LocaleLayout({
           <NextIntlClientProvider messages={messages}>
             <AppQueryClientProvider>
               <UserSync />
+              <PhonePrompt />
               {children}
             </AppQueryClientProvider>
           </NextIntlClientProvider>

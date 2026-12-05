@@ -4,9 +4,6 @@
  */
 
 export const stockImages = {
-  /** Hero: premium car / car rental */
-  heroCar:
-    'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1200&auto=format&fit=crop',
   /** Car interior for driver booking cards */
   carInterior:
     'https://images.unsplash.com/photo-1502877338535-766e1452684a?w=800&auto=format&fit=crop',

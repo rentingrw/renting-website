@@ -27,7 +27,7 @@ export async function syncCarBookedStatus(listingId: string) {
   });
   const listing = await prisma.carListing.findUnique({
     where: { id: listingId },
-    select: { status: true },
+    select: { status: true, manualOccupancyHold: true },
   });
   if (!listing) return;
   if (open > 0 && (listing.status === ListingStatus.active || listing.status === ListingStatus.booked)) {
@@ -39,11 +39,36 @@ export async function syncCarBookedStatus(listingId: string) {
     }
     return;
   }
-  if (open === 0 && listing.status === ListingStatus.booked) {
+  if (open === 0 && listing.status === ListingStatus.booked && !listing.manualOccupancyHold) {
     await prisma.carListing.update({
       where: { id: listingId },
       data: { status: ListingStatus.active },
     });
+  }
+}
+
+/** Recompute booked/active from each listing's open trip window (end date still in the future). */
+export async function refreshCarOccupancyFromBookings() {
+  const now = new Date();
+  const listings = await prisma.carListing.findMany({
+    where: {
+      status: { in: [ListingStatus.active, ListingStatus.booked] },
+      OR: [
+        { status: ListingStatus.booked },
+        {
+          bookings: {
+            some: {
+              status: { in: BLOCKING_BOOKING_STATUSES },
+              endDate: { gt: now },
+            },
+          },
+        },
+      ],
+    },
+    select: { id: true },
+  });
+  for (const listing of listings) {
+    await syncCarBookedStatus(listing.id);
   }
 }
 
@@ -57,7 +82,7 @@ export async function syncDriverBookedStatus(driverUserId: string) {
   });
   const profile = await prisma.driverProfile.findUnique({
     where: { userId: driverUserId },
-    select: { marketplaceVisibility: true },
+    select: { marketplaceVisibility: true, manualOccupancyHold: true },
   });
   if (!profile) return;
   if (open > 0 && profile.marketplaceVisibility !== MarketplaceVisibility.inactive) {
@@ -69,10 +94,40 @@ export async function syncDriverBookedStatus(driverUserId: string) {
     }
     return;
   }
-  if (open === 0 && profile.marketplaceVisibility === MarketplaceVisibility.booked) {
+  if (
+    open === 0 &&
+    profile.marketplaceVisibility === MarketplaceVisibility.booked &&
+    !profile.manualOccupancyHold
+  ) {
     await prisma.driverProfile.update({
       where: { userId: driverUserId },
       data: { marketplaceVisibility: MarketplaceVisibility.active },
     });
+  }
+}
+
+export async function refreshDriverOccupancyFromBookings() {
+  const now = new Date();
+  const profiles = await prisma.driverProfile.findMany({
+    where: {
+      marketplaceVisibility: { in: [MarketplaceVisibility.active, MarketplaceVisibility.booked] },
+      OR: [
+        { marketplaceVisibility: MarketplaceVisibility.booked },
+        {
+          user: {
+            driverBookingsAsDriver: {
+              some: {
+                status: { in: BLOCKING_BOOKING_STATUSES },
+                endAt: { gt: now },
+              },
+            },
+          },
+        },
+      ],
+    },
+    select: { userId: true },
+  });
+  for (const profile of profiles) {
+    await syncDriverBookedStatus(profile.userId);
   }
 }

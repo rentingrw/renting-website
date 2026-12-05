@@ -183,6 +183,7 @@ export function SentenceSearch({
           </Token>
           <span className="text-sun">.</span>
         </h1>
+        <p className="mt-3 text-sm font-semibold text-muted-foreground">{t('home.sentenceHint')}</p>
 
         {open ? (
           <div

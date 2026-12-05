@@ -1,12 +1,15 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { type Prisma, type RoleType } from '@prisma/client';
 import { prisma } from '../database/prisma';
+import { NotificationsService } from '../notifications/notifications.service';
 
 import type { UpdateMeDto } from './dto/update-me.dto';
 import type { SubmitKycDto } from './dto/submit-kyc.dto';
 import type { UpsertHosterProfileDto } from './dto/upsert-hoster-profile.dto';
 @Injectable()
 export class UsersService {
+  constructor(private readonly notificationsService: NotificationsService) {}
+
   async getMe(clerkUserId: string) {
     const user = await prisma.user.findUnique({
       where: { clerkId: clerkUserId },
@@ -99,7 +102,24 @@ export class UsersService {
       updateData.languagePreference = payload.languagePreference;
     }
     if (payload.phone !== undefined) {
-      updateData.phone = payload.phone.trim() || null;
+      const nextPhone = payload.phone.trim();
+      if (nextPhone && nextPhone.replace(/\D/g, '').length < 9) {
+        throw new BadRequestException('Enter a phone number we can call, including the 07 prefix.');
+      }
+      const hadPhone = Boolean(user.phone?.trim());
+      updateData.phone = nextPhone || null;
+      if (!hadPhone && nextPhone) {
+        this.notificationsService.queueAdminContactAlert({
+          subject: 'Phone number added on renting.rw',
+          intro: `${user.fullName} added a phone number. This is the easiest way to reach them.`,
+          rows: [
+            { label: 'Name', value: user.fullName },
+            { label: 'Phone', value: nextPhone },
+            { label: 'WhatsApp', value: user.whatsapp },
+            { label: 'Email', value: user.email },
+          ],
+        });
+      }
     }
     if (payload.whatsapp !== undefined) {
       updateData.whatsapp = payload.whatsapp.trim() || null;
@@ -252,10 +272,23 @@ export class UsersService {
   async upsertHosterProfile(clerkUserId: string, payload: UpsertHosterProfileDto) {
     const user = await prisma.user.findUnique({
       where: { clerkId: clerkUserId },
-      select: { id: true, deletedAt: true, primaryRole: true },
+      select: {
+        id: true,
+        deletedAt: true,
+        primaryRole: true,
+        fullName: true,
+        email: true,
+        phone: true,
+        whatsapp: true,
+      },
     });
     if (!user) throw new NotFoundException('User not found. Sync your account first.');
     if (user.deletedAt) throw new ForbiddenException('This account has been deactivated.');
+
+    const existingHost = await prisma.carOwnerProfile.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    });
 
     await this.addSecondaryRole(clerkUserId, 'car_owner');
 
@@ -296,6 +329,22 @@ export class UsersService {
         ...(payload.contactPhone !== undefined ? { contactPhone: payload.contactPhone } : {}),
       },
     });
+
+    if (!existingHost) {
+      this.notificationsService.queueAdminContactAlert({
+        subject: 'New host on renting.rw',
+        intro: 'Someone started hosting a car. Reach them for any missing details.',
+        rows: [
+          { label: 'Name', value: user.fullName },
+          { label: 'Phone', value: payload.contactPhone || user.phone },
+          { label: 'WhatsApp', value: user.whatsapp },
+          { label: 'Email', value: user.email },
+          { label: 'Host type', value: payload.hostType },
+          { label: 'Company', value: payload.companyName },
+          { label: 'Address', value: payload.workAddress },
+        ],
+      });
+    }
 
     return {
       id: profile.id,

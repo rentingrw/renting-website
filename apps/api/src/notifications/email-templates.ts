@@ -78,6 +78,14 @@ function muted(text: string): string {
   return `<p style="margin:0;font-size:13px;color:${MUTED};line-height:1.5;">${text}</p>`;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function infoBox(label: string, value: string): string {
   return `
   <tr>
@@ -406,6 +414,28 @@ export function taxiDriverAdminAlertEmailHtml(
     ${button('Review in Admin', `${process.env.NEXT_PUBLIC_ADMIN_URL ?? 'http://localhost:3002'}`)}
   `;
   return layout('New Taxi Driver Registration — renting.rw', body);
+}
+
+export function adminContactAlertEmailHtml(input: {
+  title: string;
+  intro: string;
+  rows: Array<{ label: string; value: string }>;
+}): string {
+  const rows = input.rows
+    .filter((row) => row.value.trim())
+    .map((row) => infoBox(escapeHtml(row.label), escapeHtml(row.value)))
+    .join('');
+  const body = `
+    ${heading(escapeHtml(input.title))}
+    ${paragraph(escapeHtml(input.intro))}
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
+      <tbody>
+        ${rows}
+      </tbody>
+    </table>
+    ${button('Open admin', `${process.env.NEXT_PUBLIC_ADMIN_URL ?? 'http://localhost:3002'}`)}
+  `;
+  return layout(input.title, body);
 }
 
 export function disputeDismissedEmailHtml(fullName: string): string {

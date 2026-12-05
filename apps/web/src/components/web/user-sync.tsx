@@ -26,6 +26,7 @@ export function UserSync() {
 
         await syncUser(token, {
           email: user!.primaryEmailAddress?.emailAddress ?? '',
+          phone: user!.primaryPhoneNumber?.phoneNumber,
           fullName: user!.fullName ?? user!.firstName ?? 'User',
           primaryRole: 'renter',
           profilePhotoUrl: user!.imageUrl ?? undefined,

@@ -34,6 +34,7 @@ export default function TaxiOnboardPage({ params }: { params: Promise<{ locale: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [savedStatus, setSavedStatus] = useState<string | null>(null);
   const [hasProfile, setHasProfile] = useState(false);
 
   const [fullName, setFullName] = useState('');
@@ -149,11 +150,11 @@ export default function TaxiOnboardPage({ params }: { params: Promise<{ locale: 
   async function saveProfile(includeAgreement = false) {
     const token = await getToken();
     if (!token) throw new Error('Please sign in.');
-    if (hasProfile) await updateTaxiDriverMe(token, payload(includeAgreement));
-    else {
-      await registerTaxiDriver(token, payload(true));
-      setHasProfile(true);
-    }
+    const saved = hasProfile
+      ? await updateTaxiDriverMe(token, payload(includeAgreement))
+      : await registerTaxiDriver(token, payload(true));
+    setHasProfile(true);
+    setSavedStatus(saved.status);
   }
 
   function validateStep(): string | null {
@@ -223,17 +224,31 @@ export default function TaxiOnboardPage({ params }: { params: Promise<{ locale: 
   }
 
   if (done) {
+    const awaitingReview = savedStatus === 'pending' || savedStatus === 'rejected' || savedStatus == null;
     return (
       <OnboardWizardShell
         locale={locale}
-        title="You are live as a taxi driver"
-        subtitle="Customers can find you in taxi search and use your chosen contact options."
+        title={awaitingReview ? 'Waiting for admin approval' : 'You are live as a taxi driver'}
+        subtitle={
+          awaitingReview
+            ? 'An admin reviews every taxi driver before the profile appears in search.'
+            : 'Customers can find you in taxi search and use your chosen contact options.'
+        }
         steps={STEPS}
         step={STEPS.length - 1}
         hideNext
       >
         <p className="text-center text-sm text-muted-foreground">
-          You are <strong>active</strong> in taxi search. Set inactive or booked anytime from your dashboard.
+          {awaitingReview ? (
+            <>
+              Your registration is <strong>pending</strong>. You will show up in taxi search only after an admin
+              approves you.
+            </>
+          ) : (
+            <>
+              You are <strong>active</strong> in taxi search. Set inactive or booked anytime from your dashboard.
+            </>
+          )}
         </p>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <Link

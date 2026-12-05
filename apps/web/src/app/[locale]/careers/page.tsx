@@ -1,5 +1,7 @@
 'use client';
 
+import { JobDescription } from '@rentingi/ui';
+
 import { AppHeader } from '@/components/web/app-header';
 import { SiteFooter } from '@/components/web/site-footer';
 import { isSupportedLocale, routing, type SupportedLocale } from '@/i18n/routing';
@@ -134,7 +136,10 @@ export default function CareersPage({ params }: { params: Promise<{ locale: stri
                     postedAt={job.createdAt}
                     applicationDeadline={job.applicationDeadline}
                   />
-                  <p className="mt-3 whitespace-pre-wrap text-sm font-medium text-muted-foreground">{job.description}</p>
+                  <JobDescription
+                    text={job.description}
+                    className="mt-3 text-sm font-medium text-muted-foreground"
+                  />
                 </div>
                 {job.externalApplyUrl ? (
                   <a

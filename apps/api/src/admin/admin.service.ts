@@ -26,6 +26,7 @@ import { createClerkClient } from '@clerk/backend';
 import { randomUUID } from 'node:crypto';
 
 import { kigaliDayEndExclusive, kigaliDayStart } from '../common/calendar-date';
+import { PUBLIC_TAXI_STATUSES } from '../taxi-drivers/taxi-visibility';
 import { prisma } from '../database/prisma';
 import type { MarketplaceVisibilityStatus } from '../common/dto/marketplace-visibility.dto';
 import { resolveListingCity } from '../common/listing-city.util';
@@ -1056,7 +1057,7 @@ export class AdminService {
     const startWindow = new Date(now.getFullYear(), now.getMonth() - 5, 1);
     const monthKeys = this.lastSixMonthKeys(now);
     const liveListingStatuses = [ListingStatus.active, ListingStatus.booked];
-    const liveTaxiStatuses = [TaxiDriverStatus.active, TaxiDriverStatus.booked];
+    const liveTaxiStatuses = PUBLIC_TAXI_STATUSES;
     const visibleDriver = {
       status: DriverProfileStatus.approved,
       marketplaceVisibility: { in: [MarketplaceVisibility.active, MarketplaceVisibility.booked] },
@@ -1435,9 +1436,18 @@ export class AdminService {
 
     const updated = await prisma.carListing.update({
       where: { id: listingId },
-      data: { status: prismaStatus },
+      data: { status: prismaStatus, manualOccupancyHold: target === 'booked' },
       include: this.adminListingInclude(),
     });
+
+    if (target === 'active') {
+      await syncCarBookedStatus(listingId);
+      const refreshed = await prisma.carListing.findUnique({
+        where: { id: listingId },
+        include: this.adminListingInclude(),
+      });
+      if (refreshed) return this.mapAdminListing(refreshed);
+    }
 
     return this.mapAdminListing(updated);
   }
@@ -2371,17 +2381,61 @@ export class AdminService {
   async setDriverMarketplaceVisibility(driverProfileId: string, target: MarketplaceVisibilityStatus) {
     const profile = await prisma.driverProfile.findUnique({ where: { id: driverProfileId } });
     if (!profile) throw new NotFoundException('Driver profile not found.');
-    return prisma.driverProfile.update({
+    const updated = await prisma.driverProfile.update({
       where: { id: driverProfileId },
-      data: { marketplaceVisibility: target as MarketplaceVisibility },
+      data: {
+        marketplaceVisibility: target as MarketplaceVisibility,
+        manualOccupancyHold: target === 'booked',
+      },
     });
+    if (target === 'active') {
+      await syncDriverBookedStatus(updated.userId);
+      return prisma.driverProfile.findUniqueOrThrow({ where: { id: driverProfileId } });
+    }
+    return updated;
+  }
+
+  async approveTaxi(taxiId: string) {
+    const taxi = await prisma.taxiDriver.findUnique({
+      where: { id: taxiId },
+      include: { user: { select: { id: true, fullName: true } } },
+    });
+    if (!taxi) throw new NotFoundException('Taxi driver not found.');
+    if (taxi.status !== TaxiDriverStatus.pending && taxi.status !== TaxiDriverStatus.rejected) {
+      throw new BadRequestException('Only pending or rejected taxi drivers can be approved.');
+    }
+
+    const updated = await prisma.taxiDriver.update({
+      where: { id: taxiId },
+      data: { status: TaxiDriverStatus.active },
+    });
+
+    if (taxi.userId) {
+      const name = taxi.user?.fullName || taxi.fullName;
+      this.notificationsService.queueEmailToUsers(
+        [taxi.userId],
+        'Your taxi profile is approved — renting.rw',
+        `Hi ${name}, your taxi driver profile has been approved. Customers can now find you on renting.rw.`,
+        `<p>Hi ${name},</p><p>Your taxi driver profile has been approved. Customers can now find you in taxi search on renting.rw.</p>`,
+      );
+    }
+
+    return updated;
+  }
+
+  async deleteTaxi(taxiId: string) {
+    const taxi = await prisma.taxiDriver.findUnique({ where: { id: taxiId } });
+    if (!taxi) throw new NotFoundException('Taxi driver not found.');
+    await prisma.taxiDriver.delete({ where: { id: taxiId } });
+    return { deleted: true, taxiId };
   }
 
   async setTaxiMarketplaceStatus(taxiId: string, status: TaxiDriverStatus) {
+    const next = status === TaxiDriverStatus.approved ? TaxiDriverStatus.active : status;
     try {
       return await prisma.taxiDriver.update({
         where: { id: taxiId },
-        data: { status },
+        data: { status: next },
       });
     } catch {
       throw new NotFoundException('Taxi driver not found.');

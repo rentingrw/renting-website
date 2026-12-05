@@ -26,7 +26,14 @@
     "auth": {
       "signIn": "Kwinjira",
       "createAccount": "Injira",
-      "signOut": "Sohoka"
+      "signOut": "Sohoka",
+      "phoneTitle": "Shyiramo numero ya telefoni",
+      "phoneBody": "Mu Rwanda, guhamagara cyangwa WhatsApp ni uko twabona uwo twavugana nawe byoroshye. Shyiramo numero mbere yo gukomeza.",
+      "phoneLabel": "Numero ya telefoni",
+      "phonePlaceholder": "0788 000 000",
+      "phoneSave": "Bika numero",
+      "phoneSaving": "Birimo kubikwa…",
+      "phoneInvalid": "Andika numero twakuhamagara, nka 0788 000 000."
     },
     "footer": {
       "tagline": "Imodoka, abashoferi na taxi mu Rwanda — shakisha ku mujyi, ufate booking mu minota.",
@@ -244,6 +251,7 @@
         "submitFailed": "Ntibyashoboye kohereza.",
         "success": "Murakoze. Twakiriye ubutumwa bwawe."
       },
+      "sentenceHint": "Amagambo yashyizweho ibara ni buto. Kanda rimwe kugira ngo urihindure.",
       "sentenceLead": "Ndashaka",
       "sentenceKindAll": "urugendo",
       "sentenceKindCar": "imodoka",
@@ -278,15 +286,19 @@
       "countDrivers": "Abashoferi {count}",
       "countTaxis": "Tagisi {count}",
       "plansTitle": "Tangirira ku cyo ukeneye",
-      "plansSubtitle": "Hitamo aho utangirira.",
+      "plansSubtitle": "Imodoka, cyangwa umuntu ugutwara.",
+      "plansGroup": {
+        "car": "Imodoka",
+        "ride": "Umuntu ugutwara"
+      },
       "plans": {
         "airport": {
           "title": "Ku kibuga cy'indege",
-          "hint": "Kujya no kuva kuri KGL"
+          "hint": "Ikibuga cya Kigali"
         },
         "upcountry": {
           "title": "Urugendo mu ntara",
-          "hint": "SUV zikwiriye imisozi"
+          "hint": "Imodoka za SUV"
         },
         "group": {
           "title": "Umuryango cyangwa itsinda",
@@ -294,17 +306,20 @@
         },
         "automatic": {
           "title": "Otomatike gusa",
-          "hint": "Byoroshye gutwara mu mujyi"
+          "hint": "Imodoka otomatike"
         },
         "driver": {
           "title": "Umushoferi w'umunsi",
-          "hint": "Icara, aragutwara"
+          "hint": "Bafatwa ku munsi"
         },
         "taxi": {
           "title": "Tagisi nonaha",
-          "hint": "Hamagara umushoferi"
+          "hint": "Abashoferi bahari"
         }
       },
+      "planHelpTitle": "Ukeneye ubufasha mu gutegura urugendo?",
+      "planHelpWhatsapp": "Twandikire kuri WhatsApp",
+      "planHelpMessage": "Muraho renting.rw, nkeneye ubufasha mu gutegura urugendo.",
       "boardTitle": "Ibiri mu muhanda byose",
       "boardSubtitle": "Imodoka, abashoferi na tagisi ahantu hamwe. Shungura, ubishyire mu matsinda uko ushaka.",
       "boardMapView": "Ikarita",
@@ -523,7 +538,11 @@
         "noCars": "Nta modoka washyizeho.",
         "noDriver": "Rangiza onboarding y'umushoferi kugira ngo ugaragare mu ishakisha.",
         "noDriverShort": "Ntabwo byagenzuwe",
-        "noTaxi": "Iyandikishe nka motaxi kugira ngo ugaragare.",
+        "noTaxi": "Iyandikishe nka motaxi. Admin agomba kukwemeza mbere yo kugaragara mu ishakisha.",
+        "taxiAwaitingApproval": "Tegereje admin",
+        "taxiAwaitingApprovalHint": "Profil yawe ya taxi ihishe kugeza admin ayemeza.",
+        "taxiRejected": "Ntabwo yemejwe",
+        "taxiRejectedHint": "Vugurura profil yawe ya taxi kugira ngo yongere isuzumwe.",
         "noTaxiShort": "Ntabwo byagenzuwe",
         "addCar": "Ongeraho imodoka",
         "carsLimitHint": "Ushobora kugira imodoka nyinshi kuri iyi konti.",

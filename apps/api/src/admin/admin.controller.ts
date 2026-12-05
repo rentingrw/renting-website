@@ -321,6 +321,18 @@ export class AdminController {
     return this.adminService.listTaxis({ search, status, page, pageSize });
   }
 
+  @Post('taxis/:id/approve')
+  @ApiOperation({ summary: 'Approve a taxi driver so they appear in search' })
+  approveTaxi(@Param('id') taxiId: string) {
+    return this.adminService.approveTaxi(taxiId);
+  }
+
+  @Delete('taxis/:id')
+  @ApiOperation({ summary: 'Delete a taxi driver profile' })
+  deleteTaxi(@Param('id') taxiId: string) {
+    return this.adminService.deleteTaxi(taxiId);
+  }
+
   @Patch('taxis/:id/status')
   @ApiOperation({ summary: 'Set taxi driver marketplace status' })
   setTaxiStatus(@Param('id') taxiId: string, @Body() payload: AdminSetTaxiStatusDto) {

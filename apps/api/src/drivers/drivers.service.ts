@@ -17,7 +17,9 @@ import type { AuthenticatedUser } from '../auth/types/authenticated-request.inte
 import type { ProviderAgreementDto } from '../common/dto/provider-agreement.dto';
 import { assertAndRecordProviderAgreement } from '../common/provider-agreement.util';
 import { prisma } from '../database/prisma';
+import { NotificationsService } from '../notifications/notifications.service';
 import { driverIsBookedNow } from '../bookings/booking-desk.util';
+import { syncDriverBookedStatus } from '../bookings/booking-occupancy.util';
 import type { MarketplaceVisibilityStatus } from '../common/dto/marketplace-visibility.dto';
 import { assertDriverProfileReadyForReview } from './driver-enrollment.validation';
 import { CreateDriverProfileDto, UpdateDriverProfileDto } from './dto/upsert-driver-profile.dto';
@@ -44,6 +46,8 @@ const COMPLETED_DRIVER_BOOKING_STATUSES = new Set<BookingStatus>([
 
 @Injectable()
 export class DriversService {
+  constructor(private readonly notificationsService: NotificationsService) {}
+
   async createProfile(authUser: AuthenticatedUser, payload: CreateDriverProfileDto) {
     const user = await this.requireDriver(authUser.clerkUserId);
     this.validateAvailabilityCalendar(payload.availabilityCalendar);
@@ -119,6 +123,18 @@ export class DriversService {
     if (!created) {
       throw new NotFoundException('Failed to create driver profile.');
     }
+
+    this.notificationsService.queueAdminContactAlert({
+      subject: 'New driver on renting.rw',
+      intro: 'Someone applied to drive. Reach them for any missing information.',
+      rows: [
+        { label: 'Name', value: user.fullName },
+        { label: 'Phone', value: payload.phone || user.phone },
+        { label: 'WhatsApp', value: user.whatsapp },
+        { label: 'Email', value: user.email },
+        { label: 'City', value: payload.primaryCity },
+      ],
+    });
 
     return this.mapProfile(created, true);
   }
@@ -334,7 +350,10 @@ export class DriversService {
     }
     const updated = await prisma.driverProfile.update({
       where: { id: profile.id },
-      data: { marketplaceVisibility: target as MarketplaceVisibility },
+      data: {
+        marketplaceVisibility: target as MarketplaceVisibility,
+        manualOccupancyHold: target === 'booked',
+      },
       include: {
         user: {
           select: {
@@ -347,6 +366,24 @@ export class DriversService {
         },
       },
     });
+    if (target === 'active') {
+      await syncDriverBookedStatus(user.id);
+      const refreshed = await prisma.driverProfile.findUnique({
+        where: { id: profile.id },
+        include: {
+          user: {
+            select: {
+              id: true,
+              fullName: true,
+              avatarUrl: true,
+              trustScore: true,
+              phone: true,
+            },
+          },
+        },
+      });
+      if (refreshed) return this.mapProfile(refreshed, true);
+    }
     return this.mapProfile(updated, true);
   }
 

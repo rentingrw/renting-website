@@ -98,7 +98,13 @@ export default function TaxiDashboardPage() {
               <p className="mt-2 text-xs text-muted-foreground capitalize">Current: {taxi.status.replace(/_/g, ' ')}</p>
             </div>
 
-            {marketplaceStatus ? (
+            {taxi.status === 'pending' || taxi.status === 'rejected' ? (
+              <p className="max-w-xl text-sm text-muted-foreground">
+                {taxi.status === 'rejected'
+                  ? 'An admin did not approve this profile. Edit it to send it back for review. It stays hidden until it is approved.'
+                  : 'An admin still needs to approve this profile. It stays hidden from taxi search until then.'}
+              </p>
+            ) : marketplaceStatus ? (
               <div className="space-y-2">
                 <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{tVis('sectionTitle')}</p>
                 <p className="text-xs text-muted-foreground">{tVis('hint')}</p>
@@ -111,7 +117,7 @@ export default function TaxiDashboardPage() {
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Visibility controls appear once your taxi profile is active in search.
+                Visibility controls appear once an admin approves your taxi profile.
               </p>
             )}
 
@@ -122,12 +128,14 @@ export default function TaxiDashboardPage() {
               >
                 Edit profile
               </Link>
-              <Link
-                href={`/${locale}/taxi-drivers/${taxi.id}`}
-                className="rounded-full border border-border bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-muted"
-              >
-                View public page
-              </Link>
+              {marketplaceStatus && marketplaceStatus !== 'inactive' ? (
+                <Link
+                  href={`/${locale}/taxi-drivers/${taxi.id}`}
+                  className="rounded-full border border-border bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-muted"
+                >
+                  View public page
+                </Link>
+              ) : null}
             </div>
           </>
         )}
